@@ -5,13 +5,8 @@ import { mkdirSync } from "node:fs";
 
 import { test as setup, type Page } from "@playwright/test";
 
+import { authFiles } from "./auth-files";
 import { createUser, type TestUser } from "./fixtures";
-
-export const authFiles = {
-  maker: "playwright/.auth/maker.json",
-  otherMaker: "playwright/.auth/other-maker.json",
-  guest: "playwright/.auth/guest.json",
-} as const;
 
 mkdirSync("playwright/.auth", { recursive: true });
 
