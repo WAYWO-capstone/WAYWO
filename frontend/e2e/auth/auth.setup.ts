@@ -6,7 +6,7 @@ import { mkdirSync } from "node:fs";
 import { test as setup, type Page } from "@playwright/test";
 
 import { authFiles } from "./auth-files";
-import { createUser, type TestUser } from "./fixtures";
+import { createUser, type TestUser } from "../fixtures";
 
 mkdirSync("playwright/.auth", { recursive: true });
 
