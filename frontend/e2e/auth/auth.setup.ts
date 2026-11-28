@@ -5,8 +5,8 @@ import { mkdirSync } from "node:fs";
 
 import { test as setup, type Page } from "@playwright/test";
 
-import { authFiles } from "./auth-files";
-import { createUser, type TestUser } from "../fixtures";
+import { authFiles } from "./auth-files.ts";
+import { createUser, type TestUser } from "../fixtures.ts";
 
 mkdirSync("playwright/.auth", { recursive: true });
 

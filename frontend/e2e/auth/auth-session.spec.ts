@@ -2,7 +2,7 @@
 
 import { expect, test } from "@playwright/test";
 
-import { authFiles } from "./auth-files";
+import { authFiles } from "./auth-files.ts";
 
 test.use({ storageState: authFiles.maker });
 
