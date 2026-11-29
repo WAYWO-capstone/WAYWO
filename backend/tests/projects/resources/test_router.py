@@ -228,7 +228,11 @@ def test_unknown_project_is_not_found(client: TestClient, owner: User, make_asse
     [
         {"status": UploadStatus.PENDING},
         {"status": UploadStatus.FAILED},
+        # Still being made into its WebP versions.
+        {"status": UploadStatus.PROCESSING},
         {"kind": UploadKind.PICTURE},
+        # Uploaded for an update, not for the project's files.
+        {"kind": UploadKind.UPDATE_MEDIA},
         {"attached": True},
     ],
 )

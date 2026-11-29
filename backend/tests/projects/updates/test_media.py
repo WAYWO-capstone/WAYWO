@@ -1,5 +1,6 @@
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -188,21 +189,47 @@ def test_unavailable_upload_is_a_conflict(
     assert response.status_code == 409
 
 
+# A RESOURCE upload is a project file: it was never processed for display.
+@pytest.mark.parametrize("kind", [UploadKind.PICTURE, UploadKind.RESOURCE])
 def test_wrong_resource_kind_is_a_conflict(
     client: TestClient,
     project: Project,
-    owner: User,
-    make_asset,
+    make_owned_asset,
     payload,
+    kind: UploadKind,
 ):
     created = client.post(
         f"/projects/{project.id}/updates",
         json=payload,
     ).json()
-    asset = make_asset(owner, kind=UploadKind.PICTURE)
+    asset = make_owned_asset(kind=kind)
 
     response = attach_media(client, project, created, asset.id)
 
+    assert response.status_code == 409
+
+
+def test_image_still_processing_cannot_be_attached(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    asset = make_owned_asset(
+        filename="frame.jpg",
+        mime_type="image/jpeg",
+        status=UploadStatus.PROCESSING,
+    )
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json=payload,
+    ).json()
+
+    assert attach_media(client, project, created, asset.id).status_code == 409
+    response = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(asset.id)]},
+    )
     assert response.status_code == 409
 
 
@@ -254,6 +281,36 @@ def test_owner_can_delete_update_media_and_stored_asset(
     with Session(engine) as session:
         assert session.get(FileAsset, asset.id) is None
         assert session.get(UpdateMedia, uuid.UUID(media_id)) is None
+
+
+def test_deleting_an_image_also_deletes_its_variants(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    asset = make_owned_asset(filename="frame.jpg", mime_type="image/jpeg")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(asset.id)]},
+    ).json()
+    media_id = created["media"][0]["id"]
+
+    response = client.delete(
+        f"/projects/{project.id}/updates/{created['id']}/media/{media_id}"
+    )
+
+    assert response.status_code == 204
+    bucket = UPLOAD_KINDS[asset.kind].bucket
+    deleted = {
+        call.args
+        for call in client.app.state.object_storage.delete_object.call_args_list
+    }
+    assert deleted == {
+        (bucket, asset.storage_key),
+        (bucket, f"{asset.storage_key}.thumb.webp"),
+        (bucket, f"{asset.storage_key}.timeline.webp"),
+    }
 
 
 def test_media_cannot_be_deleted_through_another_update(

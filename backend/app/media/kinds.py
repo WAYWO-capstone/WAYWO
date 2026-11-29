@@ -14,6 +14,17 @@ BLOCKED_EXTENSIONS = frozenset({".exe", ".html", ".htm", ".js"})
 
 
 @dataclass(frozen=True)
+class ImageVariant:
+    """A WebP copy of an uploaded image, sized for where it is displayed."""
+
+    name: str
+    # Longest side, in pixels. Smaller images are never enlarged.
+    max_side: int
+    # When set, the variant is re-encoded at lower quality until it fits.
+    max_bytes: int | None = None
+
+
+@dataclass(frozen=True)
 class UploadKindConfig:
     max_size: int
     allowed_mime: tuple[str, ...]
@@ -22,9 +33,34 @@ class UploadKindConfig:
     allowed_extensions: tuple[str, ...]
     storage_prefix: str
     bucket: str
+    # Images of this kind are processed into these versions before becoming
+    # READY, and the original is deleted. Other files are kept as uploaded.
+    variants: tuple[ImageVariant, ...] = ()
 
 
-_IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
+# The image types Pillow checks and processes, with the format it must detect.
+IMAGE_FORMATS = {
+    "image/jpeg": "JPEG",
+    "image/png": "PNG",
+    "image/webp": "WEBP",
+}
+_IMAGE_TYPES = tuple(IMAGE_FORMATS)
+
+# Updates take the same files as project resources; only their images are processed.
+_ATTACHMENT_MIME = (
+    "application/pdf",
+    "application/zip",
+    # What Chrome and Edge on Windows send for .zip files.
+    "application/x-zip-compressed",
+    *_IMAGE_TYPES,
+    "text/plain",
+    "text/markdown",
+    "video/mp4",
+)
+_ATTACHMENT_EXTENSIONS = (
+    ".md", ".stl", ".obj", ".3mf", ".step", ".stp", ".f3d", ".dxf",
+    ".svg", ".gcode", ".ino", ".kicad_pcb", ".kicad_sch",
+)
 
 UPLOAD_KINDS: dict[UploadKind, UploadKindConfig] = {
     UploadKind.PICTURE: UploadKindConfig(
@@ -36,24 +72,35 @@ UPLOAD_KINDS: dict[UploadKind, UploadKindConfig] = {
     ),
     UploadKind.RESOURCE: UploadKindConfig(
         max_size=50 * MEGABYTE,
-        allowed_mime=(
-            "application/pdf",
-            "application/zip",
-            # What Chrome and Edge on Windows send for .zip files.
-            "application/x-zip-compressed",
-            *_IMAGE_TYPES,
-            "text/plain",
-            "text/markdown",
-            "video/mp4",
-        ),
-        allowed_extensions=(
-            ".md", ".stl", ".obj", ".3mf", ".step", ".stp", ".f3d", ".dxf",
-            ".svg", ".gcode", ".ino", ".kicad_pcb", ".kicad_sch",
-        ),
+        allowed_mime=_ATTACHMENT_MIME,
+        allowed_extensions=_ATTACHMENT_EXTENSIONS,
         storage_prefix="resources",
         bucket=settings.r2_private_bucket_name,
     ),
+    UploadKind.UPDATE_MEDIA: UploadKindConfig(
+        max_size=50 * MEGABYTE,
+        allowed_mime=_ATTACHMENT_MIME,
+        allowed_extensions=_ATTACHMENT_EXTENSIONS,
+        storage_prefix="update-media",
+        bucket=settings.r2_private_bucket_name,
+        variants=(
+            ImageVariant("thumb", max_side=400),
+            ImageVariant("timeline", max_side=1600, max_bytes=500_000),
+        ),
+    ),
 }
+
+
+def variants_for(kind: UploadKind, mime_type: str) -> tuple[ImageVariant, ...]:
+    """The versions to make of a file: none unless it's an image of a kind that has them."""
+    if mime_type not in IMAGE_FORMATS:
+        return ()
+    return UPLOAD_KINDS[kind].variants
+
+
+def variant_key(storage_key: str, variant: ImageVariant) -> str:
+    """Where a variant is stored, derived from its original's key."""
+    return f"{storage_key}.{variant.name}.webp"
 
 
 def file_extension(filename: str) -> str:

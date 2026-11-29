@@ -1390,7 +1390,8 @@
       "UploadKind": {
         "enum": [
           "PICTURE",
-          "RESOURCE"
+          "RESOURCE",
+          "UPDATE_MEDIA"
         ],
         "title": "UploadKind",
         "type": "string"
@@ -3415,6 +3416,7 @@
     },
     "/uploads/{upload_id}/complete": {
       "post": {
+        "description": "Verify an upload. Images to process return PROCESSING; poll GET for the result.",
         "operationId": "complete_upload_uploads__upload_id__complete_post",
         "parameters": [
           {

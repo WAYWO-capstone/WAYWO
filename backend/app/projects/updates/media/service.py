@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import BackgroundTasks
 
+from app.media.enums import UploadKind
 from app.media.service import StoredObjectLocation, UploadService
 from app.projects.project.exceptions import ProjectNotFoundError
 from app.projects.project.repository import ProjectRepository
@@ -41,7 +42,9 @@ class UpdateMediaService:
         owner_id: uuid.UUID,
         upload_id: uuid.UUID,
     ) -> UpdateMediaRead:
-        asset = self._upload_service.claim_attachable_asset(owner_id, upload_id)
+        asset = self._upload_service.claim_attachable_asset(
+            owner_id, upload_id, UploadKind.UPDATE_MEDIA
+        )
         media = UpdateMedia(update_id=update.id, file_asset=asset)
         update.media.append(media)
         media = self._repo.add(media)
@@ -75,7 +78,7 @@ class UpdateMediaService:
         update_id: uuid.UUID,
         media_id: uuid.UUID,
         owner_id: uuid.UUID,
-    ) -> StoredObjectLocation:
+    ) -> list[StoredObjectLocation]:
         update = self._get_owned_update(project_id, update_id, owner_id)
         media = self._repo.get_for_update(update.id, media_id)
         if media is None:
@@ -85,7 +88,7 @@ class UpdateMediaService:
     def release_for_update(self, update: Update) -> list[StoredObjectLocation]:
         locations: list[StoredObjectLocation] = []
         for media in self._repo.list_for_update(update.id):
-            locations.append(self._upload_service.delete_asset(media.file_asset))
+            locations.extend(self._upload_service.delete_asset(media.file_asset))
         return locations
 
     def schedule_asset_cleanup(
