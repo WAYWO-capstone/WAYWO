@@ -556,7 +556,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Complete Upload */
+        /**
+         * Complete Upload
+         * @description Verify an upload. Images to process return PROCESSING; poll GET for the result.
+         */
         post: operations["complete_upload_uploads__upload_id__complete_post"];
         delete?: never;
         options?: never;
@@ -1226,7 +1229,7 @@ export interface components {
          * UploadKind
          * @enum {string}
          */
-        UploadKind: "PICTURE" | "RESOURCE";
+        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA";
         /** UploadKindConfigRead */
         UploadKindConfigRead: {
             /** Allowed Extensions */

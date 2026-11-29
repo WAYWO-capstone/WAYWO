@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
 from io import BytesIO
+from typing import BinaryIO
 from urllib.parse import quote
 
 import boto3
@@ -24,7 +25,14 @@ from app.media.exceptions import (
     UploadNotReceivedError,
     UploadRejectedError,
 )
-from app.media.kinds import UPLOAD_KINDS, format_megabytes, resolve_mime
+from app.media.kinds import (
+    IMAGE_FORMATS,
+    UPLOAD_KINDS,
+    format_megabytes,
+    resolve_mime,
+    variant_key,
+    variants_for,
+)
 from app.media.models import FileAsset
 from app.media.repository import FileAssetRepository
 from app.media.schemas import UploadCreate, UploadCreated, UploadRead
@@ -38,11 +46,6 @@ _IMAGE_EXTENSIONS = {
     "image/png": "png",
     "image/webp": "webp",
 }
-_IMAGE_FORMATS = {
-    "image/jpeg": "JPEG",
-    "image/png": "PNG",
-    "image/webp": "WEBP",
-}
 
 
 def _require_real_image(content: bytes, content_type: str) -> None:
@@ -50,7 +53,7 @@ def _require_real_image(content: bytes, content_type: str) -> None:
 
     try:
         with Image.open(BytesIO(content)) as image:
-            if image.format != _IMAGE_FORMATS[content_type]:
+            if image.format != IMAGE_FORMATS[content_type]:
                 raise UnsupportedImageError(
                     "Profile picture must be a JPEG, PNG, or WebP image"
                 )
@@ -157,6 +160,18 @@ class ObjectStorage:
     def delete_object(self, bucket: str, key: str) -> None:
         self._client.delete_object(Bucket=bucket, Key=key)
 
+    def download_to(self, bucket: str, key: str, destination: BinaryIO) -> None:
+        """Write a stored object into a file, without holding it all in memory."""
+
+        self._client.download_fileobj(bucket, key, destination)
+
+    def put_object(
+        self, bucket: str, key: str, body: bytes, content_type: str
+    ) -> None:
+        self._client.put_object(
+            Bucket=bucket, Key=key, Body=body, ContentType=content_type
+        )
+
     def upload_profile_picture(
         self,
         user_id: uuid.UUID,
@@ -202,6 +217,53 @@ def _bare_type(content_type: str) -> str:
     return content_type.split(";", 1)[0].strip().lower()
 
 
+def stored_locations(asset: FileAsset) -> list[StoredObjectLocation]:
+    """Every object an asset may have in R2: the original and its image variants.
+
+    Variant keys are derived from the original's, so none are stored. The
+    original of a processed image is already gone, and deleting a missing
+    object succeeds, so the whole list can always be deleted.
+    """
+    bucket = UPLOAD_KINDS[asset.kind].bucket
+    return [
+        StoredObjectLocation(bucket, asset.storage_key),
+        *(
+            StoredObjectLocation(bucket, variant_key(asset.storage_key, variant))
+            for variant in variants_for(asset.kind, asset.mime_type)
+        ),
+    ]
+
+
+def remove_stored_objects(
+    storage: ObjectStorage,
+    locations: list[StoredObjectLocation],
+) -> None:
+    """Delete each object, retrying temporary R2 errors; failures are only logged."""
+    for location in locations:
+        for attempt in range(3):
+            try:
+                storage.delete_object(location.bucket, location.key)
+                break
+            except (BotoCoreError, ClientError) as error:
+                if not _is_retryable_storage_error(error) or attempt == 2:
+                    _logger.exception(
+                        "Failed to delete R2 object "
+                        "(bucket=%s, key=%s)",
+                        location.bucket,
+                        location.key,
+                    )
+                    break
+                time.sleep(0.1 * (2**attempt))
+
+
+@dataclass(frozen=True)
+class CompletedUpload:
+    upload: UploadRead
+    # True only for the call that moved the upload to PROCESSING, so a
+    # repeated call never starts a second job.
+    needs_processing: bool
+
+
 class UploadService:
     """Signs uploads, checks what reached R2 and tracks each file's status."""
 
@@ -241,9 +303,11 @@ class UploadService:
             expires_at=expires_at,
         )
 
-    def complete(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> UploadRead:
+    def complete(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> CompletedUpload:
         """Check the stored file against what was declared.
 
+        A matching image whose kind has variants becomes PROCESSING, and the
+        caller schedules the processing job; any other matching file is READY.
         A mismatch is returned as FAILED instead of raised: raising would roll
         back the session, and the FAILED status with it.
         """
@@ -252,7 +316,7 @@ class UploadService:
             raise UploadNotFoundError(upload_id)
         # Repeated calls are harmless: the first one decided the status.
         if asset.status != UploadStatus.PENDING:
-            return self._to_read(asset)
+            return CompletedUpload(self._to_read(asset), needs_processing=False)
 
         bucket = UPLOAD_KINDS[asset.kind].bucket
         stored = self._storage.head_object(bucket, asset.storage_key)
@@ -266,10 +330,17 @@ class UploadService:
             self._storage.delete_object(bucket, asset.storage_key)
             asset.status = UploadStatus.FAILED
         else:
-            asset.status = UploadStatus.READY
+            asset.status = (
+                UploadStatus.PROCESSING
+                if variants_for(asset.kind, asset.mime_type)
+                else UploadStatus.READY
+            )
             asset.uploaded_at = utcnow()
         self._repo.flush()
-        return self._to_read(asset)
+        return CompletedUpload(
+            self._to_read(asset),
+            needs_processing=asset.status == UploadStatus.PROCESSING,
+        )
 
     def get(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> UploadRead:
         asset = self._repo.get(upload_id)
@@ -291,13 +362,18 @@ class UploadService:
         self,
         owner_id: uuid.UUID,
         upload_id: uuid.UUID,
+        kind: UploadKind,
     ) -> FileAsset:
-        """Lock and claim a verified resource upload for a project or update."""
+        """Lock and claim a verified upload of this kind for a project or update.
+
+        Only READY uploads can be claimed, so an image still being processed
+        can't be attached yet.
+        """
         asset = self._repo.get_for_update(upload_id)
         if (
             asset is None
             or asset.owner_id != owner_id
-            or asset.kind != UploadKind.RESOURCE
+            or asset.kind != kind
             or asset.status != UploadStatus.READY
             or asset.attached
         ):
@@ -306,35 +382,18 @@ class UploadService:
         asset.attached = True
         return asset
 
-    def delete_asset(self, asset: FileAsset) -> StoredObjectLocation:
-        """Remove the database record and return the location to clean asynchronously."""
-        location = StoredObjectLocation(
-            bucket=UPLOAD_KINDS[asset.kind].bucket,
-            key=asset.storage_key,
-        )
+    def delete_asset(self, asset: FileAsset) -> list[StoredObjectLocation]:
+        """Remove the database record and return the objects to clean asynchronously."""
+        locations = stored_locations(asset)
         self._repo.delete(asset)
-        return location
+        return locations
 
     def delete_stored_objects(
         self,
         locations: list[StoredObjectLocation],
     ) -> None:
         """Retry each R2 deletion independently after the database commit."""
-        for location in locations:
-            for attempt in range(3):
-                try:
-                    self._storage.delete_object(location.bucket, location.key)
-                    break
-                except (BotoCoreError, ClientError) as error:
-                    if not _is_retryable_storage_error(error) or attempt == 2:
-                        _logger.exception(
-                            "Failed to delete R2 object "
-                            "(bucket=%s, key=%s)",
-                            location.bucket,
-                            location.key,
-                        )
-                        break
-                    time.sleep(0.1 * (2**attempt))
+        remove_stored_objects(self._storage, locations)
 
 
 @lru_cache

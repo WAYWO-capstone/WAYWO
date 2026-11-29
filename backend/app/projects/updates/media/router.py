@@ -121,7 +121,7 @@ def delete_update_media(
     ],
 ) -> Response:
     try:
-        location = context.service.delete(
+        locations = context.service.delete(
             project_id,
             update_id,
             media_id,
@@ -139,5 +139,5 @@ def delete_update_media(
             status.HTTP_403_FORBIDDEN,
             "You do not own this update",
         ) from exc
-    context.service.schedule_asset_cleanup(context.background_tasks, [location])
+    context.service.schedule_asset_cleanup(context.background_tasks, locations)
     return Response(status_code=status.HTTP_204_NO_CONTENT)

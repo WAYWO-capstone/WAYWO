@@ -202,23 +202,20 @@ def project(make_project: Callable[[User], Project], owner: User) -> Project:
 
 @pytest.fixture
 def make_asset(db: Session) -> Callable[..., FileAsset]:
-    def _make_asset(
-        owner: User,
-        *,
-        kind: UploadKind = UploadKind.RESOURCE,
-        status: UploadStatus = UploadStatus.READY,
-        attached: bool = False,
-        filename: str = "update.pdf",
-    ) -> FileAsset:
+    def _make_asset(owner: User, **changes: Any) -> FileAsset:
+        """A verified update-media PDF; pass kind, status, mime_type... to change it."""
+        fields: dict[str, Any] = {
+            "kind": UploadKind.UPDATE_MEDIA,
+            "status": UploadStatus.READY,
+            "attached": False,
+            "filename": "update.pdf",
+            "mime_type": "application/pdf",
+        }
         asset = FileAsset(
             owner_id=owner.id,
-            kind=kind,
-            filename=filename,
-            mime_type="application/pdf",
             size_bytes=2048,
-            storage_key=f"resources/{owner.id}/{uuid.uuid4()}",
-            status=status,
-            attached=attached,
+            storage_key=f"update-media/{owner.id}/{uuid.uuid4()}",
+            **(fields | changes),
         )
         db.add(asset)
         db.commit()

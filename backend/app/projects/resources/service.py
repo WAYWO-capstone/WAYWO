@@ -1,5 +1,6 @@
 import uuid
 
+from app.media.enums import UploadKind
 from app.media.service import UploadService
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.repository import ProjectRepository
@@ -37,7 +38,9 @@ class ResourceService:
         if project.author_id != user_id:
             raise ProjectNotOwnedError(project_id)
 
-        asset = self._upload_service.claim_attachable_asset(user_id, data.upload_id)
+        asset = self._upload_service.claim_attachable_asset(
+            user_id, data.upload_id, UploadKind.RESOURCE
+        )
         resource = self._repo.add(
             ProjectResource(
                 project_id=project_id,

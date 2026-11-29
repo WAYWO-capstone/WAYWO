@@ -1,9 +1,9 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 
-from app.media.dependencies import get_upload_service
+from app.media.dependencies import get_upload_processor, get_upload_service
 from app.media.enums import UploadKind
 from app.media.exceptions import (
     UploadNotFoundError,
@@ -11,6 +11,7 @@ from app.media.exceptions import (
     UploadRejectedError,
 )
 from app.media.kinds import UPLOAD_KINDS
+from app.media.processing import UploadProcessor
 from app.media.schemas import (
     UploadCreate,
     UploadCreated,
@@ -60,9 +61,12 @@ def complete_upload(
     upload_id: uuid.UUID,
     user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
     service: Annotated[UploadService, Depends(get_upload_service)],
+    processor: Annotated[UploadProcessor, Depends(get_upload_processor)],
+    background_tasks: BackgroundTasks,
 ) -> UploadRead:
+    """Verify an upload. Images to process return PROCESSING; poll GET for the result."""
     try:
-        return service.complete(user_id, upload_id)
+        completed = service.complete(user_id, upload_id)
     except UploadNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, _NOT_FOUND) from exc
     except UploadNotReceivedError as exc:
@@ -70,6 +74,12 @@ def complete_upload(
             status.HTTP_409_CONFLICT,
             "The file didn't reach storage. Try uploading it again.",
         ) from exc
+    # The session commits before the response is sent (get_session runs with
+    # scope="function"), and background tasks run after it, so the job always
+    # sees the PROCESSING status.
+    if completed.needs_processing:
+        background_tasks.add_task(processor.process, upload_id)
+    return completed.upload
 
 
 @router.get("/uploads/{upload_id}", response_model=UploadRead)

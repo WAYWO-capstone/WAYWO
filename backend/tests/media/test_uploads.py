@@ -230,7 +230,7 @@ def test_config_is_public_and_not_caught_by_the_upload_id_route(api: FastAPI):
 
     assert response.status_code == 200
     body = response.json()
-    assert set(body) == {"PICTURE", "RESOURCE"}
+    assert set(body) == {"PICTURE", "RESOURCE", "UPDATE_MEDIA"}
     assert body["RESOURCE"]["max_size"] == 50 * 1024 * 1024
     assert ".stl" in body["RESOURCE"]["allowed_extensions"]
     assert body["PICTURE"]["allowed_extensions"] == []

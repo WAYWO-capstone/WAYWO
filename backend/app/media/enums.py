@@ -4,11 +4,12 @@ import enum
 class UploadKind(str, enum.Enum):
     PICTURE = "PICTURE"
     RESOURCE = "RESOURCE"
+    UPDATE_MEDIA = "UPDATE_MEDIA"
 
 
 class UploadStatus(str, enum.Enum):
     PENDING = "PENDING"
-    # Reserved for a future job queue.
+    # Verified, and its images are being processed in the background.
     PROCESSING = "PROCESSING"
     READY = "READY"
     FAILED = "FAILED"
