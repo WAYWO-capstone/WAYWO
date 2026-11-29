@@ -2,6 +2,7 @@
 import { api, ApiError, unwrap } from "@/api/client";
 import type {
   ProjectUpdate,
+  UpdateMedia,
   UpdateReferenceCreate,
   UpdateSort,
   UpdateType,
@@ -68,6 +69,7 @@ export interface NewProjectUpdate {
   body: string;
   type: UpdateType;
   references: UpdateReferenceCreate[];
+  media_upload_ids?: string[];
 }
 
 export function createProjectUpdate(projectId: string, update: NewProjectUpdate) {
@@ -99,6 +101,27 @@ export function deleteProjectUpdate(projectId: string, updateId: string) {
   return unwrap(
     api.DELETE("/projects/{project_id}/updates/{update_id}", {
       params: updatePath(projectId, updateId),
+    }),
+  );
+}
+
+export function getUpdateMedia(projectId: string, updateId: string): Promise<UpdateMedia[]> {
+  return unwrap(
+    api.GET("/projects/{project_id}/updates/{update_id}/media", {
+      params: updatePath(projectId, updateId),
+    }),
+  );
+}
+
+export function attachUpdateMedia(
+  projectId: string,
+  updateId: string,
+  uploadId: string,
+): Promise<UpdateMedia> {
+  return unwrap(
+    api.POST("/projects/{project_id}/updates/{update_id}/media", {
+      params: updatePath(projectId, updateId),
+      body: { upload_id: uploadId },
     }),
   );
 }
