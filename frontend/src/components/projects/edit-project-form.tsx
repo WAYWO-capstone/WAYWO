@@ -66,7 +66,7 @@ export function EditProjectForm({ project }: { project: ProjectView }) {
   const [saving, setSaving] = useState<"save" | "close" | "publish" | null>(null);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const blocker = useBlocker({
-    shouldBlockFn: ({ action }) => action === "BACK",
+    shouldBlockFn: () => hasChanges,
     withResolver: true,
     enableBeforeUnload: false,
   });
@@ -149,10 +149,13 @@ export function EditProjectForm({ project }: { project: ProjectView }) {
   return (
     <div className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
       <Link
-        to="/projects"
+        to="/view-project"
+        search={{projectId: project.id}}
         onClick={(event) => {
-          event.preventDefault();
-          setDiscardDialogOpen(true);
+          if (hasChanges) {
+            event.preventDefault();
+            setDiscardDialogOpen(true);
+          }
         }}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline"
       >
