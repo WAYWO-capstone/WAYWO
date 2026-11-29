@@ -12,7 +12,7 @@ import {
   LoaderCircle,
   Plus,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "../ui/button";
 import {
   DropdownMenu,
@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "../ui/dropdown-menu";
 import { updateTypeStyles } from "./update-types";
+const updateTypes = Object.keys(updateTypeStyles) as UpdateType[];
 
 interface UpdateHistoryProps {
   // When there is no projectId (sample preview), these updates are shown instead.
@@ -32,6 +33,7 @@ interface UpdateHistoryProps {
   targetUpdateId?: string;
   previewUpdates?: ProjectUpdate[];
   canManage?: boolean;
+  emptyState?: ReactNode;
 }
 
 export function UpdateHistory({
@@ -39,6 +41,7 @@ export function UpdateHistory({
   targetUpdateId,
   previewUpdates = [],
   canManage = false,
+  emptyState,
 }: UpdateHistoryProps) {
   const [sortOption, setSortOption] = useState<UpdateHistorySortOptions>(
     UpdateHistorySortOptions.DATE_DESC,
@@ -82,7 +85,11 @@ export function UpdateHistory({
 
   const updates = projectId
     ? (historyQuery.data?.pages.flatMap((page) => page.items) ?? [])
-    : previewUpdates;
+        : previewUpdates.filter(
+        (update) =>
+          filterOptions.length === 0 ||
+          filterOptions.includes(update.type),
+      );
   const targetIsLoaded = Boolean(
     targetUpdateId && updates.some((update) => update.id === targetUpdateId),
   );
@@ -178,7 +185,7 @@ export function UpdateHistory({
           )}
         </div>
       </div>
-
+  
       <div
         tabIndex={0}
         aria-label="Project updates"
@@ -198,11 +205,13 @@ export function UpdateHistory({
             <CircleAlert className="size-4" aria-hidden="true" />
             Could not load updates. Try again later.
           </p>
-        ) : updates.length === 0 ? (
-          <p className="py-10 text-sm text-muted-foreground">
-            No updates were found.
-            {filterOptions.length > 0 && " Try adjusting your filters."}
-          </p>
+                ) : updates.length === 0 ? (
+          emptyState ?? (
+            <p className="py-10 text-sm text-muted-foreground">
+              No updates were found.
+              {filterOptions.length > 0 && " Try adjusting your filters."}
+            </p>
+        )
         ) : (
           <UpdateTimeline
             updates={updates}
@@ -319,7 +328,6 @@ function UpdateHistoryFilter(props: {
     props.onChange(newSelectedTypes);
   };
 
-  const updateTypes = Object.keys(updateTypeStyles) as UpdateType[];
 
   return (
     <>

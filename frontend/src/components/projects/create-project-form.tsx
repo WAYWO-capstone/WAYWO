@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, LoaderCircle } from "lucide-react";
-import { useState, type SubmitEvent } from "react";
+import { useId, useRef, useState, type SubmitEvent } from "react";
 import { AutosaveIndicator, RestoredChangesNotice } from "@/components/projects/autosave-indicator";
 import { ProjectDiscardDialog } from "@/components/projects/project-discard-changes-dialog";
 import { ProjectFormFields } from "@/components/projects/project-form-fields";
@@ -9,6 +9,7 @@ import { ProjectPreview } from "@/components/projects/project-preview";
 import { Button } from "@/components/ui/button";
 import { deleteProject, getProject, publishProject } from "@/api/projects";
 import type { ProjectInput, ProjectView } from "@/api/models";
+import { useCurrentProfile } from "@/lib/auth";
 import { useAutosave } from "@/lib/autosave";
 import { restorableDraftBackup } from "@/lib/draft-backup";
 import {
@@ -35,9 +36,15 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const categories = useProjectCategories();
+    const { data: profile } = useCurrentProfile();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<"draft" | "publish" | "preview" | null>(null);
-  const [preview, setPreview] = useState<ProjectView | null>(null);
+    const [preview, setPreview] = useState<{
+    project: ProjectView;
+    canPublish: boolean;
+  } | null>(null);
+  const projectFormId = useId();
+  const projectFormRef = useRef<HTMLFormElement>(null);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [{ autosave, draft, restored }] = useState(() => {
     const draft = { id: project?.id ?? null };
@@ -94,20 +101,53 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     setDiscardDialogOpen(open);
   }
 
-  async function openPreview() {
-  const projectId = draft.id;
-  if (!projectId || saving !== null) return;
+   async function openPreview() {
+    const projectId = draft.id;
+    if (saving !== null) return;
 
-  setError("");
-  setSaving("preview");
-  try {
-    setPreview(await getProject(projectId));
-  } catch (cause) {
-    setError(requestError(cause instanceof Error ? cause : new Error("Could not load the preview.")));
-  } finally {
-    setSaving(null);
+    const canPublish =
+      Boolean(projectFormRef.current?.checkValidity()) &&
+      hasRequiredFields(projectData);
+
+    setError("");
+    setSaving("preview");
+
+    try {
+      const previewProject: ProjectView = projectId
+        ? await getProject(projectId)
+        : {
+            id: "",
+            author_id: "",
+            author: {
+              username: profile?.username ?? "you",
+              profile_picture_link: profile?.profile_picture_link ?? null,
+            },
+            category: categories.data?.find((item) => item.id === projectData.category_id) ?? {
+              id: "",
+              name: "No category selected",
+              description: "",
+            },
+            title: projectData.title,
+            summary: projectData.summary,
+            description: projectData.description,
+            tags: projectData.tags.map((name) => ({ id: name, name })),
+            created_at: new Date().toISOString(),
+            last_autosaved_at: null,
+            published_at: null,
+            completed_at: null,
+            archived_at: null,
+            status: "DRAFT",
+            public: false,
+            is_owner: true,
+          };
+
+      setPreview({ project: previewProject, canPublish });
+    } catch (cause) {
+      setError(requestError(cause instanceof Error ? cause : new Error("Could not load the preview.")));
+    } finally {
+      setSaving(null);
+    }
   }
-}
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -144,9 +184,17 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     return (
     <>
       {preview && (
-        <ProjectPreview
-          project={preview}
+                <ProjectPreview
+          project={preview.project}
           onBackToEditing={() => setPreview(null)}
+          publishForm={{
+            id: projectFormId,
+            fields: projectData,
+            canPublish: preview.canPublish,
+            disabled: saving !== null || categories.isLoading || categories.isError,
+            isPublishing: saving === "publish",
+            error: error || autosaveFailure,
+          }}
         />
       )}
       <div
@@ -157,7 +205,12 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{draft.id ? "Edit your draft" : "Create a project"}</h1>
         {autosaveState && <AutosaveIndicator state={autosaveState} onRetry={() => void autosave.retry()} />}
       </div>
-      <form onSubmit={(event) => void submit(event)} className="mt-8">
+            <form
+        id={projectFormId}
+        ref={projectFormRef}
+        onSubmit={(event) => void submit(event)}
+        className="mt-8"
+      >
         <ProjectFormFields
           value={projectData}
           onChange={change}
@@ -186,7 +239,7 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
   type="button"
   variant="outline"
   className="h-11 px-5"
-  disabled={saving !== null || !draft.id}
+  disabled={saving !== null}
   onClick={() => void openPreview()}
 >
   <Eye className="size-4" aria-hidden="true" />

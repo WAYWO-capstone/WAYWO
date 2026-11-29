@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { Bell, Bookmark, Pencil } from "lucide-react";
+import type { ReactNode } from "react";
 import { DeleteProjectDialog } from "@/components/projects/delete-project-dialog";
 import { ProjectStatusControl } from "@/components/projects/project-status-control";
 import { ProjectResources } from "@/components/projects/resources/project-resources";
@@ -12,6 +13,8 @@ interface ProjectDetailProps {
   isPreview: boolean;
   showSampleBadge?: boolean;
   previewUpdates?: ProjectUpdate[];
+  updatesEmptyState?: ReactNode;
+  resourcesEmptyState?: ReactNode;
   isOwner: boolean;
   isSavingStatus: boolean;
   statusError: string | null;
@@ -33,6 +36,8 @@ export function ProjectDetail({
   isPreview,
   showSampleBadge = true,
   previewUpdates,
+  updatesEmptyState,
+  resourcesEmptyState,
   isOwner,
   isSavingStatus,
   statusError,
@@ -131,10 +136,16 @@ export function ProjectDetail({
           projectId={isPreview ? undefined : project.id}
           targetUpdateId={isPreview ? undefined : targetUpdateId}
           previewUpdates={previewUpdates}
+          emptyState={updatesEmptyState}
           canManage={isOwner}
+        
         />
 
-        <ProjectResources projectId={isPreview ? undefined : project.id} isOwner={isOwner} />
+                <ProjectResources
+          projectId={isPreview ? undefined : project.id}
+          isOwner={isOwner}
+          emptyState={resourcesEmptyState}
+        />
       </div>
     </div>
   );

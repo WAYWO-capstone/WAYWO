@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, FileText, LoaderCircle } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ProjectResource } from "@/api/models";
 import { attachResource, getProjectResources } from "@/api/resources";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
@@ -14,6 +14,7 @@ interface ProjectResourcesProps {
   // Missing in the sample preview.
   projectId?: string;
   isOwner: boolean;
+  emptyState?: ReactNode;
 }
 
 const listClasses = "mt-2 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring";
@@ -111,13 +112,13 @@ function OwnerResources({ projectId }: { projectId: string }) {
   );
 }
 
-export function ProjectResources({ projectId, isOwner }: ProjectResourcesProps) {
+export function ProjectResources({ projectId, isOwner, emptyState }: ProjectResourcesProps) {
   return (
     <section aria-labelledby="resources-heading" className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4">
       <h2 id="resources-heading" className="text-lg font-bold text-brand-mahogany">Resources</h2>
       {!projectId ? (
         <div className={listClasses}>
-          <EmptyList />
+          {emptyState ?? <EmptyList />}
         </div>
       ) : isOwner ? (
         <OwnerResources key={projectId} projectId={projectId} />
