@@ -46,7 +46,7 @@ export function ProjectDetail({
         canManage={isOwner && !isPreview}
       />
       <section className="mx-auto max-w-7xl px-5 py-5 sm:px-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
               <h1 className="text-3xl font-bold tracking-tight text-brand-mahogany sm:text-4xl">{project.title}</h1>
