@@ -9,6 +9,7 @@ import logging
 import tempfile
 import threading
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -131,12 +132,14 @@ class UploadProcessor:
 
 def fail_interrupted_processing(
     sessions: sessionmaker,
-    storage: ObjectStorage,
+    storage: Callable[[], ObjectStorage],
     now: datetime | None = None,
 ) -> int:
     """Fail uploads left PROCESSING by a restart, and delete their files.
 
     Returns how many were failed. The user sees the upload fail and can retry.
+    storage is only called when there are files to delete, so a normal startup
+    never creates the R2 client (tests replace it after the app has started).
     """
     cutoff = (now or utcnow()) - INTERRUPTED_AFTER
     locations: list[StoredObjectLocation] = []
@@ -146,5 +149,6 @@ def fail_interrupted_processing(
             asset.status = UploadStatus.FAILED
             locations.extend(stored_locations(asset))
         count = len(interrupted)
-    remove_stored_objects(storage, locations)
+    if locations:
+        remove_stored_objects(storage(), locations)
     return count

@@ -296,6 +296,15 @@ def test_upload_deleted_during_processing_leaves_no_files(
     assert not storage.contents
 
 
+def test_startup_check_does_not_create_storage_when_nothing_was_interrupted(
+    sessions: sessionmaker,
+):
+    def no_storage() -> FakeStorage:
+        raise AssertionError("the R2 client was created")
+
+    assert fail_interrupted_processing(sessions, no_storage) == 0
+
+
 def test_uploads_interrupted_by_a_restart_are_failed(
     sessions: sessionmaker, storage: FakeStorage, owner: User
 ):
@@ -319,7 +328,7 @@ def test_uploads_interrupted_by_a_restart_are_failed(
     with sessions.begin() as session:
         session.add_all([interrupted, recent])
 
-    failed = fail_interrupted_processing(sessions, storage, now=now)
+    failed = fail_interrupted_processing(sessions, lambda: storage, now=now)
 
     assert failed == 1
     assert asset_in(sessions, str(interrupted.id)).status == UploadStatus.FAILED

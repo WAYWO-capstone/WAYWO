@@ -35,7 +35,7 @@ _logger = logging.getLogger(__name__)
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     try:
         failed = await run_in_threadpool(
-            fail_interrupted_processing, SessionLocal, get_object_storage()
+            fail_interrupted_processing, SessionLocal, get_object_storage
         )
         if failed:
             _logger.warning("Failed %d uploads interrupted by a restart", failed)
