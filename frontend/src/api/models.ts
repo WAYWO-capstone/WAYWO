@@ -27,6 +27,8 @@ export type ProjectStatus = Schemas["ProjectStatus"];
 export type ProjectCategory = Schemas["CategoryRead"];
 export type ProjectTag = Schemas["TagRead"];
 export type ProjectAuthor = Schemas["ProjectAuthorRead"];
+export type ProjectBanner = Schemas["ProjectBannerRead"];
+export type ProjectBannerCrop = Schemas["ProjectBannerCrop"];
 // The project form always sends every field, including those with backend defaults.
 export type ProjectInput = Required<Schemas["ProjectCreate"]>;
 export type ProjectResult = Schemas["ProjectRead"];

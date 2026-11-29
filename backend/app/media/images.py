@@ -4,6 +4,7 @@ Pure functions: no database or storage, so they are easy to test.
 """
 
 import math
+import threading
 from dataclasses import dataclass
 from io import BytesIO
 from typing import BinaryIO
@@ -16,6 +17,7 @@ from app.media.kinds import IMAGE_FORMATS, ImageVariant
 # photos (12-24 MP) and keeps a decoded image near 100 MB, since the API runs
 # on an instance with about 512 MB of memory.
 MAX_PIXELS = 25_000_000
+IMAGE_PROCESSING_SLOT = threading.BoundedSemaphore(1)
 
 # Tried in order until a variant fits its max_bytes.
 _WEBP_QUALITIES = (80, 70, 60)
@@ -68,6 +70,54 @@ def render_variants(
             ]
     except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
         # OSError includes UnidentifiedImageError and truncated files.
+        raise ImageProcessingError(str(exc)) from exc
+
+
+def render_crop(
+    source: BinaryIO,
+    mime_type: str,
+    x: float,
+    y: float,
+    width: float,
+    height: float,
+    max_side: int = 2400,
+) -> bytes:
+    """Render a percentage-based crop as WebP, keeping the uploaded source intact."""
+    try:
+        with Image.open(source, formats=[IMAGE_FORMATS[mime_type]]) as image:
+            if image.width * image.height > MAX_PIXELS:
+                raise ImageProcessingError(
+                    f"Image is {image.width}x{image.height}, over {MAX_PIXELS} pixels"
+                )
+            upright = ImageOps.exif_transpose(image)
+            image_width, image_height = upright.size
+            left = min(image_width - 1, round(image_width * x / 100))
+            top = min(image_height - 1, round(image_height * y / 100))
+            right = min(image_width, round(image_width * (x + width) / 100))
+            bottom = min(image_height, round(image_height * (y + height) / 100))
+            cropped = _web_mode(
+                upright.crop(
+                    (
+                        left,
+                        top,
+                        max(left + 1, right),
+                        max(top + 1, bottom),
+                    )
+                )
+            )
+            cropped.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+            buffer = BytesIO()
+            cropped.save(
+                buffer,
+                "WEBP",
+                quality=85,
+                method=_WEBP_METHOD,
+                exif=b"",
+                xmp=b"",
+                icc_profile=image.info.get("icc_profile") or b"",
+            )
+            return buffer.getvalue()
+    except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
         raise ImageProcessingError(str(exc)) from exc
 
 

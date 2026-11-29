@@ -7,7 +7,6 @@ fail those uploads instead of leaving them PROCESSING forever.
 
 import logging
 import tempfile
-import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -17,7 +16,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.common import utcnow
 from app.media.enums import UploadStatus
-from app.media.images import render_variants
+from app.media.images import IMAGE_PROCESSING_SLOT, render_variants
 from app.media.kinds import (
     MEGABYTE,
     UPLOAD_KINDS,
@@ -35,10 +34,6 @@ from app.media.service import (
 
 _logger = logging.getLogger(__name__)
 
-# One image at a time: decoding is the memory-hungry part, and the API runs on
-# an instance with about 512 MB. Other uploads wait their turn in the background.
-_job_slot = threading.BoundedSemaphore(1)
-
 # Downloads stay in memory up to this size, then spill to a temporary file.
 _SPOOL_SIZE = 8 * MEGABYTE
 
@@ -55,6 +50,7 @@ class _Job:
     key: str
     mime_type: str
     variants: tuple[ImageVariant, ...]
+    retain_original: bool
 
 
 class UploadProcessor:
@@ -65,7 +61,7 @@ class UploadProcessor:
         self._storage = storage
 
     def process(self, upload_id: uuid.UUID) -> None:
-        with _job_slot:
+        with IMAGE_PROCESSING_SLOT:
             self._process(upload_id)
 
     def _process(self, upload_id: uuid.UUID) -> None:
@@ -84,12 +80,12 @@ class UploadProcessor:
             outcome = UploadStatus.FAILED
         kept = self._finish(upload_id, outcome)
 
-        # Only the variants are ever shown, so the original is always deleted:
-        # it keeps its EXIF metadata, GPS location included. Done after the
-        # commit, so a failed deletion never undoes the status.
+        # Most image kinds only need their WebP variants. Project banners keep
+        # their source so their owner can recrop it later.
         original = StoredObjectLocation(job.bucket, job.key)
         if kept and outcome == UploadStatus.READY:
-            remove_stored_objects(self._storage, [original])
+            if not job.retain_original:
+                remove_stored_objects(self._storage, [original])
         else:
             remove_stored_objects(self._storage, [original, *stored])
 
@@ -104,6 +100,7 @@ class UploadProcessor:
                 key=asset.storage_key,
                 mime_type=asset.mime_type,
                 variants=variants_for(asset.kind, asset.mime_type),
+                retain_original=UPLOAD_KINDS[asset.kind].retain_original,
             )
 
     def _store_variants(self, job: _Job, stored: list[StoredObjectLocation]) -> None:

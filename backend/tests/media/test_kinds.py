@@ -11,6 +11,7 @@ from app.media.kinds import (
 
 RESOURCE = UPLOAD_KINDS[UploadKind.RESOURCE]
 PICTURE = UPLOAD_KINDS[UploadKind.PICTURE]
+PROJECT_BANNER = UPLOAD_KINDS[UploadKind.PROJECT_BANNER]
 
 
 @pytest.mark.parametrize(
@@ -70,9 +71,17 @@ def test_pictures_are_allowed_by_type_only():
     assert resolve_mime(PICTURE, "guide.pdf", "application/pdf") is None
 
 
+def test_project_banners_are_image_only_and_retain_the_original():
+    assert resolve_mime(PROJECT_BANNER, "banner.png", "image/png") == "image/png"
+    assert resolve_mime(PROJECT_BANNER, "guide.pdf", "application/pdf") is None
+    assert PROJECT_BANNER.retain_original
+    assert PROJECT_BANNER.variants[0].name == "banner"
+
+
 def test_limits_match_the_plan():
     assert RESOURCE.max_size == 50 * 1024 * 1024
     assert PICTURE.max_size == 5 * 1024 * 1024
+    assert PROJECT_BANNER.max_size == 20 * 1024 * 1024
 
 
 def test_megabytes_are_worded_like_the_frontend():

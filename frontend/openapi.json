@@ -338,6 +338,95 @@
         "title": "ProjectAuthorRead",
         "type": "object"
       },
+      "ProjectBannerCrop": {
+        "properties": {
+          "height": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 100.0,
+            "title": "Height",
+            "type": "number"
+          },
+          "width": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 100.0,
+            "title": "Width",
+            "type": "number"
+          },
+          "x": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "width",
+          "height"
+        ],
+        "title": "ProjectBannerCrop",
+        "type": "object"
+      },
+      "ProjectBannerRead": {
+        "properties": {
+          "crop_area": {
+            "$ref": "#/components/schemas/ProjectBannerCrop"
+          },
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "image_url",
+          "source_url",
+          "crop_area"
+        ],
+        "title": "ProjectBannerRead",
+        "type": "object"
+      },
+      "ProjectBannerUpdate": {
+        "properties": {
+          "crop_area": {
+            "$ref": "#/components/schemas/ProjectBannerCrop"
+          },
+          "upload_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upload Id"
+          }
+        },
+        "required": [
+          "crop_area"
+        ],
+        "title": "ProjectBannerUpdate",
+        "type": "object"
+      },
       "ProjectCreate": {
         "properties": {
           "category_id": {
@@ -400,6 +489,16 @@
             "format": "uuid",
             "title": "Author Id",
             "type": "string"
+          },
+          "banner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectBannerRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "category": {
             "$ref": "#/components/schemas/CategoryRead"
@@ -1391,7 +1490,8 @@
         "enum": [
           "PICTURE",
           "RESOURCE",
-          "UPDATE_MEDIA"
+          "UPDATE_MEDIA",
+          "PROJECT_BANNER"
         ],
         "title": "UploadKind",
         "type": "string"
@@ -2397,6 +2497,110 @@
           }
         ],
         "summary": "Autosave Project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/banner": {
+      "get": {
+        "operationId": "get_project_banner_source_projects__project_id__banner_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBannerRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Project Banner Source",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "operationId": "update_project_banner_projects__project_id__banner_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBannerUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBannerRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Project Banner",
         "tags": [
           "projects"
         ]

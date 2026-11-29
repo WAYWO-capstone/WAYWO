@@ -40,7 +40,11 @@ export function ProjectDetail({
 }: ProjectDetailProps) {
   return (
     <div className="flex-1 bg-white">
-      <ProjectBanner canManage={isOwner} />
+      <ProjectBanner
+        projectId={isPreview ? undefined : project.id}
+        banner={project.banner}
+        canManage={isOwner && !isPreview}
+      />
       <section className="mx-auto max-w-7xl px-5 py-5 sm:px-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div>

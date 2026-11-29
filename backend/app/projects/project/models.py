@@ -3,13 +3,12 @@ from datetime import datetime
 
 # Pylint does not recognize SQLAlchemy's generic mapped annotations.
 # pylint: disable=unsubscriptable-object
-
-from sqlalchemy import Column, DateTime, Enum, ForeignKey, String, Table, Text
+from sqlalchemy import Column, DateTime, Enum, Float, ForeignKey, String, Table, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.base import Base
-from app.feed_items.feed_item.models import FeedItem
 from app.feed_items.feed_item.enums import FeedItemType
+from app.feed_items.feed_item.models import FeedItem
 from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
 
 project_tags = Table(
@@ -65,6 +64,14 @@ class Project(FeedItem):
     archived_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), default=None
     )
+    banner_file_asset_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("file_assets.id", ondelete="SET NULL"),
+        unique=True,
+    )
+    banner_crop_x: Mapped[float | None] = mapped_column(Float)
+    banner_crop_y: Mapped[float | None] = mapped_column(Float)
+    banner_crop_width: Mapped[float | None] = mapped_column(Float)
+    banner_crop_height: Mapped[float | None] = mapped_column(Float)
 
     category: Mapped[Category] = relationship(lazy="selectin")
     tags: Mapped[list[Tag]] = relationship(secondary=project_tags, lazy="selectin")

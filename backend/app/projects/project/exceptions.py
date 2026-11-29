@@ -18,6 +18,10 @@ class ProjectNotOwnedError(Exception):
         self.project_id = project_id
 
 
+class ProjectBannerUnavailableError(Exception):
+    """The project has no usable banner source to crop."""
+
+
 class InvalidProjectStatusTransitionError(Exception):
     def __init__(self, project_id: uuid.UUID, message: str):
         super().__init__(f"Project {project_id}: {message}")

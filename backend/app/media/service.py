@@ -27,6 +27,7 @@ from app.media.exceptions import (
 )
 from app.media.kinds import (
     IMAGE_FORMATS,
+    PROJECT_BANNER_VARIANT,
     UPLOAD_KINDS,
     format_megabytes,
     resolve_mime,
@@ -98,7 +99,7 @@ def _is_retryable_storage_error(error: BotoCoreError | ClientError) -> bool:
 
 
 class ObjectStorage:
-    """Talks to Cloudflare R2: profile pictures and signed upload links."""
+    """Talks to Cloudflare R2 for profile pictures and uploaded media."""
 
     def __init__(self) -> None:
         self._client = boto3.client(
@@ -139,6 +140,18 @@ class ObjectStorage:
                 "Bucket": bucket,
                 "Key": key,
                 "ResponseContentDisposition": disposition,
+            },
+            ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
+        )
+
+    def presign_view(self, bucket: str, key: str) -> str:
+        """A short-lived link for viewing a private image in an editor."""
+        return self._client.generate_presigned_url(
+            "get_object",
+            Params={
+                "Bucket": bucket,
+                "Key": key,
+                "ResponseContentDisposition": "inline",
             },
             ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
         )
@@ -220,18 +233,26 @@ def _bare_type(content_type: str) -> str:
 def stored_locations(asset: FileAsset) -> list[StoredObjectLocation]:
     """Every object an asset may have in R2: the original and its image variants.
 
-    Variant keys are derived from the original's, so none are stored. The
-    original of a processed image is already gone, and deleting a missing
-    object succeeds, so the whole list can always be deleted.
+    Variant keys are derived from the original's, so none are stored. Most
+    processed originals are deleted; project banner originals remain private
+    and their public crop is stored separately.
     """
     bucket = UPLOAD_KINDS[asset.kind].bucket
-    return [
+    locations = [
         StoredObjectLocation(bucket, asset.storage_key),
         *(
             StoredObjectLocation(bucket, variant_key(asset.storage_key, variant))
             for variant in variants_for(asset.kind, asset.mime_type)
         ),
     ]
+    if asset.kind == UploadKind.PROJECT_BANNER:
+        locations.append(
+            StoredObjectLocation(
+                settings.r2_bucket_name,
+                variant_key(asset.storage_key, PROJECT_BANNER_VARIANT),
+            )
+        )
+    return locations
 
 
 def remove_stored_objects(

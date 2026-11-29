@@ -34,8 +34,9 @@ class UploadKindConfig:
     storage_prefix: str
     bucket: str
     # Images of this kind are processed into these versions before becoming
-    # READY, and the original is deleted. Other files are kept as uploaded.
+    # READY. Their originals are deleted unless explicitly retained.
     variants: tuple[ImageVariant, ...] = ()
+    retain_original: bool = False
 
 
 # The image types Pillow checks and processes, with the format it must detect.
@@ -45,6 +46,7 @@ IMAGE_FORMATS = {
     "image/webp": "WEBP",
 }
 _IMAGE_TYPES = tuple(IMAGE_FORMATS)
+PROJECT_BANNER_VARIANT = ImageVariant("banner", max_side=2400)
 
 # Updates take the same files as project resources; only their images are processed.
 _ATTACHMENT_MIME = (
@@ -87,6 +89,15 @@ UPLOAD_KINDS: dict[UploadKind, UploadKindConfig] = {
             ImageVariant("thumb", max_side=400),
             ImageVariant("timeline", max_side=1600, max_bytes=500_000),
         ),
+    ),
+    UploadKind.PROJECT_BANNER: UploadKindConfig(
+        max_size=20 * MEGABYTE,
+        allowed_mime=_IMAGE_TYPES,
+        allowed_extensions=(),
+        storage_prefix="project-banners",
+        bucket=settings.r2_private_bucket_name,
+        variants=(PROJECT_BANNER_VARIANT,),
+        retain_original=True,
     ),
 }
 

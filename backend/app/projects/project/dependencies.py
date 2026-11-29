@@ -11,6 +11,9 @@ from app.accounts.users.dependencies import get_current_user
 from app.accounts.users.models import User
 from app.accounts.users.repository import UserRepository
 from app.core.database import get_session
+from app.media.dependencies import get_upload_service
+from app.media.service import ObjectStorage, UploadService, get_object_storage
+from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.repository import ProjectRepository
 from app.projects.project.service import ProjectService
 
@@ -39,3 +42,15 @@ def get_project_service(
     session: Session = Depends(get_session, scope="function"),
 ) -> ProjectService:
     return ProjectService(ProjectRepository(session))
+
+
+def get_project_banner_service(
+    session: Session = Depends(get_session, scope="function"),
+    upload_service: UploadService = Depends(get_upload_service),
+    storage: ObjectStorage = Depends(get_object_storage),
+) -> ProjectBannerService:
+    return ProjectBannerService(
+        ProjectRepository(session),
+        upload_service,
+        storage,
+    )
