@@ -52,6 +52,9 @@ export function ProjectStatusControl({
             autoFocus
             disabled={isSaving}
             onClick={() => void onChange("ACTIVE").then(() => setEditing(false)).catch(() => undefined)}
+            onBlur={() => {
+              if (!isSaving) setEditing(false);
+            }}
             className="min-h-9 rounded-full border border-[#ead7c7] bg-white px-4 py-1.5 text-sm font-medium text-brand-mahogany outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
             Restore project

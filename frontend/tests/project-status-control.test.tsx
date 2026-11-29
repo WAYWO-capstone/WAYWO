@@ -65,6 +65,16 @@ describe("ProjectStatusControl", () => {
     expect(screen.getByRole("button", { name: "Change project status from Archived" })).toBeTruthy();
   });
 
+  test("closes the archived status control when it loses focus", () => {
+    render(<ProjectStatusControl status="ARCHIVED" isOwner isSaving={false} error={null} onChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Change project status from Archived" }));
+    fireEvent.blur(screen.getByRole("button", { name: "Project status" }));
+
+    expect(screen.queryByRole("button", { name: "Project status" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Change project status from Archived" })).toBeTruthy();
+  });
+
   test("keeps restore available and shows an error when restoring fails", async () => {
     const onChange = vi.fn().mockRejectedValue(new Error("request failed"));
     const { rerender } = render(
