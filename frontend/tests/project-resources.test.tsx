@@ -266,12 +266,12 @@ describe("ProjectResources", () => {
     renderPanel({ projectId: "p1", isOwner: true });
     fireEvent.click(screen.getByRole("button", { name: "Add link" }));
     fireEvent.change(screen.getByLabelText("Link title"), { target: { value: "Draft" } });
-    fireEvent.click(
-      within(screen.getByRole("form", { name: "Add external link" })).getByRole("button", { name: "Cancel" }),
-    );
+    fireEvent.click(screen.getByRole("button", { name: "Cancel", exact: true }));
 
     expect(screen.queryByLabelText("Link title")).toBeNull();
     expect(createProjectResourceLink).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Add link" }));
+    expect(screen.getByLabelText("Link title")).toHaveProperty("value", "");
   });
 
   test("shows the combined file and link count", async () => {

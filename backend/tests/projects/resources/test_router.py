@@ -345,6 +345,22 @@ def test_invalid_resource_link_is_rejected(
     assert response.status_code == 422
 
 
+def test_resource_link_url_limit_applies_after_normalization(
+    client: TestClient, project: Project, db: Session
+):
+    url_at_limit = "https://example.com/" + "é" * 338
+
+    accepted = create_link(client, project.id, url=url_at_limit)
+    rejected = create_link(client, project.id, url=url_at_limit + "é")
+
+    assert accepted.status_code == 201
+    assert accepted.json()["url"] == "https://example.com/" + "%C3%A9" * 338
+    assert len(accepted.json()["url"]) == 2048
+    assert rejected.status_code == 422
+    assert rejected.json()["detail"][0]["loc"] == ["body", "url"]
+    assert db.query(ProjectResourceLink).count() == 1
+
+
 def test_non_owner_cannot_add_a_resource_link(
     api: FastAPI, project: Project, make_user
 ):

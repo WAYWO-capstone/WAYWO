@@ -305,19 +305,6 @@ function AddResourceLinkForm({
         {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
         {isSubmitting ? "Adding link..." : "Save link"}
       </button>
-      <button
-        type="button"
-        disabled={isSubmitting}
-        onClick={() => {
-          setTitle("");
-          setUrl("");
-          setError("");
-          onCancel();
-        }}
-        className="mt-3 ml-2 inline-flex h-10 items-center rounded-md px-4 text-sm font-semibold text-muted-foreground hover:bg-muted disabled:opacity-60"
-      >
-        Cancel
-      </button>
     </form>
   );
 }
