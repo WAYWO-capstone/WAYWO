@@ -76,7 +76,7 @@ export function UpdateMediaAttachmentsPane({
   const [savedPreviews, setSavedPreviews] = useState<Record<string, string>>({});
   const objectUrlsRef = useRef<Map<File, string>>(new Map());
   const picturesScrollRef = useRef<HTMLDivElement>(null);
-  const rules = config.data?.RESOURCE;
+  const rules = config.data?.UPDATE_MEDIA;
 
   const mediaQuery = useQuery({
     queryKey: updateId ? updateMediaKey(projectId, updateId) : ["project-update-media", "new"],
@@ -206,7 +206,7 @@ export function UpdateMediaAttachmentsPane({
         }
       }
       if (addedPreview) setFilePreviews(nextPreviews);
-      uploads.add("RESOURCE", valid);
+      uploads.add("UPDATE_MEDIA", valid);
     }
   };
 

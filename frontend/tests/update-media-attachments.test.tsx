@@ -54,6 +54,11 @@ const config: UploadConfig = {
     allowed_mime: ["image/png"],
     allowed_extensions: [],
   },
+  UPDATE_MEDIA: {
+    max_size: 1024 * 1024,
+    allowed_mime: ["image/png", "application/pdf"],
+    allowed_extensions: [".stl", ".svg"],
+  },
 };
 
 function makeMedia(overrides: Partial<UpdateMedia> = {}): UpdateMedia {
@@ -118,7 +123,7 @@ function mockUploadSuccess(uploadId = "up-1", filename = "photo.png") {
   });
   vi.mocked(completeUpload).mockResolvedValue({
     upload_id: uploadId,
-    kind: "RESOURCE",
+    kind: "UPDATE_MEDIA",
     filename,
     size: 4,
     status: "READY",
@@ -149,17 +154,20 @@ describe("UpdateMediaAttachmentsPane", () => {
     expect(dropzone()).toHaveProperty("disabled", true);
   });
 
-  test("lists rejected files and starts uploading valid ones as RESOURCE", async () => {
+  test("lists rejected files and starts uploading valid ones as UPDATE_MEDIA", async () => {
     const view = renderWithClient(<UpdateMediaAttachmentsPane projectId="p1" />);
     await waitForEnabledDropzone();
 
     chooseFiles(view.container, [
       new File(["data"], "Bracket.STL"),
+      new File(["<svg/>"], "diagram.svg", { type: "image/svg+xml" }),
       new File(["bad"], "setup.exe"),
     ]);
 
     expect(screen.getByText("setup.exe isn't a supported file type.")).toBeTruthy();
-    expect(createUpload).toHaveBeenCalledWith("RESOURCE", expect.objectContaining({ name: "Bracket.STL" }));
+    expect(createUpload).toHaveBeenCalledWith("UPDATE_MEDIA", expect.objectContaining({ name: "Bracket.STL" }));
+    expect(createUpload).toHaveBeenCalledWith("UPDATE_MEDIA", expect.objectContaining({ name: "diagram.svg" }));
+    expect(within(screen.getByRole("list", { name: "Attached files" })).getByText(/diagram\.svg/)).toBeTruthy();
   });
 
   test("in edit mode, shows existing media without delete buttons and attaches new uploads immediately", async () => {
