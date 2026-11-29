@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
-import { Pencil } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
@@ -12,11 +12,15 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { getProjectBanner, updateProjectBanner } from "@/api/project-banners";
-import type { ProjectBanner as ProjectBannerData, ProjectBannerCrop } from "@/api/models";
+import type {
+  ProjectBanner as ProjectBannerData,
+  ProjectBannerCrop,
+} from "@/api/models";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import type { UploadKindConfig } from "@/lib/uploads/api-types";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
 import { acceptFor, validateFile } from "@/lib/uploads/validate";
+import { cn } from "cn";
 
 const MAX_IMAGE_PIXELS = 25_000_000;
 
@@ -66,18 +70,19 @@ export default function ProjectBanner({
 
   return (
     <div
-      className="relative flex h-36 items-center justify-center bg-[#f8ede1] text-sm text-brand-mahogany/80 sm:h-80"
+      className={cn(
+        "h-20 relative flex items-center justify-center",
+        !!banner && "h-36 sm:h-80",
+      )}
       onMouseEnter={() => setIsHoveringBanner(true)}
       onMouseLeave={() => setIsHoveringBanner(false)}
     >
-      {banner ? (
+      {banner && (
         <img
           src={banner.image_url}
           alt=""
           className="absolute inset-0 size-full object-cover"
         />
-      ) : (
-        <span>[project banner image]</span>
       )}
       {canManage && projectId && (
         <BannerEditor
@@ -85,7 +90,9 @@ export default function ProjectBanner({
           isVisible={isHoveringBanner}
           isUploading={uploads.isBusy}
           uploadRules={uploadRules}
-          uploadError={config.isError ? "Uploads are unavailable right now." : null}
+          uploadError={
+            config.isError ? "Uploads are unavailable right now." : null
+          }
           onLoadSource={() => getProjectBanner(projectId)}
           onConfirm={saveCrop}
         />
@@ -132,7 +139,9 @@ function BannerEditor({
   const [zoom, setZoom] = useState(1);
   const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [loadedBanner, setLoadedBanner] = useState<ProjectBannerData | null>(null);
+  const [loadedBanner, setLoadedBanner] = useState<ProjectBannerData | null>(
+    null,
+  );
   const [croppedArea, setCroppedArea] = useState<Area | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
@@ -165,7 +174,7 @@ function BannerEditor({
     if (!file) return;
     const validationError = uploadRules
       ? validateFile(file, uploadRules)
-      : uploadError ?? "Uploads are unavailable right now.";
+      : (uploadError ?? "Uploads are unavailable right now.");
     if (validationError) {
       setFileError(validationError);
       return;
@@ -252,7 +261,9 @@ function BannerEditor({
     }
   }
 
-  const initialCroppedArea = localImageUrl ? undefined : editorBanner?.crop_area;
+  const initialCroppedArea = localImageUrl
+    ? undefined
+    : editorBanner?.crop_area;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => void handleOpenChange(open)}>
@@ -270,7 +281,15 @@ function BannerEditor({
           />
         }
       >
-        <Pencil /> Edit
+        {banner ? (
+          <>
+            <Pencil /> Edit
+          </>
+        ) : (
+          <>
+            <Plus /> Add a banner image
+          </>
+        )}
       </DialogTrigger>
       <DialogContent className="w-[600px] max-w-full">
         <DialogHeader>
