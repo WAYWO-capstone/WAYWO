@@ -253,7 +253,16 @@ export function EditProjectForm({ project }: { project: ProjectView }) {
               type="button"
               variant="ghost"
               disabled={saving !== null}
-              onClick={() => setDiscardDialogOpen(true)}
+              onClick={() => {
+                if (hasChanges) {
+                  setDiscardDialogOpen(true);
+                } else {
+                  void navigate({
+                    to: "/view-project",
+                    search: { projectId: project.id },
+                  });
+                }
+              }}
               className="h-11 px-5"
             >
               Cancel
