@@ -33,3 +33,34 @@ test("a saved draft is visible only to its maker", async ({ page, browser }) => 
     await visitorContext.close();
   }
 });
+
+test("an autosaved edit is still there after a reload", async ({ page }) => {
+  const title = `Autosave shelf ${Date.now()}`;
+  const edited = "Sanded the boards and checked the fit.";
+
+  await page.goto("/create-project");
+  await page.getByLabel(/Project title/).fill(title);
+  await page.getByLabel(/Summary/).fill("A small shelf");
+  await page.getByLabel(/Description/).fill("Cut the boards.");
+
+  const created = page.waitForResponse(
+    (response) =>
+      response.request().method() === "POST" &&
+      response.url().endsWith("/projects") &&
+      response.ok(),
+  );
+  await page.getByRole("combobox", { name: "Search categories" }).click();
+  await page.getByRole("option", { name: "Woodworking" }).click();
+  await created;
+  await expect(page).toHaveURL(/projectId=/);
+
+  const saved = page.waitForResponse(
+    (response) => response.url().includes("/autosave") && response.ok(),
+  );
+  await page.getByLabel(/Description/).fill(edited);
+  await saved;
+
+  await page.reload();
+  await expect(page.getByLabel(/Project title/)).toHaveValue(title);
+  await expect(page.getByLabel(/Description/)).toHaveValue(edited);
+});
