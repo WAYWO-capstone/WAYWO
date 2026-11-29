@@ -19,7 +19,7 @@ interface ProjectDetailProps {
   isSavingStatus: boolean;
   statusError: string | null;
   onStatusChange?: (status: ProjectView["status"]) => Promise<void>;
-onDeleted?: () => Promise<void>;
+  onDeleted?: () => Promise<void>;
 }
 
 function formatDate(value: string) {
@@ -43,13 +43,12 @@ export function ProjectDetail({
   statusError,
   onStatusChange,
   onDeleted,
-  
 }: ProjectDetailProps) {
   return (
     <div className="flex-1 bg-white">
       <div className="relative flex h-36 items-center justify-center bg-[#f8ede1] text-sm text-brand-mahogany/80 sm:h-44">
         <span>[project banner image]</span>
-         {isPreview && showSampleBadge && (
+        {isPreview && showSampleBadge && (
           <span className="absolute top-3 right-4 rounded-full bg-white/80 px-3 py-1 text-xs font-medium">
             Sample preview
           </span>
@@ -73,18 +72,18 @@ export function ProjectDetail({
               )}
               <span className="text-sm font-semibold text-brand-garnet">by {project.author.username}</span>
               {onStatusChange ? (
-  <ProjectStatusControl
-    status={project.status}
-    isOwner={isOwner}
-    isSaving={isSavingStatus}
-    error={statusError}
-    onChange={onStatusChange}
-  />
-) : (
-  <span className="rounded-full bg-[#f3f4ae] px-3 py-1 text-xs capitalize">
-    {project.status.toLowerCase()}
-  </span>
-)}
+                <ProjectStatusControl
+                  status={project.status}
+                  isOwner={isOwner}
+                  isSaving={isSavingStatus}
+                  error={statusError}
+                  onChange={onStatusChange}
+                />
+              ) : (
+                <span className="rounded-full bg-[#f3f4ae] px-3 py-1 text-xs capitalize">
+                  {project.status.toLowerCase()}
+                </span>
+              )}
             </div>
           </div>
 
@@ -95,8 +94,8 @@ export function ProjectDetail({
               </Link>
             )}
             {isOwner && onDeleted && (
-  <DeleteProjectDialog project={project} onDeleted={onDeleted} />
-)}
+              <DeleteProjectDialog project={project} onDeleted={onDeleted} />
+            )}
             <button type="button" aria-label="Notifications" title="Notifications" className="flex size-11 items-center justify-center rounded-md border border-[#ead7c7] bg-[#fbf0e4] text-brand-mahogany hover:bg-[#f6e4d2]">
               <Bell className="size-5" aria-hidden="true" />
             </button>
@@ -138,10 +137,9 @@ export function ProjectDetail({
           previewUpdates={previewUpdates}
           emptyState={updatesEmptyState}
           canManage={isOwner}
-        
         />
 
-                <ProjectResources
+        <ProjectResources
           projectId={isPreview ? undefined : project.id}
           isOwner={isOwner}
           emptyState={resourcesEmptyState}

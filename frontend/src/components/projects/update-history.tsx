@@ -85,24 +85,23 @@ export function UpdateHistory({
 
   const updates = projectId
     ? (historyQuery.data?.pages.flatMap((page) => page.items) ?? [])
-        : previewUpdates.filter(
+    : previewUpdates.filter(
         (update) =>
-          filterOptions.length === 0 ||
-          filterOptions.includes(update.type),
+          filterOptions.length === 0 || filterOptions.includes(update.type),
       );
   const targetIsLoaded = Boolean(
     targetUpdateId && updates.some((update) => update.id === targetUpdateId),
   );
   const targetSearchResolved = Boolean(
     targetUpdateId &&
-      resolvedTarget?.projectId === projectId &&
-      resolvedTarget?.updateId === targetUpdateId,
+    resolvedTarget?.projectId === projectId &&
+    resolvedTarget?.updateId === targetUpdateId,
   );
   const isFindingTarget = Boolean(
     targetUpdateId &&
-      !targetIsLoaded &&
-      !targetSearchResolved &&
-      (isLoading || (hasLoadedHistory && hasNextPage)),
+    !targetIsLoaded &&
+    !targetSearchResolved &&
+    (isLoading || (hasLoadedHistory && hasNextPage)),
   );
   const markTargetResolved = () => {
     if (!targetUpdateId || !targetIsLoaded) return;
@@ -185,7 +184,7 @@ export function UpdateHistory({
           )}
         </div>
       </div>
-  
+
       <div
         tabIndex={0}
         aria-label="Project updates"
@@ -205,13 +204,13 @@ export function UpdateHistory({
             <CircleAlert className="size-4" aria-hidden="true" />
             Could not load updates. Try again later.
           </p>
-                ) : updates.length === 0 ? (
-          emptyState ?? (
+        ) : updates.length === 0 ? (
+          (emptyState ?? (
             <p className="py-10 text-sm text-muted-foreground">
               No updates were found.
               {filterOptions.length > 0 && " Try adjusting your filters."}
             </p>
-        )
+          ))
         ) : (
           <UpdateTimeline
             updates={updates}
@@ -236,7 +235,10 @@ export function UpdateHistory({
               </button>
             </p>
           ) : hasNextPage ? (
-            <p role="status" className="mt-3 ml-8 text-sm text-muted-foreground">
+            <p
+              role="status"
+              className="mt-3 ml-8 text-sm text-muted-foreground"
+            >
               Finding linked update...
             </p>
           ) : (
@@ -246,21 +248,21 @@ export function UpdateHistory({
           ))}
         {hasNextPage &&
           (!targetUpdateId || targetIsLoaded || targetSearchResolved) && (
-          <button
-            type="button"
-            onClick={() => fetchNextPage()}
-            disabled={isFetchingNextPage}
-            className="mt-2 ml-8 flex items-center gap-2 text-base font-semibold text-brand-garnet underline underline-offset-4 hover:text-brand-rust disabled:opacity-60"
-          >
-            {isFetchingNextPage && (
-              <LoaderCircle
-                className="size-4 animate-spin"
-                aria-hidden="true"
-              />
-            )}
-            Load more updates
-          </button>
-        )}
+            <button
+              type="button"
+              onClick={() => fetchNextPage()}
+              disabled={isFetchingNextPage}
+              className="mt-2 ml-8 flex items-center gap-2 text-base font-semibold text-brand-garnet underline underline-offset-4 hover:text-brand-rust disabled:opacity-60"
+            >
+              {isFetchingNextPage && (
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  aria-hidden="true"
+                />
+              )}
+              Load more updates
+            </button>
+          )}
       </div>
     </section>
   );
@@ -327,7 +329,6 @@ function UpdateHistoryFilter(props: {
       : [...selectedTypes, type];
     props.onChange(newSelectedTypes);
   };
-
 
   return (
     <>

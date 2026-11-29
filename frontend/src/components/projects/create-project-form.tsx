@@ -36,10 +36,10 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const categories = useProjectCategories();
-    const { data: profile } = useCurrentProfile();
+  const { data: profile } = useCurrentProfile();
   const [error, setError] = useState("");
   const [saving, setSaving] = useState<"draft" | "publish" | "preview" | null>(null);
-    const [preview, setPreview] = useState<{
+  const [preview, setPreview] = useState<{
     project: ProjectView;
     canPublish: boolean;
   } | null>(null);
@@ -101,7 +101,7 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     setDiscardDialogOpen(open);
   }
 
-   async function openPreview() {
+  async function openPreview() {
     const projectId = draft.id;
     if (saving !== null) return;
 
@@ -122,11 +122,12 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
               username: profile?.username ?? "you",
               profile_picture_link: profile?.profile_picture_link ?? null,
             },
-            category: categories.data?.find((item) => item.id === projectData.category_id) ?? {
-              id: "",
-              name: "No category selected",
-              description: "",
-            },
+            category:
+              categories.data?.find((item) => item.id === projectData.category_id) ?? {
+                id: "",
+                name: "No category selected",
+                description: "",
+              },
             title: projectData.title,
             summary: projectData.summary,
             description: projectData.description,
@@ -181,10 +182,10 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     }
   }
 
-    return (
+  return (
     <>
       {preview && (
-                <ProjectPreview
+        <ProjectPreview
           project={preview.project}
           onBackToEditing={() => setPreview(null)}
           publishForm={{
@@ -201,55 +202,55 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
         hidden={preview !== null}
         className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
       >
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{draft.id ? "Edit your draft" : "Create a project"}</h1>
-        {autosaveState && <AutosaveIndicator state={autosaveState} onRetry={() => void autosave.retry()} />}
-      </div>
-            <form
-        id={projectFormId}
-        ref={projectFormRef}
-        onSubmit={(event) => void submit(event)}
-        className="mt-8"
-      >
-        <ProjectFormFields
-          value={projectData}
-          onChange={change}
-          categories={categories}
-          disabled={saving !== null}
-          hint="Your project is saved as a private draft as you write. Publish it when you’re ready. You can mark it completed later from the project page."
-        />
-
-        {showRestored && <RestoredChangesNotice onDiscard={discardRestored} />}
-        {(error || autosaveFailure) && <p role="alert" className="mt-6 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"><CircleAlert className="size-4 shrink-0" />{error || autosaveFailure}</p>}
-        <div className="mt-8 border-t pt-5">
-          <p className="mb-4 text-sm text-muted-foreground">
-            Only you can see this project while it is a draft. Publishing makes it public.
-          </p>
-          <div className="flex flex-col-reverse items-stretch justify-end gap-3 sm:flex-row sm:items-center sm:gap-4">
-            <Button type="button" variant="ghost" disabled={saving !== null} onClick={() => setDiscardDialogOpen(true)} className="h-11 px-5">Cancel</Button>
-            <ProjectDiscardDialog
-              open={discardDialogOpen || blocker.status === "blocked"}
-              onOpenChange={changeDiscardDialog}
-              onConfirm={confirmCancel}
-              deletesDraft
-              destination="projects"
-            />
-            <Button type="submit" name="intent" value="draft" variant="outline" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-5">{saving === "draft" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save as draft"}</Button>
-         <Button
-  type="button"
-  variant="outline"
-  className="h-11 px-5"
-  disabled={saving !== null}
-  onClick={() => void openPreview()}
->
-  <Eye className="size-4" aria-hidden="true" />
-  {saving === "preview" ? "Opening preview..." : "Preview"}
-</Button>
-            <Button type="submit" name="intent" value="publish" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-7 font-semibold">{saving === "publish" ? <><LoaderCircle className="size-4 animate-spin" />Publishing...</> : "Publish"}</Button>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{draft.id ? "Edit your draft" : "Create a project"}</h1>
+          {autosaveState && <AutosaveIndicator state={autosaveState} onRetry={() => void autosave.retry()} />}
         </div>
-      </form>
-       </div>
+        <form
+          id={projectFormId}
+          ref={projectFormRef}
+          onSubmit={(event) => void submit(event)}
+          className="mt-8"
+        >
+          <ProjectFormFields
+            value={projectData}
+            onChange={change}
+            categories={categories}
+            disabled={saving !== null}
+            hint="Your project is saved as a private draft as you write. Publish it when you’re ready. You can mark it completed later from the project page."
+          />
+
+          {showRestored && <RestoredChangesNotice onDiscard={discardRestored} />}
+          {(error || autosaveFailure) && <p role="alert" className="mt-6 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"><CircleAlert className="size-4 shrink-0" />{error || autosaveFailure}</p>}
+          <div className="mt-8 border-t pt-5">
+            <p className="mb-4 text-sm text-muted-foreground">
+              Only you can see this project while it is a draft. Publishing makes it public.
+            </p>
+            <div className="flex flex-col-reverse items-stretch justify-end gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <Button type="button" variant="ghost" disabled={saving !== null} onClick={() => setDiscardDialogOpen(true)} className="h-11 px-5">Cancel</Button>
+              <ProjectDiscardDialog
+                open={discardDialogOpen || blocker.status === "blocked"}
+                onOpenChange={changeDiscardDialog}
+                onConfirm={confirmCancel}
+                deletesDraft
+                destination="projects"
+              />
+              <Button type="submit" name="intent" value="draft" variant="outline" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-5">{saving === "draft" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save as draft"}</Button>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 px-5"
+                disabled={saving !== null}
+                onClick={() => void openPreview()}
+              >
+                <Eye className="size-4" aria-hidden="true" />
+                {saving === "preview" ? "Opening preview..." : "Preview"}
+              </Button>
+              <Button type="submit" name="intent" value="publish" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-7 font-semibold">{saving === "publish" ? <><LoaderCircle className="size-4 animate-spin" />Publishing...</> : "Publish"}</Button>
+            </div>
+          </div>
+        </form>
+      </div>
     </>
   );
 }

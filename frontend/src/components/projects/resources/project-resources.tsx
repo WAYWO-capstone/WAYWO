@@ -1,5 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, FileText, Link2, LoaderCircle, Plus, X } from "lucide-react";
+import {
+  CircleAlert,
+  FileText,
+  Link2,
+  LoaderCircle,
+  Plus,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
@@ -23,10 +30,14 @@ interface ProjectResourcesProps {
   emptyState?: ReactNode;
 }
 
-const listClasses = "mt-4 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring";
+const listClasses =
+  "mt-4 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring";
 
 const resourcesKey = (projectId: string) => ["project-resources", projectId];
-const resourceLinksKey = (projectId: string) => ["project-resource-links", projectId];
+const resourceLinksKey = (projectId: string) => [
+  "project-resource-links",
+  projectId,
+];
 
 function EmptyList() {
   return <p className="py-5 text-sm text-muted-foreground">No files yet.</p>;
@@ -35,11 +46,19 @@ function EmptyList() {
 function ResourceRow({ resource }: { resource: ProjectResource }) {
   return (
     <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
-      <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={resource.filename}>
+      <FileText
+        className="size-4 shrink-0 text-brand-garnet"
+        aria-hidden="true"
+      />
+      <p
+        className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+        title={resource.filename}
+      >
         {resource.title}
       </p>
-      <span className="shrink-0 text-xs text-muted-foreground">{formatFileSize(resource.size)}</span>
+      <span className="shrink-0 text-xs text-muted-foreground">
+        {formatFileSize(resource.size)}
+      </span>
     </li>
   );
 }
@@ -61,7 +80,13 @@ function ResourceLinkRow({ link }: { link: ProjectResourceLink }) {
   );
 }
 
-function ResourceLinkList({ projectId, isOwner }: { projectId: string; isOwner: boolean }) {
+function ResourceLinkList({
+  projectId,
+  isOwner,
+}: {
+  projectId: string;
+  isOwner: boolean;
+}) {
   const [isAddingLink, setIsAddingLink] = useState(false);
   const { data, isPending } = useQuery({
     queryKey: resourceLinksKey(projectId),
@@ -69,9 +94,15 @@ function ResourceLinkList({ projectId, isOwner }: { projectId: string; isOwner: 
   });
 
   return (
-    <section aria-labelledby="external-links-heading" className="mt-5 border-t border-border pt-4">
+    <section
+      aria-labelledby="external-links-heading"
+      className="mt-5 border-t border-border pt-4"
+    >
       <div className="flex items-center justify-between gap-3">
-        <h3 id="external-links-heading" className="text-sm font-bold text-brand-mahogany">
+        <h3
+          id="external-links-heading"
+          className="text-sm font-bold text-brand-mahogany"
+        >
           External links
         </h3>
         {isOwner && (
@@ -82,29 +113,42 @@ function ResourceLinkList({ projectId, isOwner }: { projectId: string; isOwner: 
             onClick={() => setIsAddingLink((open) => !open)}
             className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-brand-garnet hover:bg-brand-garnet/10 hover:text-brand-garnet focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {isAddingLink ? <X className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+            {isAddingLink ? (
+              <X className="size-4" aria-hidden="true" />
+            ) : (
+              <Plus className="size-4" aria-hidden="true" />
+            )}
             {isAddingLink ? "Cancel" : "Add link"}
           </button>
         )}
       </div>
       {isPending ? (
         <p className="flex items-center gap-2 py-3 text-sm text-muted-foreground">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Loading links...
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          Loading links...
         </p>
       ) : data === undefined ? (
-        <p role="alert" className="flex items-center gap-2 py-3 text-sm text-destructive">
-          <CircleAlert className="size-4" aria-hidden="true" />Could not load external links. Try again later.
+        <p
+          role="alert"
+          className="flex items-center gap-2 py-3 text-sm text-destructive"
+        >
+          <CircleAlert className="size-4" aria-hidden="true" />
+          Could not load external links. Try again later.
         </p>
       ) : data.length > 0 ? (
         <ul aria-label="External links" className="mt-2 space-y-2">
-          {data.map((link) => <ResourceLinkRow key={link.id} link={link} />)}
+          {data.map((link) => (
+            <ResourceLinkRow key={link.id} link={link} />
+          ))}
         </ul>
       ) : (
         <div className="flex items-center gap-3 py-5 text-sm text-muted-foreground">
           <Link2 className="size-5 shrink-0" aria-hidden="true" />
           <div>
             <p className="font-medium">No external links yet.</p>
-            <p className="mt-1 text-xs">Attach tutorials, references or documentation.</p>
+            <p className="mt-1 text-xs">
+              Attach tutorials, references or documentation.
+            </p>
           </div>
         </div>
       )}
@@ -129,7 +173,11 @@ function ResourceCount({ projectId }: { projectId: string }) {
   });
 
   if (resources.data === undefined || links.data === undefined) {
-    return <span className="rounded-full bg-brand-garnet/10 px-3 py-1.5 text-sm text-brand-garnet">Resources</span>;
+    return (
+      <span className="rounded-full bg-brand-garnet/10 px-3 py-1.5 text-sm text-brand-garnet">
+        Resources
+      </span>
+    );
   }
 
   const count = resources.data.length + links.data.length;
@@ -177,22 +225,33 @@ function ResourceList({
             onClick={onToggleFile}
             className="inline-flex h-9 items-center gap-1.5 rounded-md px-2 text-sm font-semibold text-brand-garnet hover:bg-brand-garnet/10 hover:text-brand-garnet focus-visible:outline-2 focus-visible:outline-ring"
           >
-            {isAddingFile ? <X className="size-4" aria-hidden="true" /> : <Plus className="size-4" aria-hidden="true" />}
+            {isAddingFile ? (
+              <X className="size-4" aria-hidden="true" />
+            ) : (
+              <Plus className="size-4" aria-hidden="true" />
+            )}
             {isAddingFile ? "Cancel" : "Add file"}
           </button>
         )}
       </div>
       {resources.isPending ? (
         <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
-          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />Loading files...
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          Loading files...
         </p>
       ) : resources.isError ? (
-        <p role="alert" className="flex items-center gap-2 py-6 text-sm text-destructive">
-          <CircleAlert className="size-4" aria-hidden="true" />Could not load files. Try again later.
+        <p
+          role="alert"
+          className="flex items-center gap-2 py-6 text-sm text-destructive"
+        >
+          <CircleAlert className="size-4" aria-hidden="true" />
+          Could not load files. Try again later.
         </p>
       ) : saved.length > 0 ? (
         <ul aria-label="Saved files" className="mt-3 space-y-2">
-          {saved.map((resource) => <ResourceRow key={resource.id} resource={resource} />)}
+          {saved.map((resource) => (
+            <ResourceRow key={resource.id} resource={resource} />
+          ))}
         </ul>
       ) : (
         showEmpty && <EmptyList />
@@ -240,7 +299,11 @@ function AddResourceLinkForm({
 
     setIsSubmitting(true);
     try {
-      const createdLink = await createProjectResourceLink(projectId, trimmedTitle, parsedUrl.href);
+      const createdLink = await createProjectResourceLink(
+        projectId,
+        trimmedTitle,
+        parsedUrl.href,
+      );
       const queryKey = resourceLinksKey(projectId);
       await queryClient.cancelQueries({ queryKey });
       queryClient.setQueryData<ProjectResourceLink[]>(queryKey, (current) => {
@@ -274,7 +337,10 @@ function AddResourceLinkForm({
       noValidate
       className="mt-3 rounded-md border border-border bg-background p-3"
     >
-      <label className="block text-sm font-medium" htmlFor="resource-link-title">
+      <label
+        className="block text-sm font-medium"
+        htmlFor="resource-link-title"
+      >
         Link title
       </label>
       <input
@@ -285,7 +351,10 @@ function AddResourceLinkForm({
         className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
         placeholder="e.g. Build tutorial"
       />
-      <label className="mt-3 block text-sm font-medium" htmlFor="resource-link-url">
+      <label
+        className="mt-3 block text-sm font-medium"
+        htmlFor="resource-link-url"
+      >
         URL
       </label>
       <input
@@ -297,13 +366,19 @@ function AddResourceLinkForm({
         className="mt-1 h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
         placeholder="https://example.com/tutorial"
       />
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-destructive">
+          {error}
+        </p>
+      )}
       <button
         type="submit"
         disabled={isSubmitting}
         className="mt-3 inline-flex h-10 items-center gap-2 rounded-md bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/80 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isSubmitting && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
+        {isSubmitting && (
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+        )}
         {isSubmitting ? "Adding link..." : "Save link"}
       </button>
     </form>
@@ -316,7 +391,9 @@ function OwnerResources({ projectId }: { projectId: string }) {
   const uploads = useUploadManager({
     onUploaded: async (item) => {
       await attachResource(projectId, item.uploadId!);
-      await queryClient.invalidateQueries({ queryKey: resourcesKey(projectId) });
+      await queryClient.invalidateQueries({
+        queryKey: resourcesKey(projectId),
+      });
     },
   });
   const [errors, setErrors] = useState<string[]>([]);
@@ -340,51 +417,83 @@ function OwnerResources({ projectId }: { projectId: string }) {
       onToggleFile={() => setIsAddingFile((open) => !open)}
       showEmpty={!isAddingFile && inProgress.length === 0}
     >
-        {inProgress.length > 0 && (
-          <ul aria-label="Uploads in progress" className="mt-2 space-y-2">
-            {inProgress.map((item) => (
-              <UploadRow key={item.id} item={item} onRetry={uploads.retry} onRemove={uploads.remove} />
-            ))}
-          </ul>
-        )}
-        {isAddingFile && (
-          <div id="resource-upload-area">
-            <UploadDropzone
-              className="mt-3"
-              label="Drag and drop files here"
-              hint="Choose files from your device"
-              size="large"
-              onFiles={onFiles}
-              accept={rules ? acceptFor(rules) : undefined}
-              disabled={!rules}
-              busy={config.isPending}
-              errors={config.isError ? ["Uploads are unavailable right now. Try again later."] : errors}
+      {inProgress.length > 0 && (
+        <ul aria-label="Uploads in progress" className="mt-2 space-y-2">
+          {inProgress.map((item) => (
+            <UploadRow
+              key={item.id}
+              item={item}
+              onRetry={uploads.retry}
+              onRemove={uploads.remove}
             />
-          </div>
-        )}
+          ))}
+        </ul>
+      )}
+      {isAddingFile && (
+        <div id="resource-upload-area">
+          <UploadDropzone
+            className="mt-3"
+            label="Drag and drop files here"
+            hint="Choose files from your device"
+            size="large"
+            onFiles={onFiles}
+            accept={rules ? acceptFor(rules) : undefined}
+            disabled={!rules}
+            busy={config.isPending}
+            errors={
+              config.isError
+                ? ["Uploads are unavailable right now. Try again later."]
+                : errors
+            }
+          />
+        </div>
+      )}
     </ResourceList>
   );
 }
 
-export function ProjectResources({ projectId, isOwner, emptyState }: ProjectResourcesProps) {
+export function ProjectResources({
+  projectId,
+  isOwner,
+  emptyState,
+}: ProjectResourcesProps) {
   if (!projectId) {
     return (
-      <section aria-labelledby="resources-heading" className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4">
-        <h2 id="resources-heading" className="text-lg font-bold text-brand-mahogany">Resources</h2>
-        <div className={listClasses}>
-          {emptyState ?? <EmptyList />}
-        </div>
+      <section
+        aria-labelledby="resources-heading"
+        className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4"
+      >
+        <h2
+          id="resources-heading"
+          className="text-lg font-bold text-brand-mahogany"
+        >
+          Resources
+        </h2>
+        <div className={listClasses}>{emptyState ?? <EmptyList />}</div>
       </section>
     );
   }
 
   return (
-    <section aria-labelledby="resources-heading" className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4">
+    <section
+      aria-labelledby="resources-heading"
+      className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4"
+    >
       <div className="flex shrink-0 items-center justify-between gap-3">
-        <h2 id="resources-heading" className="text-lg font-bold text-brand-mahogany">Resources</h2>
+        <h2
+          id="resources-heading"
+          className="text-lg font-bold text-brand-mahogany"
+        >
+          Resources
+        </h2>
         <ResourceCount projectId={projectId} />
       </div>
-      <div role="region" tabIndex={0} aria-label="Project resources" className={listClasses}>
+      <div
+        role="region"
+        tabIndex={0}
+        aria-label="Project resources"
+        className={listClasses}
+      >
         {isOwner ? (
           <OwnerResources key={projectId} projectId={projectId} />
         ) : (
