@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "../ui/button";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Trash } from "lucide-react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
@@ -11,7 +11,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
-import { getProjectBanner, updateProjectBanner } from "@/api/project-banners";
+import {
+  getProjectBanner,
+  removeProjectBanner,
+  updateProjectBanner,
+} from "@/api/project-banners";
 import type {
   ProjectBanner as ProjectBannerData,
   ProjectBannerCrop,
@@ -68,6 +72,12 @@ export default function ProjectBanner({
     setBanner(await updateProjectBanner(projectId, cropArea));
   }
 
+  async function removeBanner() {
+    if (!projectId) return;
+    await removeProjectBanner(projectId);
+    setBanner(null);
+  }
+
   return (
     <div
       className={cn(
@@ -95,6 +105,7 @@ export default function ProjectBanner({
           }
           onLoadSource={() => getProjectBanner(projectId)}
           onConfirm={saveCrop}
+          onRemove={removeBanner}
         />
       )}
       {activeUploads.length > 0 && (
@@ -124,6 +135,7 @@ function BannerEditor({
   uploadError,
   onLoadSource,
   onConfirm,
+  onRemove,
 }: {
   banner: ProjectBannerData | null;
   isVisible: boolean;
@@ -132,6 +144,7 @@ function BannerEditor({
   uploadError: string | null;
   onLoadSource: () => Promise<ProjectBannerData>;
   onConfirm: (file: File | null, crop: ProjectBannerCrop) => Promise<void>;
+  onRemove: () => Promise<void>;
 }) {
   const DEFAULT_ASPECT_RATIO = 7 / 1;
   const [aspectRatio, setAspectRatio] = useState(DEFAULT_ASPECT_RATIO);
@@ -230,6 +243,24 @@ function BannerEditor({
     } catch (error) {
       setCropError(
         error instanceof Error ? error.message : "Could not save the banner.",
+      );
+    } finally {
+      setIsConfirming(false);
+    }
+  }
+
+  async function handleRemove() {
+    setIsConfirming(true);
+    setCropError(null);
+    try {
+      await onRemove();
+      setSelectedFile(null);
+      setLocalImageUrl(null);
+      setLoadedBanner(null);
+      setIsOpen(false);
+    } catch (error) {
+      setCropError(
+        error instanceof Error ? error.message : "Could not remove the banner.",
       );
     } finally {
       setIsConfirming(false);
@@ -339,7 +370,7 @@ function BannerEditor({
             {cropError}
           </p>
         )}
-        <div className="flex justify-end">
+        <div className="flex justify-end flex-col gap-2">
           <Button
             type="button"
             size={"lg"}
@@ -356,6 +387,22 @@ function BannerEditor({
           >
             {isConfirming ? "Saving..." : "Confirm"}
           </Button>
+          {banner && (
+            <Button
+              type="button"
+              variant="destructive"
+              className={"w-full"}
+              disabled={
+                isConfirming ||
+                isUploading ||
+                isLoadingSource ||
+                isCheckingImage
+              }
+              onClick={() => void handleRemove()}
+            >
+              <Trash /> Remove banner
+            </Button>
+          )}
         </div>
       </DialogContent>
     </Dialog>

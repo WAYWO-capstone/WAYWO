@@ -136,6 +136,32 @@ def update_project_banner(
     return banner
 
 
+@router.delete(
+    "/{project_id}/banner",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def remove_project_banner(
+    project_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[
+        ProjectBannerService,
+        Depends(get_project_banner_service),
+    ],
+) -> Response:
+    try:
+        locations = service.remove(project_id, user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "You do not own this project",
+        ) from exc
+    service.schedule_cleanup(background_tasks, locations)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.post("", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(
     payload: ProjectCreate,
