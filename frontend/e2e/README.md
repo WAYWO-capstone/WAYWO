@@ -56,12 +56,12 @@ Run these from `frontend/`:
 | `bun run test:e2e` | Run all tests |
 | `bun run test:e2e:ui` | Open the visual mode, great for writing and debugging |
 | `bun run test:e2e:report` | See the report of the last run |
-| `bun run test:e2e e2e/login.spec.ts` | Run one file |
+| `bun run test:e2e e2e/auth/login.spec.ts` | Run one file |
 
 ## Writing a test
 
-Add a file in `frontend/e2e/`, like `create-project.spec.ts`. 
-Look at `login.spec.ts` for an example, including how to fake a backend response with `page.route` when a test needs specific data.
+Add a file in `frontend/e2e/`, like `projects/create-project.spec.ts`.
+Look at `auth/login.spec.ts` for an example, including how to fake a backend response with `page.route` when a test needs specific data.
 
 ## Troubleshoot
 
