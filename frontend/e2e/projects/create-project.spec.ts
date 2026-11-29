@@ -1,5 +1,3 @@
-// A maker saves a private draft. A guest and another maker cannot open it.
-
 import { expect, test } from "@playwright/test";
 
 import { authFiles } from "../auth/auth-files.ts";
@@ -63,4 +61,27 @@ test("an autosaved edit is still there after a reload", async ({ page }) => {
   await page.reload();
   await expect(page.getByLabel(/Project title/)).toHaveValue(title);
   await expect(page.getByLabel(/Description/)).toHaveValue(edited);
+});
+
+test("a published project is visible logged out", async ({ page, browser }) => {
+  const title = `Published shelf ${Date.now()}`;
+
+  await page.goto("/create-project");
+  await page.getByLabel(/Project title/).fill(title);
+  await page.getByLabel(/Summary/).fill("A small shelf");
+  await page.getByLabel(/Description/).fill("Cut and sand the boards.");
+  await page.getByRole("combobox", { name: "Search categories" }).click();
+  await page.getByRole("option", { name: "Woodworking" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/view-project\?projectId=/);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+
+  for (const session of [authFiles.guest, authFiles.otherMaker]) {
+    const visitorContext = await browser.newContext({ storageState: session });
+    const visitor = await visitorContext.newPage();
+    await visitor.goto(page.url());
+    await expect(visitor.getByRole("heading", { name: title })).toBeVisible();
+    await visitorContext.close();
+  }
 });
