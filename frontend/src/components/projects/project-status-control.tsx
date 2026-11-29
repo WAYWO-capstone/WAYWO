@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import type { ProjectView } from "@/api/models";
+import { ProjectArchiveDialog } from "@/components/projects/project-archive-dialog";
 import { statusClasses, statusLabel } from "@/lib/project-status";
 
 interface ProjectStatusControlProps {
@@ -19,6 +20,7 @@ export function ProjectStatusControl({
   onChange,
 }: ProjectStatusControlProps) {
   const [editing, setEditing] = useState(false);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
 
   if (!isOwner || !editing) {
     const pillClass = `rounded-full px-5 py-1.5 text-sm font-medium ${statusClasses(status)}`;
@@ -38,6 +40,13 @@ export function ProjectStatusControl({
           <span className={pillClass}>{statusLabel(status)}</span>
         )}
         {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+        <ProjectArchiveDialog
+          open={archiveDialogOpen}
+          isSaving={isSaving}
+          error={error}
+          onOpenChange={setArchiveDialogOpen}
+          onConfirm={() => onChange("ARCHIVED")}
+        />
       </div>
     );
   }
@@ -65,7 +74,13 @@ export function ProjectStatusControl({
           value={status}
           disabled={isSaving}
           onChange={(event) => {
-            void onChange(event.target.value as ProjectView["status"])
+            const nextStatus = event.target.value as ProjectView["status"];
+            if (nextStatus === "ARCHIVED") {
+              setArchiveDialogOpen(true);
+              return;
+            }
+
+            void onChange(nextStatus)
               .then(() => setEditing(false))
               .catch(() => undefined);
           }}
@@ -86,6 +101,13 @@ export function ProjectStatusControl({
         {isSaving && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
       </label>
       {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+      <ProjectArchiveDialog
+        open={archiveDialogOpen}
+        isSaving={isSaving}
+        error={error}
+        onOpenChange={setArchiveDialogOpen}
+        onConfirm={() => onChange("ARCHIVED").then(() => setEditing(false))}
+      />
     </div>
   );
 }
