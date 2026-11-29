@@ -216,6 +216,53 @@ def test_replacing_banner_releases_previous_asset_for_storage_cleanup(
     )
 
 
+def test_removing_banner_clears_project_and_releases_source_and_variants(
+    sessions: sessionmaker,
+):
+    storage = FakeStorage()
+    owner, project, asset, bucket = seed_banner(sessions, storage)
+    with sessions.begin() as session:
+        service = ProjectBannerService(
+            ProjectRepository(session),
+            UploadService(FileAssetRepository(session), storage),
+            storage,
+        )
+        locations = service.remove(project.id, owner.id)
+
+    with sessions() as session:
+        saved = session.get(Project, project.id)
+        assert saved is not None
+        assert saved.banner_file_asset_id is None
+        assert saved.banner_crop_x is None
+        assert saved.banner_crop_y is None
+        assert saved.banner_crop_width is None
+        assert saved.banner_crop_height is None
+        assert session.get(FileAsset, asset.id) is None
+
+    assert StoredObjectLocation(bucket, asset.storage_key) in locations
+    assert (
+        StoredObjectLocation(
+            bucket, variant_key(asset.storage_key, PROJECT_BANNER_VARIANT)
+        )
+        in locations
+    )
+    assert (
+        StoredObjectLocation(
+            UPLOAD_KINDS[UploadKind.PICTURE].bucket,
+            variant_key(asset.storage_key, PROJECT_BANNER_VARIANT),
+        )
+        in locations
+    )
+
+    with sessions.begin() as session:
+        service = ProjectBannerService(
+            ProjectRepository(session),
+            UploadService(FileAssetRepository(session), storage),
+            storage,
+        )
+        assert service.remove(project.id, owner.id) == []
+
+
 def test_deleting_project_releases_banner_source_and_variants(sessions: sessionmaker):
     storage = FakeStorage()
     owner, project, asset, bucket = seed_banner(sessions, storage)
@@ -257,6 +304,8 @@ def test_only_owner_can_request_private_banner_source(
         banner = service.get_for_owner(project.id, owner.id)
         with pytest.raises(ProjectNotOwnedError):
             service.get_for_owner(project.id, uuid.uuid4())
+        with pytest.raises(ProjectNotOwnedError):
+            service.remove(project.id, uuid.uuid4())
 
     assert banner.source_url is not None
     assert "signature=fake" in banner.source_url

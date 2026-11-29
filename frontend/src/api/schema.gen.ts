@@ -330,7 +330,8 @@ export interface paths {
         /** Update Project Banner */
         put: operations["update_project_banner_projects__project_id__banner_put"];
         post?: never;
-        delete?: never;
+        /** Remove Project Banner */
+        delete: operations["remove_project_banner_projects__project_id__banner_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2001,6 +2002,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectBannerRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_project_banner_projects__project_id__banner_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

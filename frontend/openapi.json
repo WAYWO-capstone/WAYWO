@@ -2503,6 +2503,45 @@
       }
     },
     "/projects/{project_id}/banner": {
+      "delete": {
+        "operationId": "remove_project_banner_projects__project_id__banner_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Project Banner",
+        "tags": [
+          "projects"
+        ]
+      },
       "get": {
         "operationId": "get_project_banner_source_projects__project_id__banner_get",
         "parameters": [

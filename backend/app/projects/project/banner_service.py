@@ -168,6 +168,28 @@ class ProjectBannerService:
             raise RuntimeError("Project banner could not be read")
         return banner
 
+    def remove(
+        self, project_id: uuid.UUID, owner_id: uuid.UUID
+    ) -> list[StoredObjectLocation]:
+        project = self._repo.get_for_update(project_id)
+        if project is None:
+            raise ProjectNotFoundError(project_id)
+        if project.author_id != owner_id:
+            raise ProjectNotOwnedError(project_id)
+
+        locations: list[StoredObjectLocation] = []
+        if project.banner_file_asset_id is not None:
+            asset = self._repo.get_file_asset(project.banner_file_asset_id)
+            project.banner_file_asset_id = None
+            project.banner_crop_x = None
+            project.banner_crop_y = None
+            project.banner_crop_width = None
+            project.banner_crop_height = None
+            self._repo.update(project)
+            if asset is not None:
+                locations = self._upload_service.delete_asset(asset)
+        return locations
+
     def _read_with_source(
         self, project: Project, asset: FileAsset
     ) -> ProjectBannerRead | None:
