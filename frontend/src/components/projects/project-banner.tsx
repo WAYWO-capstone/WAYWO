@@ -26,7 +26,7 @@ export default function ProjectBanner(props: ProjectBannerProps) {
 
   return (
     <div
-      className="relative flex h-36 items-center justify-center bg-[#f8ede1] text-sm text-brand-mahogany/80 sm:h-44"
+      className="relative flex h-36 items-center justify-center bg-[#f8ede1] text-sm text-brand-mahogany/80 sm:h-80"
       onMouseEnter={() => setIsHoveringBanner(true)}
       onMouseLeave={() => setIsHoveringBanner(false)}
     >
@@ -56,7 +56,8 @@ function BannerEditor({
   isVisible: boolean;
   onConfirm: (image: Blob) => void;
 }) {
-  const DEFAULT_ASPECT_RATIO = 15 / 2;
+  const DEFAULT_ASPECT_RATIO = 7 / 1;
+  const [aspectRatio, setAspectRatio] = useState(DEFAULT_ASPECT_RATIO);
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [imageUrl, setImageUrl] = useState<string | null>(null);
@@ -65,6 +66,18 @@ function BannerEditor({
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
   const [cropError, setCropError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const getVariableAspectRatio = () => {
+      const bannerHeight = window.innerWidth >= 640 ? 320 : 144;
+      return window.innerWidth / bannerHeight;
+    };
+    const updateAspectRatio = () => setAspectRatio(getVariableAspectRatio());
+
+    updateAspectRatio();
+    window.addEventListener("resize", updateAspectRatio);
+    return () => window.removeEventListener("resize", updateAspectRatio);
+  }, []);
 
   useEffect(() => {
     if (!imageUrl) return;
@@ -131,7 +144,7 @@ function BannerEditor({
               image={imageUrl}
               crop={crop}
               zoom={zoom}
-              aspect={DEFAULT_ASPECT_RATIO}
+              aspect={aspectRatio}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               showGrid={false}
