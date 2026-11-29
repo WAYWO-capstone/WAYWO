@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ProjectUpdate, UpdateMedia } from "@/api/models";
-import { attachUpdateMedia, createProjectUpdate, getUpdateMedia } from "@/api/updates";
+import { attachUpdateMedia, createProjectUpdate, getUpdateMedia, updateProjectUpdate } from "@/api/updates";
 import { completeUpload, createUpload, getUploadConfig } from "@/api/uploads";
 import { CreateUpdateForm } from "@/components/projects/create-update-form";
 import { EditUpdateForm } from "@/components/projects/edit-update-form";
@@ -34,6 +34,7 @@ vi.mock("@/api/updates", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/api/updates")>()),
   getAllProjectUpdates: vi.fn(async () => []),
   createProjectUpdate: vi.fn(),
+  updateProjectUpdate: vi.fn(),
   getUpdateMedia: vi.fn(),
   attachUpdateMedia: vi.fn(),
 }));
@@ -170,15 +171,19 @@ describe("UpdateMediaAttachmentsPane", () => {
     expect(within(screen.getByRole("list", { name: "Attached files" })).getByText(/diagram\.svg/)).toBeTruthy();
   });
 
-  test("in edit mode, shows existing media without delete buttons and attaches new uploads immediately", async () => {
+  test("in edit mode, shows existing media and stages new uploads without attaching immediately", async () => {
     const existing = makeMedia({ id: "m1", filename: "existing.png", size: 2048 });
-    const added = makeMedia({ id: "m2", filename: "photo.png", size: 4096 });
-    vi.mocked(getUpdateMedia).mockResolvedValueOnce([existing]).mockResolvedValue([existing, added]);
-    vi.mocked(attachUpdateMedia).mockResolvedValue(added);
+    vi.mocked(getUpdateMedia).mockResolvedValue([existing]);
     mockUploadSuccess("up-2", "photo.png");
+    const onUploadedIdsChange = vi.fn();
 
     const view = renderWithClient(
-      <UpdateMediaAttachmentsPane projectId="p1" updateId="u1" initialMedia={[existing]} />,
+      <UpdateMediaAttachmentsPane
+        projectId="p1"
+        updateId="u1"
+        initialMedia={[existing]}
+        onUploadedIdsChange={onUploadedIdsChange}
+      />,
     );
     await waitForEnabledDropzone();
 
@@ -188,8 +193,10 @@ describe("UpdateMediaAttachmentsPane", () => {
 
     chooseFiles(view.container, [new File(["img"], "photo.png", { type: "image/png" })]);
 
-    await waitFor(() => expect(attachUpdateMedia).toHaveBeenCalledWith("p1", "u1", "up-2"));
-    expect(await within(screen.getByRole("list", { name: "Attached pictures" })).findByText("photo.png")).toBeTruthy();
+    await waitFor(() => expect(onUploadedIdsChange).toHaveBeenCalledWith(["up-2"]));
+    expect(attachUpdateMedia).not.toHaveBeenCalled();
+    expect(within(screen.getByRole("list", { name: "Attached pictures" })).getByText("photo.png")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "photo.png" }).getAttribute("src")).toBe("blob:preview-photo.png");
   });
 });
 
@@ -240,7 +247,7 @@ describe("CreateUpdateForm media attachments", () => {
 });
 
 describe("EditUpdateForm media attachments", () => {
-  test("renders attachments pane and guards Save & close while uploading", async () => {
+  test("guards both Save buttons while uploading, enables saving for media-only changes, and saves via PATCH", async () => {
     let resolveR2!: () => void;
     vi.mocked(uploadToR2).mockReturnValue({
       promise: new Promise<void>((resolve) => {
@@ -250,8 +257,10 @@ describe("EditUpdateForm media attachments", () => {
     });
     mockUploadSuccess("up-99", "photo.png");
 
-    const savedMedia = makeMedia({ filename: "saved.pdf", mime_type: "application/pdf" });
-    vi.mocked(getUpdateMedia).mockResolvedValue([savedMedia]);
+    const savedMedia = makeMedia({ id: "m1", filename: "saved.pdf", mime_type: "application/pdf" });
+    const addedMedia = makeMedia({ id: "m2", filename: "photo.png", mime_type: "image/png", size: 3 });
+    vi.mocked(getUpdateMedia).mockResolvedValueOnce([savedMedia]).mockResolvedValue([savedMedia, addedMedia]);
+    vi.mocked(updateProjectUpdate).mockResolvedValue(makeUpdate({ media: [savedMedia, addedMedia] }));
 
     const view = renderWithClient(
       <EditUpdateForm
@@ -267,14 +276,53 @@ describe("EditUpdateForm media attachments", () => {
     expect(within(screen.getByRole("list", { name: "Attached files" })).getByText("saved.pdf")).toBeTruthy();
     expect(screen.getByText("PDF")).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText(/Update title/), { target: { value: "Updated title" } });
     const saveAndClose = screen.getByRole("button", { name: "Save & close" });
-    expect(saveAndClose).toHaveProperty("disabled", false);
+    const saveChanges = screen.getByRole("button", { name: "Save changes" });
+    expect(saveAndClose).toHaveProperty("disabled", true);
+    expect(saveChanges).toHaveProperty("disabled", true);
 
     chooseFiles(view.container, [new File(["img"], "photo.png", { type: "image/png" })]);
-    await waitFor(() => expect(saveAndClose).toHaveProperty("disabled", true));
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "photo.png upload progress" })).toBeTruthy());
+    expect(saveAndClose).toHaveProperty("disabled", true);
+    expect(saveChanges).toHaveProperty("disabled", true);
 
     resolveR2();
-    await waitFor(() => expect(saveAndClose).toHaveProperty("disabled", false));
+
+    await waitFor(() => expect(saveChanges).toHaveProperty("disabled", false));
+    expect(saveAndClose).toHaveProperty("disabled", false);
+    expect(attachUpdateMedia).not.toHaveBeenCalled();
+
+    fireEvent.click(saveChanges);
+
+    await waitFor(() =>
+      expect(updateProjectUpdate).toHaveBeenCalledWith("p1", "u1", {
+        media_upload_ids: ["up-99"],
+      }),
+    );
+    expect(await screen.findByRole("status")).toBeTruthy();
+    expect(saveChanges).toHaveProperty("disabled", true);
+    expect(saveAndClose).toHaveProperty("disabled", true);
+    const pictures = within(screen.getByRole("list", { name: "Attached pictures" })).getAllByText("photo.png");
+    expect(pictures).toHaveLength(1);
+    expect(screen.getByRole("img", { name: "photo.png" }).getAttribute("src")).toBe("blob:preview-photo.png");
+  });
+
+  test("Cancel after uploading leaves without saving or attaching media", async () => {
+    mockUploadSuccess("up-55", "discarded.png");
+    vi.mocked(getUpdateMedia).mockResolvedValue([]);
+
+    const view = renderWithClient(
+      <EditUpdateForm project={project} update={makeUpdate()} />,
+    );
+    await waitForEnabledDropzone();
+
+    chooseFiles(view.container, [new File(["img"], "discarded.png", { type: "image/png" })]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save changes" })).toHaveProperty("disabled", false));
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    expect(updateProjectUpdate).not.toHaveBeenCalled();
+    expect(attachUpdateMedia).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: "p1" } });
   });
 });

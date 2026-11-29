@@ -1,13 +1,17 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Calendar, LoaderCircle } from "lucide-react";
-import { useState, type SubmitEvent } from "react";
+import { useCallback, useState, type SubmitEvent } from "react";
 import { UpdateFormLayout } from "@/components/projects/update-form-layout";
-import { UpdateMediaAttachmentsPane } from "@/components/projects/update-media-attachments";
+import {
+  UpdateMediaAttachmentsPane,
+  updateMediaKey,
+  type CommittedMediaSave,
+} from "@/components/projects/update-media-attachments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { ProjectUpdate, ProjectView } from "@/api/models";
-import { updateProjectUpdate } from "@/api/updates";
+import { updateProjectUpdate, type ProjectUpdateChanges } from "@/api/updates";
 import { useRestoreFocus } from "@/lib/project-form";
 import { statusClasses, statusLabel } from "@/lib/project-status";
 import {
@@ -33,11 +37,24 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
   const [error, setError] = useState("");
   const [savedMessage, setSavedMessage] = useState(false);
   const [saving, setSaving] = useState<"save" | "close" | null>(null);
+  const [mediaUploadIds, setMediaUploadIds] = useState<string[]>([]);
+  const [committedSave, setCommittedSave] = useState<CommittedMediaSave | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const rememberFocus = useRestoreFocus(saving !== null);
-  const changes = updateChanges(saved, values);
+  const changes: ProjectUpdateChanges = {
+    ...updateChanges(saved, values),
+    ...(mediaUploadIds.length > 0 ? { media_upload_ids: mediaUploadIds } : {}),
+  };
   const hasChanges = Object.keys(changes).length > 0;
   const fieldErrors = attempted ? validateUpdate(values) : {};
+
+  const handleUploadedIdsChange = useCallback((ids: string[]) => {
+    setMediaUploadIds(ids);
+    if (ids.length > 0) {
+      setError("");
+      setSavedMessage(false);
+    }
+  }, []);
 
   function change(next: Partial<typeof values>) {
     setValues({ ...values, ...next });
@@ -51,12 +68,14 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploadingMedia) return;
     setError("");
     const shouldClose = (event.nativeEvent.submitter as HTMLButtonElement | null)?.value === "close";
     setAttempted(true);
     if (focusFirstInvalidField(event.currentTarget, validateUpdate(values))) return;
     rememberFocus();
     setSaving(shouldClose ? "close" : "save");
+    const submittedUploadIds = mediaUploadIds;
     try {
       const result = await updateProjectUpdate(project.id, update.id, changes);
       const next = toUpdateFormValues(result);
@@ -64,9 +83,16 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
       setValues(next);
       setAttempted(false);
       setSavedMessage(true);
+      if (submittedUploadIds.length > 0) {
+        const nextMedia = result.media ?? [];
+        queryClient.setQueryData(updateMediaKey(project.id, update.id), nextMedia);
+        setCommittedSave({ uploadIds: submittedUploadIds, media: nextMedia });
+        setMediaUploadIds((current) => current.filter((id) => !submittedUploadIds.includes(id)));
+      }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["project-history", project.id] }),
         queryClient.invalidateQueries({ queryKey: ["project-update", project.id, update.id] }),
+        queryClient.invalidateQueries({ queryKey: updateMediaKey(project.id, update.id) }),
         queryClient.invalidateQueries({
           queryKey: ["project-updates-for-references", project.id],
           refetchType: "none",
@@ -126,6 +152,8 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
             projectId={project.id}
             updateId={update.id}
             initialMedia={update.media}
+            committedSave={committedSave}
+            onUploadedIdsChange={handleUploadedIdsChange}
             onBusyChange={setUploadingMedia}
           />
         </div>
@@ -134,7 +162,7 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
       actions={
         <>
           <Button type="submit" name="intent" value="close" variant="outline" disabled={saving !== null || !hasChanges || uploadingMedia} className="h-11 px-5">{saving === "close" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save & close"}</Button>
-          <Button type="submit" name="intent" value="save" disabled={saving !== null || !hasChanges} className="h-11 px-7 font-semibold">{saving === "save" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save changes"}</Button>
+          <Button type="submit" name="intent" value="save" disabled={saving !== null || !hasChanges || uploadingMedia} className="h-11 px-7 font-semibold">{saving === "save" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save changes"}</Button>
         </>
       }
     />

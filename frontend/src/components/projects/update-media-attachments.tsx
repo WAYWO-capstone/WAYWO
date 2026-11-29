@@ -1,8 +1,8 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, FileText, Images, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UpdateMedia } from "@/api/models";
-import { attachUpdateMedia, getUpdateMedia } from "@/api/updates";
+import { getUpdateMedia } from "@/api/updates";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
 import { MediaTile, UploadTile } from "@/components/uploads/upload-tile";
@@ -13,7 +13,7 @@ import { acceptFor, fileExtension, isImageType, splitFiles } from "@/lib/uploads
 
 const MAX_UPDATE_MEDIA = 20;
 
-const updateMediaKey = (projectId: string, updateId: string) => [
+export const updateMediaKey = (projectId: string, updateId: string) => [
   "project-update-media",
   projectId,
   updateId,
@@ -53,11 +53,19 @@ function FileAttachmentRow({ item }: { item: MediaListItem }) {
   );
 }
 
+export interface CommittedMediaSave {
+  uploadIds: string[];
+  media: UpdateMedia[];
+}
+
 interface UpdateMediaAttachmentsPaneProps {
   projectId: string;
   // Provided on the edit form; omitted on the create form until the update is posted.
   updateId?: string;
   initialMedia?: UpdateMedia[];
+  // Set by the parent form after saving staged uploads so they are cleared from the
+  // local queue and their local image previews are preserved on the saved items.
+  committedSave?: CommittedMediaSave | null;
   onUploadedIdsChange?: (uploadIds: string[]) => void;
   onBusyChange?: (busy: boolean) => void;
 }
@@ -66,16 +74,17 @@ export function UpdateMediaAttachmentsPane({
   projectId,
   updateId,
   initialMedia,
+  committedSave,
   onUploadedIdsChange,
   onBusyChange,
 }: UpdateMediaAttachmentsPaneProps) {
-  const queryClient = useQueryClient();
   const config = useUploadConfig();
   const [errors, setErrors] = useState<string[]>([]);
   const [filePreviews, setFilePreviews] = useState<Map<File, string>>(() => new Map());
   const [savedPreviews, setSavedPreviews] = useState<Record<string, string>>({});
   const objectUrlsRef = useRef<Map<File, string>>(new Map());
   const picturesScrollRef = useRef<HTMLDivElement>(null);
+  const lastCommittedRef = useRef<CommittedMediaSave | null>(null);
   const rules = config.data?.UPDATE_MEDIA;
 
   const mediaQuery = useQuery({
@@ -85,22 +94,7 @@ export function UpdateMediaAttachmentsPane({
     initialData: initialMedia,
   });
 
-  const uploads = useUploadManager({
-    onUploaded: updateId
-      ? async (item) => {
-          const attached = await attachUpdateMedia(projectId, updateId, item.uploadId!);
-          const preview = objectUrlsRef.current.get(item.file);
-          if (preview) {
-            setSavedPreviews((current) => ({ ...current, [attached.id]: preview }));
-          }
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: updateMediaKey(projectId, updateId) }),
-            queryClient.invalidateQueries({ queryKey: ["project-update", projectId, updateId] }),
-            queryClient.invalidateQueries({ queryKey: ["project-history", projectId] }),
-          ]);
-        }
-      : undefined,
-  });
+  const uploads = useUploadManager();
 
   // Revoke object URLs when the component unmounts.
   useEffect(() => {
@@ -114,9 +108,35 @@ export function UpdateMediaAttachmentsPane({
   }, []);
 
   const stagedDone = useMemo(
-    () => (updateId ? [] : uploads.items.filter((item) => item.status === "done" && item.uploadId !== null)),
-    [updateId, uploads.items],
+    () => uploads.items.filter((item) => item.status === "done" && item.uploadId !== null),
+    [uploads.items],
   );
+
+  // When the parent form commits staged uploads, carry their local previews over to
+  // the newly persisted UpdateMedia items and remove them from the staged queue.
+  useEffect(() => {
+    if (!committedSave || committedSave === lastCommittedRef.current) return;
+    lastCommittedRef.current = committedSave;
+    const { uploadIds: committedIds, media } = committedSave;
+    if (committedIds.length === 0) return;
+
+    const stagedByUploadId = new Map(
+      stagedDone.map((item) => [item.uploadId!, item]),
+    );
+    const newlyPersisted = media.slice(-committedIds.length);
+    const nextPreviews: Record<string, string> = {};
+    for (let i = 0; i < committedIds.length; i++) {
+      const staged = stagedByUploadId.get(committedIds[i]);
+      const persisted = newlyPersisted[i];
+      if (!staged || !persisted) continue;
+      const preview = objectUrlsRef.current.get(staged.file);
+      if (preview) nextPreviews[persisted.id] = preview;
+    }
+    if (Object.keys(nextPreviews).length > 0) {
+      setSavedPreviews((current) => ({ ...current, ...nextPreviews }));
+    }
+    uploads.clearCompleted(committedIds);
+  }, [committedSave, stagedDone, uploads]);
 
   const uploadedIds = useMemo(
     () => stagedDone.map((item) => item.uploadId!),
@@ -131,25 +151,34 @@ export function UpdateMediaAttachmentsPane({
     onBusyChange?.(uploads.isBusy);
   }, [onBusyChange, uploads.isBusy]);
 
-  const savedItems: MediaListItem[] = useMemo(() => {
-    if (updateId) {
-      const items = Array.isArray(mediaQuery.data) ? mediaQuery.data : [];
-      return items.map((media) => ({
-        id: media.id,
-        filename: media.filename,
-        mimeType: media.mime_type,
-        size: media.size,
-        previewUrl: savedPreviews[media.id] ?? null,
-      }));
-    }
-    return stagedDone.map((item) => ({
-      id: item.id,
-      filename: item.file.name,
-      mimeType: item.file.type,
-      size: item.totalBytes,
-      previewUrl: filePreviews.get(item.file) ?? null,
+  const persistedItems: MediaListItem[] = useMemo(() => {
+    if (!updateId) return [];
+    const items = Array.isArray(mediaQuery.data) ? mediaQuery.data : [];
+    return items.map((media) => ({
+      id: media.id,
+      filename: media.filename,
+      mimeType: media.mime_type,
+      size: media.size,
+      previewUrl: savedPreviews[media.id] ?? null,
     }));
-  }, [filePreviews, mediaQuery.data, savedPreviews, stagedDone, updateId]);
+  }, [mediaQuery.data, savedPreviews, updateId]);
+
+  const stagedItems: MediaListItem[] = useMemo(
+    () =>
+      stagedDone.map((item) => ({
+        id: item.id,
+        filename: item.file.name,
+        mimeType: item.file.type,
+        size: item.totalBytes,
+        previewUrl: filePreviews.get(item.file) ?? null,
+      })),
+    [filePreviews, stagedDone],
+  );
+
+  const savedItems: MediaListItem[] = useMemo(
+    () => [...persistedItems, ...stagedItems],
+    [persistedItems, stagedItems],
+  );
 
   const inProgress = uploads.items.filter((item) => item.status !== "done");
   const activeCount = uploads.items.filter((item) => item.status !== "error" && item.status !== "done").length;
@@ -180,15 +209,13 @@ export function UpdateMediaAttachmentsPane({
     if (!rules) return;
     const { valid, errors: rejected } = splitFiles(files, rules);
 
-    if (!updateId) {
-      const remaining = MAX_UPDATE_MEDIA - (stagedDone.length + activeCount);
-      if (valid.length > remaining) {
-        setErrors([
-          ...rejected,
-          `You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`,
-        ]);
-        return;
-      }
+    const remaining = MAX_UPDATE_MEDIA - (persistedItems.length + stagedDone.length + activeCount);
+    if (valid.length > remaining) {
+      setErrors([
+        ...rejected,
+        `You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`,
+      ]);
+      return;
     }
 
     setErrors(rejected);
@@ -211,7 +238,7 @@ export function UpdateMediaAttachmentsPane({
   };
 
   const handleRetry = (id: string) => {
-    if (!updateId && stagedDone.length + activeCount >= MAX_UPDATE_MEDIA) {
+    if (persistedItems.length + stagedDone.length + activeCount >= MAX_UPDATE_MEDIA) {
       setErrors([`You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`]);
       return;
     }

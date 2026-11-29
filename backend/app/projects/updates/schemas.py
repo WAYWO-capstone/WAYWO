@@ -58,13 +58,24 @@ class UpdateEdit(BaseModel):
     references: list[UpdateReferenceCreate] | None = Field(
         default=None, max_length=50
     )
+    media_upload_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=20,
+    )
 
-    @field_validator("title", "body", "type", "public")
+    @field_validator("title", "body", "type", "public", "media_upload_ids")
     @classmethod
     def must_not_be_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("must not be null")
         return value
+
+    @field_validator("media_upload_ids")
+    @classmethod
+    def remove_duplicate_media_upload_ids(
+        cls, values: list[uuid.UUID]
+    ) -> list[uuid.UUID]:
+        return list(dict.fromkeys(values))
 
     @field_validator("title")
     @classmethod
