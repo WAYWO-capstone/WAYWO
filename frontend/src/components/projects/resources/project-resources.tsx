@@ -366,7 +366,7 @@ function OwnerResources({ projectId }: { projectId: string }) {
   );
 }
 
-export function ProjectResources({ projectId, isOwner }: ProjectResourcesProps) {
+export function ProjectResources({ projectId, isOwner, emptyState }: ProjectResourcesProps) {
   if (!projectId) {
     return (
       <section aria-labelledby="resources-heading" className="flex max-h-180 min-h-80 flex-col rounded-lg border border-border bg-background p-4">
