@@ -1,12 +1,13 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
-import { CircleAlert, LoaderCircle } from "lucide-react";
+import { CircleAlert, Eye, LoaderCircle } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { AutosaveIndicator, RestoredChangesNotice } from "@/components/projects/autosave-indicator";
 import { ProjectDiscardDialog } from "@/components/projects/project-discard-changes-dialog";
 import { ProjectFormFields } from "@/components/projects/project-form-fields";
+import { ProjectPreview } from "@/components/projects/project-preview";
 import { Button } from "@/components/ui/button";
-import { deleteProject, publishProject } from "@/api/projects";
+import { deleteProject, getProject, publishProject } from "@/api/projects";
 import type { ProjectInput, ProjectView } from "@/api/models";
 import { useAutosave } from "@/lib/autosave";
 import { restorableDraftBackup } from "@/lib/draft-backup";
@@ -35,7 +36,8 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
   const queryClient = useQueryClient();
   const categories = useProjectCategories();
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState<"draft" | "publish" | null>(null);
+  const [saving, setSaving] = useState<"draft" | "publish" | "preview" | null>(null);
+  const [preview, setPreview] = useState<ProjectView | null>(null);
   const [discardDialogOpen, setDiscardDialogOpen] = useState(false);
   const [{ autosave, draft, restored }] = useState(() => {
     const draft = { id: project?.id ?? null };
@@ -92,6 +94,21 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     setDiscardDialogOpen(open);
   }
 
+  async function openPreview() {
+  const projectId = draft.id;
+  if (!projectId || saving !== null) return;
+
+  setError("");
+  setSaving("preview");
+  try {
+    setPreview(await getProject(projectId));
+  } catch (cause) {
+    setError(requestError(cause instanceof Error ? cause : new Error("Could not load the preview.")));
+  } finally {
+    setSaving(null);
+  }
+}
+
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -124,8 +141,18 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
     }
   }
 
-  return (
-    <div className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-10">
+    return (
+    <>
+      {preview && (
+        <ProjectPreview
+          project={preview}
+          onBackToEditing={() => setPreview(null)}
+        />
+      )}
+      <div
+        hidden={preview !== null}
+        className="mx-auto w-full max-w-6xl flex-1 px-5 py-8 sm:px-8 sm:py-10"
+      >
       <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{draft.id ? "Edit your draft" : "Create a project"}</h1>
         {autosaveState && <AutosaveIndicator state={autosaveState} onRetry={() => void autosave.retry()} />}
@@ -155,10 +182,21 @@ export function CreateProjectForm({ project }: { project?: ProjectView }) {
               destination="projects"
             />
             <Button type="submit" name="intent" value="draft" variant="outline" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-5">{saving === "draft" ? <><LoaderCircle className="size-4 animate-spin" />Saving...</> : "Save as draft"}</Button>
+         <Button
+  type="button"
+  variant="outline"
+  className="h-11 px-5"
+  disabled={saving !== null || !draft.id}
+  onClick={() => void openPreview()}
+>
+  <Eye className="size-4" aria-hidden="true" />
+  {saving === "preview" ? "Opening preview..." : "Preview"}
+</Button>
             <Button type="submit" name="intent" value="publish" disabled={saving !== null || categories.isLoading || categories.isError} className="h-11 px-7 font-semibold">{saving === "publish" ? <><LoaderCircle className="size-4 animate-spin" />Publishing...</> : "Publish"}</Button>
           </div>
         </div>
       </form>
-    </div>
+       </div>
+    </>
   );
 }
