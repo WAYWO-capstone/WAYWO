@@ -84,8 +84,10 @@ UPLOAD_KINDS: dict[UploadKind, UploadKindConfig] = {
         storage_prefix="update-media",
         bucket=settings.r2_private_bucket_name,
         variants=(
+            # A small preview.
             ImageVariant("thumb", max_side=400),
-            ImageVariant("timeline", max_side=1600, max_bytes=500_000),
+            # The image at full display size.
+            ImageVariant("display", max_side=1600, max_bytes=500_000),
         ),
     ),
 }

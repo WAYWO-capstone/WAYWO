@@ -53,7 +53,7 @@ def test_phone_photo_becomes_upright_webp_versions_without_metadata():
 
     sizes = {item.variant.name: (item.width, item.height) for item in rendered}
     # Portrait, since the photo was taken in portrait.
-    assert sizes == {"thumb": (300, 400), "timeline": (1200, 1600)}
+    assert sizes == {"thumb": (300, 400), "display": (1200, 1600)}
     for item in rendered:
         image = opened(item.content)
         assert image.format == "WEBP"
@@ -61,10 +61,10 @@ def test_phone_photo_becomes_upright_webp_versions_without_metadata():
         assert len(image.getexif()) == 0
         assert "exif" not in image.info
         assert "xmp" not in image.info
-    timeline = next(item for item in rendered if item.variant.name == "timeline")
-    assert len(timeline.content) <= 500_000
+    display = next(item for item in rendered if item.variant.name == "display")
+    assert len(display.content) <= 500_000
     # The stored top-left corner is now displayed top-right.
-    upright = opened(timeline.content).convert("RGB")
+    upright = opened(display.content).convert("RGB")
     red, green, blue = upright.getpixel((upright.width - 5, 5))
     assert red > 200 and green < 60 and blue < 60
 

@@ -309,7 +309,7 @@ def test_deleting_an_image_also_deletes_its_variants(
     assert deleted == {
         (bucket, asset.storage_key),
         (bucket, f"{asset.storage_key}.thumb.webp"),
-        (bucket, f"{asset.storage_key}.timeline.webp"),
+        (bucket, f"{asset.storage_key}.display.webp"),
     }
 
 
