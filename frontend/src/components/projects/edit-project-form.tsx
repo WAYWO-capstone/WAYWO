@@ -87,9 +87,7 @@ export function EditProjectForm({ project }: { project: ProjectView }) {
     enableBeforeUnload: false,
   });
   const rememberFocus = useRestoreFocus(saving !== null);
-  const hasChanges = autosave
-    ? autosave.hasUnsavedChanges
-    : JSON.stringify(projectData) !== JSON.stringify(savedData);
+  const hasChanges = JSON.stringify(projectData) !== JSON.stringify(savedData);
   const autosaveFailure =
     autosaveState?.status === "error" && autosaveState.error
       ? autosaveError(autosaveState.error)
