@@ -7,7 +7,12 @@ from fastapi import BackgroundTasks
 
 from app.core.config import settings
 from app.media.enums import UploadKind, UploadStatus
-from app.media.images import IMAGE_PROCESSING_SLOT, ImageProcessingError, render_crop
+from app.media.images import (
+    IMAGE_PROCESSING_SLOT,
+    ImageProcessingError,
+    PercentageCrop,
+    render_crop,
+)
 from app.media.kinds import PROJECT_BANNER_VARIANT, UPLOAD_KINDS, variant_key
 from app.media.models import FileAsset
 from app.media.service import ObjectStorage, StoredObjectLocation, UploadService
@@ -114,10 +119,12 @@ class ProjectBannerService:
                 cropped = render_crop(
                     source,
                     asset.mime_type,
-                    area.x,
-                    area.y,
-                    area.width,
-                    area.height,
+                    PercentageCrop(
+                        x=area.x,
+                        y=area.y,
+                        width=area.width,
+                        height=area.height,
+                    ),
                     PROJECT_BANNER_VARIANT.max_side,
                 )
         except ImageProcessingError as exc:

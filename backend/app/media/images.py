@@ -38,6 +38,14 @@ class RenderedVariant:
     height: int
 
 
+@dataclass(frozen=True)
+class PercentageCrop:
+    x: float
+    y: float
+    width: float
+    height: float
+
+
 def render_variants(
     source: BinaryIO,
     mime_type: str,
@@ -76,10 +84,7 @@ def render_variants(
 def render_crop(
     source: BinaryIO,
     mime_type: str,
-    x: float,
-    y: float,
-    width: float,
-    height: float,
+    crop: PercentageCrop,
     max_side: int = 2400,
 ) -> bytes:
     """Render a percentage-based crop as WebP, keeping the uploaded source intact."""
@@ -90,35 +95,49 @@ def render_crop(
                     f"Image is {image.width}x{image.height}, over {MAX_PIXELS} pixels"
                 )
             upright = ImageOps.exif_transpose(image)
-            image_width, image_height = upright.size
-            left = min(image_width - 1, round(image_width * x / 100))
-            top = min(image_height - 1, round(image_height * y / 100))
-            right = min(image_width, round(image_width * (x + width) / 100))
-            bottom = min(image_height, round(image_height * (y + height) / 100))
-            cropped = _web_mode(
-                upright.crop(
-                    (
-                        left,
-                        top,
-                        max(left + 1, right),
-                        max(top + 1, bottom),
-                    )
-                )
+            cropped = _web_mode(_crop_percentage(upright, crop))
+            return _encode_crop(
+                cropped,
+                image.info.get("icc_profile"),
+                max_side,
             )
-            cropped.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-            buffer = BytesIO()
-            cropped.save(
-                buffer,
-                "WEBP",
-                quality=85,
-                method=_WEBP_METHOD,
-                exif=b"",
-                xmp=b"",
-                icc_profile=image.info.get("icc_profile") or b"",
-            )
-            return buffer.getvalue()
     except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
         raise ImageProcessingError(str(exc)) from exc
+
+
+def _crop_percentage(image: Image.Image, crop: PercentageCrop) -> Image.Image:
+    image_width, image_height = image.size
+    left = min(image_width - 1, round(image_width * crop.x / 100))
+    top = min(image_height - 1, round(image_height * crop.y / 100))
+    right = min(image_width, round(image_width * (crop.x + crop.width) / 100))
+    bottom = min(image_height, round(image_height * (crop.y + crop.height) / 100))
+    return image.crop(
+        (
+            left,
+            top,
+            max(left + 1, right),
+            max(top + 1, bottom),
+        )
+    )
+
+
+def _encode_crop(
+    image: Image.Image,
+    icc_profile: bytes | None,
+    max_side: int,
+) -> bytes:
+    image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    buffer = BytesIO()
+    image.save(
+        buffer,
+        "WEBP",
+        quality=85,
+        method=_WEBP_METHOD,
+        exif=b"",
+        xmp=b"",
+        icc_profile=icc_profile or b"",
+    )
+    return buffer.getvalue()
 
 
 def _decode_smaller(image: Image.Image, longest_side: int) -> None:
