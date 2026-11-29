@@ -204,6 +204,22 @@ def test_resource_images_are_kept_as_uploaded(client: TestClient, storage: FakeS
     assert not storage.deleted
 
 
+def test_project_banner_processing_keeps_original_for_future_recrops(
+    client: TestClient, storage: FakeStorage
+):
+    created = upload(client, storage, jpeg_bytes(), kind="PROJECT_BANNER")
+
+    response = complete(client, created["upload_id"])
+
+    assert response.json()["status"] == "PROCESSING"
+    assert client.get(f"/uploads/{created['upload_id']}").json()["status"] == "READY"
+    assert set(storage.contents) == {
+        created["location"],
+        f"{created['location']}.banner.webp",
+    }
+    assert not storage.deleted
+
+
 def test_repeating_complete_does_not_process_again(
     client: TestClient, storage: FakeStorage, sessions: sessionmaker
 ):

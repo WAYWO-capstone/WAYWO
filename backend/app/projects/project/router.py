@@ -1,20 +1,36 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Response,
+    status,
+)
 
+from app.media.dependencies import get_upload_service
+from app.media.exceptions import MediaAttachmentUnavailableError
+from app.media.service import UploadService
+from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.dependencies import (
     get_current_user_id,
-    get_project_service,
     get_optional_current_user_id,
+    get_project_banner_service,
+    get_project_service,
 )
 from app.projects.project.exceptions import (
     CategoryNotFoundError,
     InvalidProjectStatusTransitionError,
+    ProjectBannerUnavailableError,
     ProjectNotFoundError,
     ProjectNotOwnedError,
 )
 from app.projects.project.schemas import (
     CategoryRead,
+    ProjectBannerRead,
+    ProjectBannerUpdate,
     ProjectCreate,
     ProjectDetailRead,
     ProjectRead,
@@ -66,6 +82,60 @@ def get_project(
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
 
+
+@router.get("/{project_id}/banner", response_model=ProjectBannerRead)
+def get_project_banner_source(
+    project_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    service: Annotated[
+        ProjectBannerService,
+        Depends(get_project_banner_service),
+    ],
+) -> ProjectBannerRead:
+    try:
+        return service.get_for_owner(project_id, user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "You do not own this project",
+        ) from exc
+    except ProjectBannerUnavailableError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+@router.put("/{project_id}/banner", response_model=ProjectBannerRead)
+def update_project_banner(
+    project_id: uuid.UUID,
+    payload: ProjectBannerUpdate,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[
+        ProjectBannerService,
+        Depends(get_project_banner_service),
+    ],
+) -> ProjectBannerRead:
+    try:
+        banner, locations = service.update(project_id, user_id, payload)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "You do not own this project",
+        ) from exc
+    except MediaAttachmentUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This file can't be used as a project banner. Try uploading it again.",
+        ) from exc
+    except ProjectBannerUnavailableError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+    service.schedule_cleanup(background_tasks, locations)
+    return banner
+
+
 @router.post("", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(
     payload: ProjectCreate,
@@ -98,15 +168,19 @@ def update_project(
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(
     project_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     current_user_id: uuid.UUID = Depends(get_current_user_id),
+    upload_service: UploadService = Depends(get_upload_service),
     service: ProjectService = Depends(get_project_service),
 ):
     try:
-        service.delete_project(project_id, current_user_id)
+        locations = service.delete_project(project_id, current_user_id, upload_service)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except ProjectNotOwnedError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    if locations:
+        background_tasks.add_task(upload_service.delete_stored_objects, locations)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

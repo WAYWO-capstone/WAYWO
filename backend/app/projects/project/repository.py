@@ -4,8 +4,9 @@ from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.feed_items.feed_item.models import FeedItem
 from app.accounts.users.models import Profile, User
+from app.feed_items.feed_item.models import FeedItem
+from app.media.models import FileAsset
 from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
 from app.projects.project.models import Category, Project, Tag
 from app.projects.updates.models import Update
@@ -25,6 +26,17 @@ class ProjectRepository:
 
     def get(self, project_id: uuid.UUID) -> Project | None:
         return self._session.get(Project, project_id)
+
+    def get_for_update(self, project_id: uuid.UUID) -> Project | None:
+        return self._session.scalars(
+            select(Project)
+            .where(Project.id == project_id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        ).one_or_none()
+
+    def get_file_asset(self, asset_id: uuid.UUID) -> FileAsset | None:
+        return self._session.get(FileAsset, asset_id)
 
     def list_private_drafts(self, author_id: uuid.UUID) -> list[Project]:
         statement = (

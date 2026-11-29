@@ -106,6 +106,30 @@ class TagRead(BaseModel):
     name: str
 
 
+class ProjectBannerCrop(BaseModel):
+    x: float = Field(ge=0, le=100)
+    y: float = Field(ge=0, le=100)
+    width: float = Field(gt=0, le=100)
+    height: float = Field(gt=0, le=100)
+
+    @model_validator(mode="after")
+    def crop_must_fit_image(self) -> "ProjectBannerCrop":
+        if self.x + self.width > 100.000001 or self.y + self.height > 100.000001:
+            raise ValueError("crop area must fit within the image")
+        return self
+
+
+class ProjectBannerUpdate(BaseModel):
+    upload_id: uuid.UUID | None = None
+    crop_area: ProjectBannerCrop
+
+
+class ProjectBannerRead(BaseModel):
+    image_url: str
+    source_url: str | None
+    crop_area: ProjectBannerCrop
+
+
 class ProjectRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -133,3 +157,4 @@ class ProjectAuthorRead(BaseModel):
 class ProjectDetailRead(ProjectRead):
     author: ProjectAuthorRead
     is_owner: bool
+    banner: ProjectBannerRead | None = None

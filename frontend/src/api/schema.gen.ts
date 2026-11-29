@@ -318,6 +318,24 @@ export interface paths {
         patch: operations["autosave_project_projects__project_id__autosave_patch"];
         trace?: never;
     };
+    "/projects/{project_id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Project Banner Source */
+        get: operations["get_project_banner_source_projects__project_id__banner_get"];
+        /** Update Project Banner */
+        put: operations["update_project_banner_projects__project_id__banner_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/draft": {
         parameters: {
             query?: never;
@@ -797,6 +815,31 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** ProjectBannerCrop */
+        ProjectBannerCrop: {
+            /** Height */
+            height: number;
+            /** Width */
+            width: number;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
+        /** ProjectBannerRead */
+        ProjectBannerRead: {
+            crop_area: components["schemas"]["ProjectBannerCrop"];
+            /** Image Url */
+            image_url: string;
+            /** Source Url */
+            source_url: string | null;
+        };
+        /** ProjectBannerUpdate */
+        ProjectBannerUpdate: {
+            crop_area: components["schemas"]["ProjectBannerCrop"];
+            /** Upload Id */
+            upload_id?: string | null;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -826,6 +869,7 @@ export interface components {
              * Format: uuid
              */
             author_id: string;
+            banner?: components["schemas"]["ProjectBannerRead"] | null;
             category: components["schemas"]["CategoryRead"];
             /** Completed At */
             completed_at: string | null;
@@ -1237,7 +1281,7 @@ export interface components {
          * UploadKind
          * @enum {string}
          */
-        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA";
+        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA" | "PROJECT_BANNER";
         /** UploadKindConfigRead */
         UploadKindConfigRead: {
             /** Allowed Extensions */
@@ -1898,6 +1942,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_project_banner_source_projects__project_id__banner_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBannerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_banner_projects__project_id__banner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBannerRead"];
                 };
             };
             /** @description Validation Error */
