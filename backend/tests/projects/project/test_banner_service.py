@@ -33,12 +33,15 @@ from app.projects.project.service import ProjectService
 class FakeStorage:
     def __init__(self) -> None:
         self.contents: dict[str, bytes] = {}
+        self.content_types: dict[str, str] = {}
 
     def download_to(self, bucket: str, key: str, destination: BinaryIO) -> None:
         destination.write(self.contents[f"{bucket}/{key}"])
 
     def put_object(self, bucket: str, key: str, body: bytes, content_type: str) -> None:
-        self.contents[f"{bucket}/{key}"] = body
+        location = f"{bucket}/{key}"
+        self.contents[location] = body
+        self.content_types[location] = content_type
 
     def delete_object(self, bucket: str, key: str) -> None:
         self.contents.pop(f"{bucket}/{key}", None)
@@ -150,6 +153,7 @@ def test_recropping_keeps_original_source_and_updates_saved_area(
         f"{variant_key(asset.storage_key, PROJECT_BANNER_VARIANT)}"
     )
     assert public_key in storage.contents
+    assert storage.content_types[public_key] == "image/webp"
     assert (
         f"{UPLOAD_KINDS[UploadKind.PICTURE].bucket}/{asset.storage_key}"
         not in storage.contents
