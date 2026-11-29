@@ -9,6 +9,13 @@ export function fileExtension(name: string): string {
   return dot > 0 ? name.slice(dot).toLowerCase() : "";
 }
 
+const IMAGE_EXTENSIONS = [".png", ".jpg", ".jpeg", ".webp", ".svg"];
+
+export function isImageType(mimeType: string, filename: string): boolean {
+  if (mimeType.startsWith("image/")) return true;
+  return IMAGE_EXTENSIONS.includes(fileExtension(filename));
+}
+
 function formatMegabytes(bytes: number): string {
   return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
 }

@@ -134,5 +134,8 @@ export function createUpdateRequestError(error: Error) {
   if (error instanceof ApiError && error.status === 403) return "You can only add updates to your own projects.";
   if (error instanceof ApiError && error.message === "Referenced update not found") return "A linked update is no longer available. Refresh the form and try again.";
   if (error instanceof ApiError && error.status === 404) return "This project no longer exists.";
+  if (error instanceof ApiError && error.status === 409) {
+    return error.message || "This file can't be added to the update. Try uploading it again.";
+  }
   return updateRequestError(error);
 }

@@ -9,7 +9,7 @@ import { MediaTile, UploadTile } from "@/components/uploads/upload-tile";
 import { formatFileSize } from "@/lib/uploads/format";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
-import { acceptFor, fileExtension, splitFiles } from "@/lib/uploads/validate";
+import { acceptFor, fileExtension, isImageType, splitFiles } from "@/lib/uploads/validate";
 
 const MAX_UPDATE_MEDIA = 20;
 
@@ -25,11 +25,6 @@ interface MediaListItem {
   mimeType: string;
   size: number;
   previewUrl?: string | null;
-}
-
-function isImageType(mimeType: string, filename: string): boolean {
-  if (mimeType.startsWith("image/")) return true;
-  return [".png", ".jpg", ".jpeg", ".webp", ".svg"].includes(fileExtension(filename));
 }
 
 function createPreviewUrl(file: File): string | null {
@@ -215,12 +210,22 @@ export function UpdateMediaAttachmentsPane({
     }
   };
 
+  const handleRetry = (id: string) => {
+    if (!updateId && stagedDone.length + activeCount >= MAX_UPDATE_MEDIA) {
+      setErrors([`You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`]);
+      return;
+    }
+    uploads.retry(id);
+  };
+
   const count = savedItems.length;
-  const visibleErrors = config.isError
-    ? ["Uploads are unavailable right now. Try again later."]
-    : errors;
   const hasPictures = savedPictures.length > 0 || uploadingPictures.length > 0;
   const hasFiles = savedFiles.length > 0 || uploadingFiles.length > 0;
+  const mediaLoadError = updateId && mediaQuery.isError ? "Could not load attachments. Try again later." : null;
+  const visibleErrors = [
+    ...(config.isError ? ["Uploads are unavailable right now. Try again later."] : errors),
+    ...(mediaLoadError && hasPictures ? [mediaLoadError] : []),
+  ];
 
   return (
     <section
@@ -254,10 +259,10 @@ export function UpdateMediaAttachmentsPane({
               <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
               Loading attachments...
             </p>
-          ) : updateId && mediaQuery.isError ? (
+          ) : mediaLoadError && !hasPictures ? (
             <p role="alert" className="flex items-center gap-2 py-6 text-sm text-destructive">
               <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
-              Could not load attachments. Try again later.
+              {mediaLoadError}
             </p>
           ) : hasPictures ? (
             <ul aria-label="Attached pictures" className="flex flex-nowrap gap-3 pt-1.5 pr-1.5">
@@ -275,7 +280,7 @@ export function UpdateMediaAttachmentsPane({
                   key={item.id}
                   item={item}
                   previewUrl={filePreviews.get(item.file) ?? null}
-                  onRetry={uploads.retry}
+                  onRetry={handleRetry}
                   onRemove={uploads.remove}
                 />
               ))}
@@ -318,7 +323,7 @@ export function UpdateMediaAttachmentsPane({
                 <UploadRow
                   key={item.id}
                   item={item}
-                  onRetry={uploads.retry}
+                  onRetry={handleRetry}
                   onRemove={uploads.remove}
                 />
               ))}

@@ -2,7 +2,7 @@ import { FileText, Image as ImageIcon, RotateCw, X } from "lucide-react";
 import { formatFileSize } from "@/lib/uploads/format";
 import { progressPercent } from "@/lib/uploads/progress";
 import type { UploadItem, UploadStatus } from "@/lib/uploads/types";
-import { fileExtension } from "@/lib/uploads/validate";
+import { fileExtension, isImageType } from "@/lib/uploads/validate";
 import { cn } from "@/lib/utils";
 
 const STATUS_LABELS: Record<Exclude<UploadStatus, "done">, string> = {
@@ -26,7 +26,7 @@ function TilePreview({
   previewUrl?: string | null;
   dimmed?: boolean;
 }) {
-  const isImage = mimeType.startsWith("image/");
+  const isImage = isImageType(mimeType, filename);
   const ext = fileExtension(filename).replace(/^\./, "").toUpperCase();
 
   return (

@@ -34,23 +34,26 @@ export function UploadDropzone({
   const large = size === "large";
   const tile = size === "tile";
 
-  const pick = (files: FileList | null) => {
-    if (!disabled && files && files.length > 0) onFiles(Array.from(files));
+  const isDisabled = (element?: EventTarget | null) =>
+    disabled || (element instanceof HTMLElement && element.matches(":disabled"));
+
+  const pick = (files: FileList | null, element?: EventTarget | null) => {
+    if (!isDisabled(element) && files && files.length > 0) onFiles(Array.from(files));
   };
 
-  const onDragOver = (event: DragEvent) => {
+  const onDragOver = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
-    if (!disabled) setDragging(true);
+    if (!isDisabled(event.currentTarget)) setDragging(true);
   };
 
-  const onDragLeave = (event: DragEvent) => {
+  const onDragLeave = (event: DragEvent<HTMLButtonElement>) => {
     if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
   };
 
-  const onDrop = (event: DragEvent) => {
+  const onDrop = (event: DragEvent<HTMLButtonElement>) => {
     event.preventDefault();
     setDragging(false);
-    pick(event.dataTransfer.files);
+    pick(event.dataTransfer.files, event.currentTarget);
   };
 
   const circle = (
