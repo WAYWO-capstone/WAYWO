@@ -381,6 +381,49 @@ class UploadService:
             raise UploadNotFoundError(upload_id)
         return self._to_read(asset)
 
+    def media_urls(self, asset: FileAsset) -> dict[str, str | None]:
+        """Create short-lived display/download URLs for an attached asset."""
+        rules = UPLOAD_KINDS[asset.kind]
+        variants = variants_for(asset.kind, asset.mime_type)
+        if variants:
+            thumb, display = variants
+            return {
+                "preview_url": self._storage.presign_get(
+                    rules.bucket,
+                    variant_key(asset.storage_key, thumb),
+                    asset.filename,
+                    inline=True,
+                    content_type="image/webp",
+                ),
+                "display_url": self._storage.presign_get(
+                    rules.bucket,
+                    variant_key(asset.storage_key, display),
+                    asset.filename,
+                    inline=True,
+                    content_type="image/webp",
+                ),
+                "download_url": None,
+            }
+        if asset.mime_type.startswith("video/"):
+            return {
+                "preview_url": None,
+                "display_url": self._storage.presign_get(
+                    rules.bucket,
+                    asset.storage_key,
+                    asset.filename,
+                    inline=True,
+                    content_type=asset.mime_type,
+                ),
+                "download_url": None,
+            }
+        return {
+            "preview_url": None,
+            "display_url": None,
+            "download_url": self._storage.presign_get(
+                rules.bucket, asset.storage_key, asset.filename
+            ),
+        }
+
     @staticmethod
     def _to_read(asset: FileAsset) -> UploadRead:
         return UploadRead(
