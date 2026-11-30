@@ -1,10 +1,10 @@
 import uuid
-from unittest.mock import MagicMock
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.accounts.users.models import User
 from app.media.enums import UploadKind, UploadStatus
@@ -154,7 +154,7 @@ def test_media_is_in_update_read(
 
 
 @pytest.mark.parametrize(
-    ("filename", "mime_type", "url_fields"),
+    "media_case",
     [
         ("frame.jpg", "image/jpeg", ("preview_url", "display_url")),
         ("walkthrough.mp4", "video/mp4", ("display_url",)),
@@ -167,10 +167,9 @@ def test_media_responses_include_urls_for_media_kind(
     project: Project,
     make_owned_asset,
     payload: dict,
-    filename: str,
-    mime_type: str,
-    url_fields: tuple[str, ...],
+    media_case: tuple[str, str, tuple[str, ...]],
 ):
+    filename, mime_type, url_fields = media_case
     asset = make_owned_asset(filename=filename, mime_type=mime_type)
     created = client.post(
         f"/projects/{project.id}/updates",
@@ -203,13 +202,7 @@ def test_media_responses_include_urls_for_media_kind(
 
 
 def test_signed_media_urls_expire_after_15_minutes():
-    storage = ObjectStorage.__new__(ObjectStorage)
-    storage._client = MagicMock()
-    storage._client.generate_presigned_url.return_value = (
-        "https://signed.example/file"
-    )
-
-    storage.presign_get(
+    url = ObjectStorage().presign_get(
         "private-bucket",
         "update-media/key.thumb.webp",
         "image.jpg",
@@ -218,76 +211,59 @@ def test_signed_media_urls_expire_after_15_minutes():
     )
 
     assert SIGNED_URL_TTL.total_seconds() == 15 * 60
-    storage._client.generate_presigned_url.assert_called_once()
-    assert storage._client.generate_presigned_url.call_args.kwargs["ExpiresIn"] == 900
+    assert parse_qs(urlparse(url).query)["X-Amz-Expires"] == ["900"]
 
 
 def test_private_update_media_urls_are_hidden_from_other_users(
-    api,
-    db: Session,
+    client: TestClient,
     project: Project,
-    owner: User,
     make_owned_asset,
-    make_user,
     payload: dict,
 ):
     project.public = True
-    db.commit()
+    object_session(project).commit()
     asset = make_owned_asset(filename="private.pdf")
-    api.dependency_overrides[get_current_user_id] = lambda: owner.id
-    api.dependency_overrides[get_optional_current_user_id] = lambda: owner.id
-    with TestClient(api) as owner_client:
-        created = owner_client.post(
-            f"/projects/{project.id}/updates",
-            json={
-                **payload,
-                "public": False,
-                "media_upload_ids": [str(asset.id)],
-            },
-        ).json()
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={
+            **payload,
+            "public": False,
+            "media_upload_ids": [str(asset.id)],
+        },
+    ).json()
 
-    intruder = make_user("private-media-viewer")
-    api.dependency_overrides[get_current_user_id] = lambda: intruder.id
-    api.dependency_overrides[get_optional_current_user_id] = lambda: intruder.id
-    with TestClient(api) as intruder_client:
-        response = intruder_client.get(
-            f"/projects/{project.id}/updates/{created['id']}/media"
-        )
+    viewer_id = uuid.uuid4()
+    client.app.dependency_overrides[get_optional_current_user_id] = lambda: viewer_id
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
 
     assert response.status_code == 404
 
 
 def test_public_update_media_urls_are_available_to_other_viewers(
-    api,
-    db: Session,
+    client: TestClient,
     project: Project,
-    owner: User,
     make_owned_asset,
-    make_user,
     payload: dict,
 ):
     project.public = True
-    db.commit()
+    object_session(project).commit()
     asset = make_owned_asset(filename="public.pdf")
-    api.dependency_overrides[get_current_user_id] = lambda: owner.id
-    api.dependency_overrides[get_optional_current_user_id] = lambda: owner.id
-    with TestClient(api) as owner_client:
-        created = owner_client.post(
-            f"/projects/{project.id}/updates",
-            json={
-                **payload,
-                "public": True,
-                "media_upload_ids": [str(asset.id)],
-            },
-        ).json()
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={
+            **payload,
+            "public": True,
+            "media_upload_ids": [str(asset.id)],
+        },
+    ).json()
 
-    viewer = make_user("public-media-viewer")
-    api.dependency_overrides[get_current_user_id] = lambda: viewer.id
-    api.dependency_overrides[get_optional_current_user_id] = lambda: viewer.id
-    with TestClient(api) as viewer_client:
-        response = viewer_client.get(
-            f"/projects/{project.id}/updates/{created['id']}/media"
-        )
+    viewer_id = uuid.uuid4()
+    client.app.dependency_overrides[get_optional_current_user_id] = lambda: viewer_id
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
 
     assert response.status_code == 200
     assert response.json()[0]["download_url"].startswith("https://media.example/")
