@@ -12,7 +12,6 @@ interface ProjectDetailProps {
   project: ProjectView;
   targetUpdateId?: string;
   isPreview: boolean;
-  showSampleBadge?: boolean;
   previewUpdates?: ProjectUpdate[];
   updatesEmptyState?: ReactNode;
   resourcesEmptyState?: ReactNode;
@@ -35,7 +34,6 @@ export function ProjectDetail({
   project,
   targetUpdateId,
   isPreview,
-  showSampleBadge = true,
   previewUpdates,
   updatesEmptyState,
   resourcesEmptyState,
