@@ -47,3 +47,24 @@ test("two updates appear on that project only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: first })).toBeVisible();
   await expect(page.getByRole("heading", { name: second })).toBeVisible();
 });
+
+test("newer updates are listed first and each shows a date", async ({ page }) => {
+  const project = `Shelf ${Date.now()}`;
+  const first = `Cut the boards ${Date.now()}`;
+  const second = `Sanded the boards ${Date.now()}`;
+  const year = String(new Date().getFullYear());
+
+  await publishProject(page, project);
+  await postUpdate(page, first, "Measured and cut the boards.");
+  await postUpdate(page, second, "Sanded until the edges were smooth.");
+
+  const titles = page.getByRole("region", { name: "Updates" }).getByRole("heading", { level: 3 });
+  await expect(titles).toHaveText([second, first]);
+
+  for (const title of [second, first]) {
+    const posted = page.getByRole("article", { name: title }).getByRole("time");
+    await expect(posted).toBeVisible();
+    await expect(posted).toContainText("ago");
+    await expect(posted).toHaveAttribute("title", new RegExp(year));
+  }
+});
