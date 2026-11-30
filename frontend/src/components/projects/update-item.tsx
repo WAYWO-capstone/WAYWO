@@ -4,6 +4,8 @@ import { scrollToUpdateInHistory } from "@/components/projects/update-history-sc
 import { updateReferenceReasonLabels } from "@/components/projects/update-reference-reasons";
 import { updateTypeStyles } from "@/components/projects/update-types";
 import { buttonVariants } from "@/components/ui/button";
+import { formatFileSize } from "@/lib/uploads/format";
+import { fileExtension, isImageType } from "@/lib/uploads/validate";
 import {
   formatUpdateDateAbsolute,
   formatUpdateDateRelative,
@@ -11,7 +13,7 @@ import {
 } from "@/lib/update-form";
 import { Link } from "@tanstack/react-router";
 import { cn } from "cn";
-import { ChevronRight, Heart, MessageCircle } from "lucide-react";
+import { ChevronRight, FileText, Heart, MessageCircle } from "lucide-react";
 
 interface UpdateItemProps {
   update: ProjectUpdate;
@@ -69,12 +71,7 @@ export function UpdateItem({
 
         <UpdateReferenceLinks update={update} projectId={projectId} />
 
-        {/* Placeholders until updates support images, likes and comments. */}
-        <div aria-hidden="true" className="mt-2 flex flex-wrap gap-[19px]">
-          {[0, 1, 2, 3].map((slot) => (
-            <div key={slot} className="h-[86px] w-[90px] rounded-[20px] border border-brand-garnet bg-border" />
-          ))}
-        </div>
+        <UpdateMediaGallery media={update.media ?? []} />
 
         <div className="mt-3.5 flex items-center gap-7 text-sm font-semibold text-brand-mahogany">
           <span className="flex items-center gap-1.5">
@@ -115,6 +112,106 @@ export function UpdateItem({
         </div>
       </article>
     </li>
+  );
+}
+
+function UpdateMediaGallery({ media }: { media: ProjectUpdate["media"] }) {
+  if (!media?.length) return null;
+
+  const images = media.filter((item) => isImageType(item.mime_type, item.filename));
+  const videos = media.filter((item) => item.mime_type.startsWith("video/"));
+  const files = media.filter(
+    (item) =>
+      !isImageType(item.mime_type, item.filename) &&
+      !item.mime_type.startsWith("video/"),
+  );
+
+  return (
+    <div className="mt-3 space-y-3">
+      {images.length > 0 && (
+        <ul aria-label="Update pictures" className="flex flex-wrap gap-3">
+          {images.map((item) => {
+            const imageUrl = item.preview_url ?? item.display_url;
+            return (
+              <li key={item.id}>
+                {imageUrl ? (
+                  <a
+                    href={item.display_url ?? imageUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`Open image ${item.filename}`}
+                    className="block overflow-hidden rounded-xl border border-brand-clay bg-brand-clay/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    <img
+                      src={imageUrl}
+                      alt={item.filename}
+                      loading="lazy"
+                      className="h-28 w-32 object-cover sm:h-36 sm:w-44"
+                    />
+                  </a>
+                ) : (
+                  <div className="flex h-28 w-32 items-center justify-center rounded-xl border bg-muted text-xs text-muted-foreground sm:h-36 sm:w-44">
+                    Image unavailable
+                  </div>
+                )}
+                <p className="mt-1 max-w-44 truncate text-xs text-muted-foreground" title={item.filename}>
+                  {item.filename}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {videos.map((item) =>
+        item.display_url ? (
+          <figure key={item.id} className="max-w-xl">
+            <video
+              controls
+              preload="metadata"
+              src={item.display_url}
+              aria-label={item.filename}
+              className="max-h-96 w-full rounded-xl border bg-black"
+            />
+            <figcaption className="mt-1 truncate text-xs text-muted-foreground" title={item.filename}>
+              {item.filename}
+            </figcaption>
+          </figure>
+        ) : null,
+      )}
+
+      {files.length > 0 && (
+        <ul aria-label="Update files" className="flex flex-wrap gap-2">
+          {files.map((item) => {
+            const ext = fileExtension(item.filename).replace(/^\./, "").toUpperCase();
+            const content = (
+              <>
+                <FileText className="size-4 shrink-0" aria-hidden="true" />
+                <span className="max-w-56 truncate font-medium">{item.filename}</span>
+                {ext && <span className="text-[10px] font-semibold">{ext}</span>}
+                <span className="text-xs opacity-75">{formatFileSize(item.size)}</span>
+              </>
+            );
+            return (
+              <li key={item.id}>
+                {item.download_url ? (
+                  <a
+                    href={item.download_url}
+                    className="inline-flex max-w-full items-center gap-2 rounded-lg border border-brand-clay bg-white px-3 py-2 text-sm text-brand-garnet hover:bg-brand-clay/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  >
+                    {content}
+                  </a>
+                ) : (
+                  <span className="inline-flex max-w-full items-center gap-2 rounded-lg border border-brand-clay bg-white px-3 py-2 text-sm text-brand-garnet">
+                    {content}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
