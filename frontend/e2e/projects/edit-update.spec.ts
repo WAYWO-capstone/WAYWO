@@ -47,3 +47,23 @@ test("an edited update shows the new text and the order doesn't change", async (
   await expect(page.getByRole("article", { name: edited })).toContainText(editedBody);
   await expect(page.getByRole("heading", { name: older })).toHaveCount(0);
 });
+
+test("a deleted update is gone after a reload", async ({ page }) => {
+  const project = `Shelf ${Date.now()}`;
+  const older = `Cut the boards ${Date.now()}`;
+  const newer = `Sanded the boards ${Date.now()}`;
+
+  await publishProject(page, project);
+  await postUpdate(page, older, "Measured and cut the boards.");
+  await postUpdate(page, newer, "Sanded until the edges were smooth.");
+
+  await page.getByRole("article", { name: older }).getByRole("button", { name: "Delete" }).click();
+  await page.getByRole("button", { name: "Delete update", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: older })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: newer })).toBeVisible();
+
+  await page.reload();
+  await expect(page.getByRole("heading", { name: older })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: newer })).toBeVisible();
+});
