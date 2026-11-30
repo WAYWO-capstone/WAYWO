@@ -68,3 +68,14 @@ test("newer updates are listed first and each shows a date", async ({ page }) =>
     await expect(posted).toHaveAttribute("title", new RegExp(year));
   }
 });
+
+test("empty required fields show validation errors", async ({ page }) => {
+  await publishProject(page, `Shelf ${Date.now()}`);
+  await page.getByRole("link", { name: "Add update" }).click();
+  await page.getByRole("button", { name: "Post update", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/add-update\?projectId=/);
+  await expect(page.getByText("Title needs at least 3 characters")).toBeVisible();
+  await expect(page.getByText("Choose an update type")).toBeVisible();
+  await expect(page.getByText("Add a description")).toBeVisible();
+});
