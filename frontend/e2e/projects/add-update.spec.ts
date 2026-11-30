@@ -40,8 +40,7 @@ test("two updates appear on that project only", async ({ page }) => {
   await expect(page.getByRole("heading", { name: second })).toBeVisible();
 
   await publishProject(page, otherProject);
-  await expect(page.getByRole("heading", { name: first })).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: second })).toHaveCount(0);
+  await expect(page.getByText("No updates were found.", { exact: true })).toBeVisible();
 
   await page.goto(projectUrl);
   await expect(page.getByRole("heading", { name: first })).toBeVisible();
