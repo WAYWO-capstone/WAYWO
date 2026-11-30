@@ -203,6 +203,7 @@ CI runs on GitHub Actions for every pull request:
 
 - **Backend:** Pylint and Pytest against a PostgreSQL 18 service, after running Alembic migrations
 - **Frontend:** Vitest tests, Vite build and oxlint
+- **E2E:** Playwright tests in Chromium. See the [E2E tests README](frontend/e2e/README.md) to run them locally
 - **API types:** checks that the generated OpenAPI schema and frontend types match the backend
 - **PR title check:** titles must follow `[TAGS] #<issue>: <title>`
 - **Issue linking:** a PR is linked to its issue automatically from the branch name (`task/123-name`)
