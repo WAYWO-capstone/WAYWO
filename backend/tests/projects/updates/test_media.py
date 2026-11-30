@@ -1,4 +1,5 @@
 import uuid
+from unittest.mock import MagicMock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -9,6 +10,7 @@ from app.accounts.users.models import User
 from app.media.enums import UploadKind, UploadStatus
 from app.media.kinds import UPLOAD_KINDS
 from app.media.models import FileAsset
+from app.media.service import ObjectStorage, SIGNED_URL_TTL
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,
@@ -149,6 +151,146 @@ def test_media_is_in_update_read(
 
     assert response.status_code == 201
     assert response.json()["media"][0]["size"] == 2048
+
+
+@pytest.mark.parametrize(
+    ("filename", "mime_type", "url_fields"),
+    [
+        ("frame.jpg", "image/jpeg", ("preview_url", "display_url")),
+        ("walkthrough.mp4", "video/mp4", ("display_url",)),
+        ("plans.pdf", "application/pdf", ("download_url",)),
+        ("model.stl", "application/octet-stream", ("download_url",)),
+    ],
+)
+def test_media_responses_include_urls_for_media_kind(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload: dict,
+    filename: str,
+    mime_type: str,
+    url_fields: tuple[str, ...],
+):
+    asset = make_owned_asset(filename=filename, mime_type=mime_type)
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(asset.id)]},
+    ).json()
+    media_id = created["media"][0]["id"]
+
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
+
+    assert response.status_code == 200
+    item = next(item for item in response.json() if item["id"] == media_id)
+    for field in ("preview_url", "display_url", "download_url"):
+        if field in url_fields:
+            assert item[field].startswith("https://media.example/")
+        else:
+            assert item[field] is None
+    signed_keys = [
+        call.args[1]
+        for call in client.app.state.object_storage.presign_get.call_args_list
+    ]
+    if mime_type.startswith("image/"):
+        assert signed_keys == [
+            f"{asset.storage_key}.thumb.webp",
+            f"{asset.storage_key}.display.webp",
+        ]
+    else:
+        assert signed_keys == [asset.storage_key]
+
+
+def test_signed_media_urls_expire_after_15_minutes():
+    storage = ObjectStorage.__new__(ObjectStorage)
+    storage._client = MagicMock()
+    storage._client.generate_presigned_url.return_value = (
+        "https://signed.example/file"
+    )
+
+    storage.presign_get(
+        "private-bucket",
+        "update-media/key.thumb.webp",
+        "image.jpg",
+        inline=True,
+        content_type="image/webp",
+    )
+
+    assert SIGNED_URL_TTL.total_seconds() == 15 * 60
+    storage._client.generate_presigned_url.assert_called_once()
+    assert storage._client.generate_presigned_url.call_args.kwargs["ExpiresIn"] == 900
+
+
+def test_private_update_media_urls_are_hidden_from_other_users(
+    api,
+    db: Session,
+    project: Project,
+    owner: User,
+    make_owned_asset,
+    make_user,
+    payload: dict,
+):
+    project.public = True
+    db.commit()
+    asset = make_owned_asset(filename="private.pdf")
+    api.dependency_overrides[get_current_user_id] = lambda: owner.id
+    api.dependency_overrides[get_optional_current_user_id] = lambda: owner.id
+    with TestClient(api) as owner_client:
+        created = owner_client.post(
+            f"/projects/{project.id}/updates",
+            json={
+                **payload,
+                "public": False,
+                "media_upload_ids": [str(asset.id)],
+            },
+        ).json()
+
+    intruder = make_user("private-media-viewer")
+    api.dependency_overrides[get_current_user_id] = lambda: intruder.id
+    api.dependency_overrides[get_optional_current_user_id] = lambda: intruder.id
+    with TestClient(api) as intruder_client:
+        response = intruder_client.get(
+            f"/projects/{project.id}/updates/{created['id']}/media"
+        )
+
+    assert response.status_code == 404
+
+
+def test_public_update_media_urls_are_available_to_other_viewers(
+    api,
+    db: Session,
+    project: Project,
+    owner: User,
+    make_owned_asset,
+    make_user,
+    payload: dict,
+):
+    project.public = True
+    db.commit()
+    asset = make_owned_asset(filename="public.pdf")
+    api.dependency_overrides[get_current_user_id] = lambda: owner.id
+    api.dependency_overrides[get_optional_current_user_id] = lambda: owner.id
+    with TestClient(api) as owner_client:
+        created = owner_client.post(
+            f"/projects/{project.id}/updates",
+            json={
+                **payload,
+                "public": True,
+                "media_upload_ids": [str(asset.id)],
+            },
+        ).json()
+
+    viewer = make_user("public-media-viewer")
+    api.dependency_overrides[get_current_user_id] = lambda: viewer.id
+    api.dependency_overrides[get_optional_current_user_id] = lambda: viewer.id
+    with TestClient(api) as viewer_client:
+        response = viewer_client.get(
+            f"/projects/{project.id}/updates/{created['id']}/media"
+        )
+
+    assert response.status_code == 200
+    assert response.json()[0]["download_url"].startswith("https://media.example/")
 
 
 def test_another_users_upload_is_a_conflict(
