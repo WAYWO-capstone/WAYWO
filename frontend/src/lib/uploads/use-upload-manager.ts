@@ -139,6 +139,17 @@ export function useUploadManager({ onUploaded }: UploadManagerOptions = {}) {
     [items],
   );
 
+  const clearCompleted = useCallback((uploadIds?: string[]) => {
+    const idSet = uploadIds ? new Set(uploadIds) : null;
+    setItems((current) =>
+      current.filter((item) => {
+        if (item.status !== "done") return true;
+        if (idSet === null) return false;
+        return item.uploadId === null || !idSet.has(item.uploadId);
+      }),
+    );
+  }, []);
+
   const isBusy = items.some((item) => ACTIVE.includes(item.status));
 
   // Asks the browser to confirm closing, reloading or leaving the site while
@@ -162,7 +173,7 @@ export function useUploadManager({ onUploaded }: UploadManagerOptions = {}) {
     };
   }, []);
 
-  return { items, add, retry, remove, isBusy };
+  return { items, add, retry, remove, clearCompleted, isBusy };
 }
 
 // Cancel earlier attempts (of same file) and register with new token.

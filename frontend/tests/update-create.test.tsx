@@ -145,7 +145,13 @@ describe("add update form", () => {
     expect(screen.getByLabelText(/Update title/).matches(":disabled")).toBe(true);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: "p1" } }));
     expect(await posts(fetchMock)).toEqual([["/api/projects/p1/updates", { title: "Base finished", body: "Finished the base.", type: "DECISION", references: [] }]]);
-    expect(fetchMock.mock.calls.filter(([request]) => (request as Request).method === "GET")).toHaveLength(1);
+    expect(
+      fetchMock.mock.calls.filter(
+        ([request]) =>
+          (request as Request).method === "GET" &&
+          new URL((request as Request).url).pathname === "/api/projects/p1/updates",
+      ),
+    ).toHaveLength(1);
   });
 
   test("keeps what was typed and explains when the server refuses", async () => {

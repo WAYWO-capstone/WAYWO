@@ -89,6 +89,9 @@ export function updateRequestError(error: Error) {
   if (error instanceof ApiError && error.message === "Solve references must link SOLUTION updates to PROBLEM updates") {
     return "Solve relationships require a Solution update linked to a Problem update. Check the update type and relationship reason.";
   }
+  if (error instanceof ApiError && error.status === 409) {
+    return error.message || "This file can't be added to the update. Try uploading it again.";
+  }
   if (error instanceof ApiError && error.status === 422) return "Check the update details, then try again.";
   if (error instanceof TypeError) return "Can't reach the server. Check your connection and try again.";
   return "Something went wrong. Please try again.";
@@ -134,5 +137,8 @@ export function createUpdateRequestError(error: Error) {
   if (error instanceof ApiError && error.status === 403) return "You can only add updates to your own projects.";
   if (error instanceof ApiError && error.message === "Referenced update not found") return "A linked update is no longer available. Refresh the form and try again.";
   if (error instanceof ApiError && error.status === 404) return "This project no longer exists.";
+  if (error instanceof ApiError && error.status === 409) {
+    return error.message || "This file can't be added to the update. Try uploading it again.";
+  }
   return updateRequestError(error);
 }

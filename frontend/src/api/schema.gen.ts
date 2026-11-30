@@ -1058,6 +1058,8 @@ export interface components {
         UpdateEdit: {
             /** Body */
             body?: string | null;
+            /** Media Upload Ids */
+            media_upload_ids?: string[] | null;
             /** Public */
             public?: boolean | null;
             /** References */

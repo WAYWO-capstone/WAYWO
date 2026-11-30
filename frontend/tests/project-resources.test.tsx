@@ -37,6 +37,7 @@ vi.mock("@/lib/uploads/r2-upload", async (importOriginal) => ({
 const config: UploadConfig = {
   RESOURCE: { max_size: 1024 * 1024, allowed_mime: ["application/pdf"], allowed_extensions: [".stl"] },
   PICTURE: { max_size: 1024 * 1024, allowed_mime: ["image/png"], allowed_extensions: [] },
+  UPDATE_MEDIA: { max_size: 1024 * 1024, allowed_mime: ["image/png", "application/pdf"], allowed_extensions: [".stl"] },
 };
 
 function resource(changes: Partial<ProjectResource> = {}): ProjectResource {

@@ -140,6 +140,11 @@ def edit_project_update(
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "You do not own this update"
         ) from exc
+    except MediaAttachmentUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This file can't be added to the update. Try uploading it again.",
+        ) from exc
     except (
         ReferencedUpdateNotFoundError,
         InvalidUpdateReferenceError,

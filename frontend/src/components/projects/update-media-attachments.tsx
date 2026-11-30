@@ -1,0 +1,373 @@
+import { useQuery } from "@tanstack/react-query";
+import { CircleAlert, FileText, Images, LoaderCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { UpdateMedia } from "@/api/models";
+import { getUpdateMedia } from "@/api/updates";
+import { UploadDropzone } from "@/components/uploads/upload-dropzone";
+import { UploadRow } from "@/components/uploads/upload-row";
+import { MediaTile, UploadTile } from "@/components/uploads/upload-tile";
+import { formatFileSize } from "@/lib/uploads/format";
+import { useUploadConfig } from "@/lib/uploads/use-upload-config";
+import { useUploadManager } from "@/lib/uploads/use-upload-manager";
+import { acceptFor, fileExtension, isImageType, splitFiles } from "@/lib/uploads/validate";
+
+const MAX_UPDATE_MEDIA = 20;
+
+export const updateMediaKey = (projectId: string, updateId: string) => [
+  "project-update-media",
+  projectId,
+  updateId,
+];
+
+interface MediaListItem {
+  id: string;
+  filename: string;
+  mimeType: string;
+  size: number;
+  previewUrl?: string | null;
+}
+
+function createPreviewUrl(file: File): string | null {
+  if (!isImageType(file.type, file.name) || typeof URL.createObjectURL !== "function") {
+    return null;
+  }
+  return URL.createObjectURL(file);
+}
+
+function FileAttachmentRow({ item }: { item: MediaListItem }) {
+  const ext = fileExtension(item.filename).replace(/^\./, "").toUpperCase();
+
+  return (
+    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
+      <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={item.filename}>
+        {item.filename}
+      </p>
+      {ext && (
+        <span className="shrink-0 rounded bg-brand-garnet/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-garnet">
+          {ext}
+        </span>
+      )}
+      <span className="shrink-0 text-xs text-muted-foreground">{formatFileSize(item.size)}</span>
+    </li>
+  );
+}
+
+export interface CommittedMediaSave {
+  uploadIds: string[];
+  media: UpdateMedia[];
+}
+
+interface UpdateMediaAttachmentsPaneProps {
+  projectId: string;
+  // Provided on the edit form; omitted on the create form until the update is posted.
+  updateId?: string;
+  initialMedia?: UpdateMedia[];
+  // Set by the parent form after saving staged uploads so they are cleared from the
+  // local queue and their local image previews are preserved on the saved items.
+  committedSave?: CommittedMediaSave | null;
+  onUploadedIdsChange?: (uploadIds: string[]) => void;
+  onBusyChange?: (busy: boolean) => void;
+}
+
+export function UpdateMediaAttachmentsPane({
+  projectId,
+  updateId,
+  initialMedia,
+  committedSave,
+  onUploadedIdsChange,
+  onBusyChange,
+}: UpdateMediaAttachmentsPaneProps) {
+  const config = useUploadConfig();
+  const [errors, setErrors] = useState<string[]>([]);
+  const [filePreviews, setFilePreviews] = useState<Map<File, string>>(() => new Map());
+  const [savedPreviews, setSavedPreviews] = useState<Record<string, string>>({});
+  const objectUrlsRef = useRef<Map<File, string>>(new Map());
+  const picturesScrollRef = useRef<HTMLDivElement>(null);
+  const lastCommittedRef = useRef<CommittedMediaSave | null>(null);
+  const rules = config.data?.UPDATE_MEDIA;
+
+  const mediaQuery = useQuery({
+    queryKey: updateId ? updateMediaKey(projectId, updateId) : ["project-update-media", "new"],
+    queryFn: () => getUpdateMedia(projectId, updateId!),
+    enabled: Boolean(updateId),
+    initialData: initialMedia,
+  });
+
+  const uploads = useUploadManager();
+
+  // Revoke object URLs when the component unmounts.
+  useEffect(() => {
+    const urls = objectUrlsRef.current;
+    return () => {
+      if (typeof URL.revokeObjectURL === "function") {
+        for (const url of urls.values()) URL.revokeObjectURL(url);
+      }
+      urls.clear();
+    };
+  }, []);
+
+  const stagedDone = useMemo(
+    () => uploads.items.filter((item) => item.status === "done" && item.uploadId !== null),
+    [uploads.items],
+  );
+
+  // When the parent form commits staged uploads, carry their local previews over to
+  // the newly persisted UpdateMedia items and remove them from the staged queue.
+  useEffect(() => {
+    if (!committedSave || committedSave === lastCommittedRef.current) return;
+    lastCommittedRef.current = committedSave;
+    const { uploadIds: committedIds, media } = committedSave;
+    if (committedIds.length === 0) return;
+
+    const stagedByUploadId = new Map(
+      stagedDone.map((item) => [item.uploadId!, item]),
+    );
+    const newlyPersisted = media.slice(-committedIds.length);
+    const nextPreviews: Record<string, string> = {};
+    for (let i = 0; i < committedIds.length; i++) {
+      const staged = stagedByUploadId.get(committedIds[i]);
+      const persisted = newlyPersisted[i];
+      if (!staged || !persisted) continue;
+      const preview = objectUrlsRef.current.get(staged.file);
+      if (preview) nextPreviews[persisted.id] = preview;
+    }
+    if (Object.keys(nextPreviews).length > 0) {
+      setSavedPreviews((current) => ({ ...current, ...nextPreviews }));
+    }
+    uploads.clearCompleted(committedIds);
+  }, [committedSave, stagedDone, uploads]);
+
+  const uploadedIds = useMemo(
+    () => stagedDone.map((item) => item.uploadId!),
+    [stagedDone],
+  );
+
+  useEffect(() => {
+    onUploadedIdsChange?.(uploadedIds);
+  }, [onUploadedIdsChange, uploadedIds]);
+
+  useEffect(() => {
+    onBusyChange?.(uploads.isBusy);
+  }, [onBusyChange, uploads.isBusy]);
+
+  const persistedItems: MediaListItem[] = useMemo(() => {
+    if (!updateId) return [];
+    const items = Array.isArray(mediaQuery.data) ? mediaQuery.data : [];
+    return items.map((media) => ({
+      id: media.id,
+      filename: media.filename,
+      mimeType: media.mime_type,
+      size: media.size,
+      previewUrl: savedPreviews[media.id] ?? null,
+    }));
+  }, [mediaQuery.data, savedPreviews, updateId]);
+
+  const stagedItems: MediaListItem[] = useMemo(
+    () =>
+      stagedDone.map((item) => ({
+        id: item.id,
+        filename: item.file.name,
+        mimeType: item.file.type,
+        size: item.totalBytes,
+        previewUrl: filePreviews.get(item.file) ?? null,
+      })),
+    [filePreviews, stagedDone],
+  );
+
+  const savedItems: MediaListItem[] = useMemo(
+    () => [...persistedItems, ...stagedItems],
+    [persistedItems, stagedItems],
+  );
+
+  const inProgress = uploads.items.filter((item) => item.status !== "done");
+  const activeCount = uploads.items.filter((item) => item.status !== "error" && item.status !== "done").length;
+
+  const savedPictures = savedItems.filter((item) => isImageType(item.mimeType, item.filename));
+  const savedFiles = savedItems.filter((item) => !isImageType(item.mimeType, item.filename));
+  const uploadingPictures = inProgress.filter((item) => isImageType(item.file.type, item.file.name));
+  const uploadingFiles = inProgress.filter((item) => !isImageType(item.file.type, item.file.name));
+
+  const totalPictures = savedPictures.length + uploadingPictures.length;
+  const prevPictureCountRef = useRef(totalPictures);
+
+  useEffect(() => {
+    if (totalPictures > prevPictureCountRef.current) {
+      const container = picturesScrollRef.current;
+      if (container) {
+        if (typeof container.scrollTo === "function") {
+          container.scrollTo({ left: container.scrollWidth, behavior: "smooth" });
+        } else {
+          container.scrollLeft = container.scrollWidth;
+        }
+      }
+    }
+    prevPictureCountRef.current = totalPictures;
+  }, [totalPictures]);
+
+  const onFiles = (files: File[]) => {
+    if (!rules) return;
+    const { valid, errors: rejected } = splitFiles(files, rules);
+
+    const remaining = MAX_UPDATE_MEDIA - (persistedItems.length + stagedDone.length + activeCount);
+    if (valid.length > remaining) {
+      setErrors([
+        ...rejected,
+        `You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`,
+      ]);
+      return;
+    }
+
+    setErrors(rejected);
+    if (valid.length > 0) {
+      const nextPreviews = new Map(filePreviews);
+      let addedPreview = false;
+      for (const file of valid) {
+        if (!objectUrlsRef.current.has(file)) {
+          const url = createPreviewUrl(file);
+          if (url) {
+            objectUrlsRef.current.set(file, url);
+            nextPreviews.set(file, url);
+            addedPreview = true;
+          }
+        }
+      }
+      if (addedPreview) setFilePreviews(nextPreviews);
+      uploads.add("UPDATE_MEDIA", valid);
+    }
+  };
+
+  const handleRetry = (id: string) => {
+    if (persistedItems.length + stagedDone.length + activeCount >= MAX_UPDATE_MEDIA) {
+      setErrors([`You can attach up to ${MAX_UPDATE_MEDIA} files to an update.`]);
+      return;
+    }
+    uploads.retry(id);
+  };
+
+  const count = savedItems.length;
+  const hasPictures = savedPictures.length > 0 || uploadingPictures.length > 0;
+  const hasFiles = savedFiles.length > 0 || uploadingFiles.length > 0;
+  const mediaLoadError = updateId && mediaQuery.isError ? "Could not load attachments. Try again later." : null;
+  const visibleErrors = [
+    ...(config.isError ? ["Uploads are unavailable right now. Try again later."] : errors),
+    ...(mediaLoadError && hasPictures ? [mediaLoadError] : []),
+  ];
+
+  return (
+    <section
+      aria-labelledby="update-attachments-heading"
+      className="flex max-h-[min(26rem,calc(100vh-12rem))] flex-col self-start rounded-xl border bg-card p-5"
+    >
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <h2 id="update-attachments-heading" className="text-sm font-semibold">
+          Attachments
+        </h2>
+        {count > 0 && (
+          <span
+            aria-label={`${count} ${count === 1 ? "attachment" : "attachments"}`}
+            className="rounded-full bg-brand-garnet/10 px-2.5 py-0.5 text-xs font-medium text-brand-garnet"
+          >
+            {count} {count === 1 ? "file" : "files"}
+          </span>
+        )}
+      </div>
+
+      <div className="mt-3 flex shrink-0 flex-col gap-3 sm:flex-row sm:items-start">
+        <div
+          ref={picturesScrollRef}
+          role="region"
+          tabIndex={0}
+          aria-label="Attached pictures"
+          className="min-w-0 flex-1 overflow-x-auto pb-2 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {updateId && mediaQuery.isPending ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-muted-foreground">
+              <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+              Loading attachments...
+            </p>
+          ) : mediaLoadError && !hasPictures ? (
+            <p role="alert" className="flex items-center gap-2 py-6 text-sm text-destructive">
+              <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+              {mediaLoadError}
+            </p>
+          ) : hasPictures ? (
+            <ul aria-label="Attached pictures" className="flex flex-nowrap gap-3 pt-1.5 pr-1.5">
+              {savedPictures.map((item) => (
+                <MediaTile
+                  key={item.id}
+                  filename={item.filename}
+                  mimeType={item.mimeType}
+                  size={item.size}
+                  previewUrl={item.previewUrl}
+                />
+              ))}
+              {uploadingPictures.map((item) => (
+                <UploadTile
+                  key={item.id}
+                  item={item}
+                  previewUrl={filePreviews.get(item.file) ?? null}
+                  onRetry={handleRetry}
+                  onRemove={uploads.remove}
+                />
+              ))}
+            </ul>
+          ) : (
+            <div className="mt-1.5 flex h-28 flex-col items-center justify-center rounded-xl border border-dashed border-border/70 px-4 text-center text-xs text-muted-foreground">
+              <p className="font-medium text-foreground/80">No pictures yet</p>
+              <p className="mt-1">Upload images to showcase your progress.</p>
+            </div>
+          )}
+        </div>
+
+        <UploadDropzone
+          className="mt-1.5 w-full shrink-0 sm:w-28"
+          icon={<Images className="size-4" />}
+          label="Drop files"
+          size="tile"
+          onFiles={onFiles}
+          accept={rules ? acceptFor(rules) : undefined}
+          disabled={!rules}
+          busy={config.isPending}
+        />
+      </div>
+
+     {/*File section of the attachment pane*/}
+      {hasFiles && (
+        <div className="mt-4 flex min-h-0 flex-1 flex-col border-t pt-4">
+          <h3 className="shrink-0 text-xs font-semibold text-muted-foreground">Files</h3>
+          <div
+            role="region"
+            tabIndex={0}
+            aria-label="Attached files"
+            className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <ul aria-label="Attached files" className="space-y-2">
+              {savedFiles.map((item) => (
+                <FileAttachmentRow key={item.id} item={item} />
+              ))}
+              {uploadingFiles.map((item) => (
+                <UploadRow
+                  key={item.id}
+                  item={item}
+                  onRetry={handleRetry}
+                  onRemove={uploads.remove}
+                />
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+
+      <div aria-live="polite" className="shrink-0">
+        {visibleErrors.length > 0 && (
+          <ul className="mt-3 space-y-1 text-xs text-destructive">
+            {visibleErrors.map((error) => (
+              <li key={error}>{error}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}

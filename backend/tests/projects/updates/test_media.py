@@ -464,3 +464,59 @@ def test_deleting_update_cascades_media(
         assert session.get(Update, update_id) is None
         assert session.scalar(select(UpdateMedia)) is None
         assert all(session.get(FileAsset, asset.id) is None for asset in assets)
+
+
+def test_edit_update_attaches_media_upload_ids(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    first = make_owned_asset(filename="existing.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(first.id)]},
+    ).json()
+    added = make_owned_asset(filename="added.png", mime_type="image/png")
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={"media_upload_ids": [str(added.id), str(added.id)]},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body["media"]] == [
+        "existing.pdf",
+        "added.png",
+    ]
+    with Session(engine) as session:
+        assert session.get(FileAsset, added.id).attached is True
+
+
+def test_edit_update_rolls_back_when_media_upload_is_unavailable(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json=payload,
+    ).json()
+    pending = make_owned_asset(status=UploadStatus.PENDING)
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={"title": "Should not save", "media_upload_ids": [str(pending.id)]},
+    )
+
+    assert response.status_code == 409
+    assert "can't be added" in response.json()["detail"]
+    with Session(engine) as session:
+        saved = session.get(Update, uuid.UUID(created["id"]))
+        assert saved is not None
+        assert saved.title == payload["title"]
+        assert session.scalar(select(UpdateMedia)) is None

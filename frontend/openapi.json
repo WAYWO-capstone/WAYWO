@@ -1019,6 +1019,22 @@
             ],
             "title": "Body"
           },
+          "media_upload_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Upload Ids"
+          },
           "public": {
             "anyOf": [
               {
