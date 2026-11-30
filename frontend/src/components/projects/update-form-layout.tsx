@@ -101,7 +101,7 @@ export function UpdateFormLayout({ projectId, updateId, incomingReferences, head
 
         {error && <p role="alert" className="mt-6 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive"><CircleAlert className="size-4 shrink-0" />{error}</p>}
         {status}
-        <div className="mt-8 flex flex-col-reverse items-stretch justify-end gap-3 border-t pt-5 sm:flex-row sm:items-center sm:gap-4">
+        <div className="sticky bottom-0 z-10 mt-8 flex flex-col-reverse items-stretch justify-end gap-3 border-t bg-background/95 py-4 backdrop-blur-xs sm:flex-row sm:items-center sm:gap-4">
           <Button type="button" variant="ghost" disabled={busy} onClick={onCancel} className="h-11 px-5">Cancel</Button>
           {actions}
         </div>

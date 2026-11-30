@@ -130,17 +130,29 @@ class ObjectStorage:
             ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
         )
 
-    def presign_get(self, bucket: str, key: str, filename: str) -> str:
-        """A download link that always saves the file under its original name."""
+    def presign_get(
+        self,
+        bucket: str,
+        key: str,
+        filename: str,
+        *,
+        inline: bool = False,
+        content_type: str | None = None,
+    ) -> str:
+        """Sign a media URL, downloading by default and displaying when inline."""
 
-        disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
+        mode = "inline" if inline else "attachment"
+        disposition = f"{mode}; filename*=UTF-8''{quote(filename)}"
+        params = {
+            "Bucket": bucket,
+            "Key": key,
+            "ResponseContentDisposition": disposition,
+        }
+        if content_type is not None:
+            params["ResponseContentType"] = content_type
         return self._client.generate_presigned_url(
             "get_object",
-            Params={
-                "Bucket": bucket,
-                "Key": key,
-                "ResponseContentDisposition": disposition,
-            },
+            Params=params,
             ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
         )
 

@@ -1,14 +1,16 @@
 import uuid
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, object_session
 
 from app.accounts.users.models import User
 from app.media.enums import UploadKind, UploadStatus
 from app.media.kinds import UPLOAD_KINDS
 from app.media.models import FileAsset
+from app.media.service import ObjectStorage, SIGNED_URL_TTL
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,
@@ -149,6 +151,122 @@ def test_media_is_in_update_read(
 
     assert response.status_code == 201
     assert response.json()["media"][0]["size"] == 2048
+
+
+@pytest.mark.parametrize(
+    "media_case",
+    [
+        ("frame.jpg", "image/jpeg", ("preview_url", "display_url")),
+        ("walkthrough.mp4", "video/mp4", ("display_url",)),
+        ("plans.pdf", "application/pdf", ("download_url",)),
+        ("model.stl", "application/octet-stream", ("download_url",)),
+    ],
+)
+def test_media_responses_include_urls_for_media_kind(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload: dict,
+    media_case: tuple[str, str, tuple[str, ...]],
+):
+    filename, mime_type, url_fields = media_case
+    asset = make_owned_asset(filename=filename, mime_type=mime_type)
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(asset.id)]},
+    ).json()
+    media_id = created["media"][0]["id"]
+
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
+
+    assert response.status_code == 200
+    item = next(item for item in response.json() if item["id"] == media_id)
+    for field in ("preview_url", "display_url", "download_url"):
+        if field in url_fields:
+            assert item[field].startswith("https://media.example/")
+        else:
+            assert item[field] is None
+    signed_keys = [
+        call.args[1]
+        for call in client.app.state.object_storage.presign_get.call_args_list
+    ]
+    if mime_type.startswith("image/"):
+        assert signed_keys == [
+            f"{asset.storage_key}.thumb.webp",
+            f"{asset.storage_key}.display.webp",
+        ]
+    else:
+        assert signed_keys == [asset.storage_key]
+
+
+def test_signed_media_urls_expire_after_15_minutes():
+    url = ObjectStorage().presign_get(
+        "private-bucket",
+        "update-media/key.thumb.webp",
+        "image.jpg",
+        inline=True,
+        content_type="image/webp",
+    )
+
+    assert SIGNED_URL_TTL.total_seconds() == 15 * 60
+    assert parse_qs(urlparse(url).query)["X-Amz-Expires"] == ["900"]
+
+
+def test_private_update_media_urls_are_hidden_from_other_users(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload: dict,
+):
+    project.public = True
+    object_session(project).commit()
+    asset = make_owned_asset(filename="private.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={
+            **payload,
+            "public": False,
+            "media_upload_ids": [str(asset.id)],
+        },
+    ).json()
+
+    viewer_id = uuid.uuid4()
+    client.app.dependency_overrides[get_optional_current_user_id] = lambda: viewer_id
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
+
+    assert response.status_code == 404
+
+
+def test_public_update_media_urls_are_available_to_other_viewers(
+    client: TestClient,
+    project: Project,
+    make_owned_asset,
+    payload: dict,
+):
+    project.public = True
+    object_session(project).commit()
+    asset = make_owned_asset(filename="public.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={
+            **payload,
+            "public": True,
+            "media_upload_ids": [str(asset.id)],
+        },
+    ).json()
+
+    viewer_id = uuid.uuid4()
+    client.app.dependency_overrides[get_optional_current_user_id] = lambda: viewer_id
+    response = client.get(
+        f"/projects/{project.id}/updates/{created['id']}/media"
+    )
+
+    assert response.status_code == 200
+    assert response.json()[0]["download_url"].startswith("https://media.example/")
 
 
 def test_another_users_upload_is_a_conflict(
@@ -309,7 +427,7 @@ def test_deleting_an_image_also_deletes_its_variants(
     assert deleted == {
         (bucket, asset.storage_key),
         (bucket, f"{asset.storage_key}.thumb.webp"),
-        (bucket, f"{asset.storage_key}.timeline.webp"),
+        (bucket, f"{asset.storage_key}.display.webp"),
     }
 
 
@@ -464,3 +582,59 @@ def test_deleting_update_cascades_media(
         assert session.get(Update, update_id) is None
         assert session.scalar(select(UpdateMedia)) is None
         assert all(session.get(FileAsset, asset.id) is None for asset in assets)
+
+
+def test_edit_update_attaches_media_upload_ids(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    first = make_owned_asset(filename="existing.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(first.id)]},
+    ).json()
+    added = make_owned_asset(filename="added.png", mime_type="image/png")
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={"media_upload_ids": [str(added.id), str(added.id)]},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body["media"]] == [
+        "existing.pdf",
+        "added.png",
+    ]
+    with Session(engine) as session:
+        assert session.get(FileAsset, added.id).attached is True
+
+
+def test_edit_update_rolls_back_when_media_upload_is_unavailable(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json=payload,
+    ).json()
+    pending = make_owned_asset(status=UploadStatus.PENDING)
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={"title": "Should not save", "media_upload_ids": [str(pending.id)]},
+    )
+
+    assert response.status_code == 409
+    assert "can't be added" in response.json()["detail"]
+    with Session(engine) as session:
+        saved = session.get(Update, uuid.UUID(created["id"]))
+        assert saved is not None
+        assert saved.title == payload["title"]
+        assert session.scalar(select(UpdateMedia)) is None

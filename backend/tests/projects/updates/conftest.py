@@ -32,6 +32,16 @@ from app.projects.updates.repository import UpdateRepository
 from app.projects.updates.router import router as updates_router
 from tests.projects.updates.helpers import post_update
 
+
+def _signed_media_url(
+    bucket: str,
+    key: str,
+    _filename: str,
+    **_kwargs: object,
+) -> str:
+    return f"https://media.example/{bucket}/{key}"
+
+
 # --------------------------------------------------------------------------
 # Infrastructure fixtures
 # --------------------------------------------------------------------------
@@ -83,6 +93,7 @@ def api(engine: Engine) -> Iterator[FastAPI]:
 
     def override_object_storage():
         storage = MagicMock()
+        storage.presign_get.side_effect = _signed_media_url
         app.state.object_storage = storage
         return storage
 
@@ -92,6 +103,7 @@ def api(engine: Engine) -> Iterator[FastAPI]:
         with Session(engine, expire_on_commit=False) as session:
             try:
                 storage = MagicMock()
+                storage.presign_get.side_effect = _signed_media_url
                 app.state.object_storage = storage
                 upload_service = UploadService(
                     FileAssetRepository(session),

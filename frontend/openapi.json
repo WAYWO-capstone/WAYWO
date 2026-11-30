@@ -1118,6 +1118,22 @@
             ],
             "title": "Body"
           },
+          "media_upload_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Media Upload Ids"
+          },
           "public": {
             "anyOf": [
               {
@@ -1223,6 +1239,28 @@
             "title": "Created At",
             "type": "string"
           },
+          "display_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Url"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
           "filename": {
             "title": "Filename",
             "type": "string"
@@ -1235,6 +1273,17 @@
           "mime_type": {
             "title": "Mime Type",
             "type": "string"
+          },
+          "preview_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preview Url"
           },
           "size": {
             "title": "Size",

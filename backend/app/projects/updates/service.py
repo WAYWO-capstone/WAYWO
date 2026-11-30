@@ -21,7 +21,6 @@ from app.projects.updates.exceptions import (
     UpdateNotFoundError,
     UpdateNotOwnedError,
 )
-from app.projects.updates.media.schemas import UpdateMediaRead
 from app.projects.updates.media.service import UpdateMediaService
 from app.projects.updates.models import Update, UpdateReference
 from app.projects.updates.repository import UpdateRepository
@@ -82,8 +81,7 @@ class UpdateService:
         ]
         row = self._repo.add(update)
         created = row[0]
-        for upload_id in data.media_upload_ids:
-            self._media_service.attach_to_update(created, author_id, upload_id)
+        self._attach_media(created, author_id, data.media_upload_ids)
         return self._to_read(row, author_id)
 
     def edit_project_update(
@@ -136,10 +134,20 @@ class UpdateService:
                 for target, reason in resolved_references
             ]
 
+        self._attach_media(update, author_id, values.pop("media_upload_ids", ()))
         for field, value in values.items():
             setattr(update, "update_type" if field == "type" else field, value)
         update.updated_at = utcnow()
         return self._to_read(self._repo.update(update), author_id)
+
+    def _attach_media(
+        self,
+        update: Update,
+        author_id: uuid.UUID,
+        upload_ids: list[uuid.UUID] | tuple[uuid.UUID, ...],
+    ) -> None:
+        for upload_id in upload_ids:
+            self._media_service.attach_to_update(update, author_id, upload_id)
 
     def delete_project_update(
         self,
@@ -255,8 +263,8 @@ class UpdateService:
         ):
             raise InvalidUpdateReferenceTypeError()
 
-    @staticmethod
     def _to_read(
+        self,
         row: tuple[Update, str | None, str | None],
         viewer_id: uuid.UUID,
     ) -> UpdateRead:
@@ -283,7 +291,7 @@ class UpdateService:
             if reference.source.public or reference.source.author_id == viewer_id
         ]
         media_reads = [
-            UpdateMediaRead.from_model(media)
+            self._media_service.to_read(media)
             for media in update.media
         ]
         return UpdateRead(

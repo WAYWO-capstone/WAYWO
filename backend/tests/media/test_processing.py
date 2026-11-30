@@ -172,7 +172,7 @@ def test_update_image_is_processed_in_the_background(
     original = created["location"]
     assert set(storage.contents) == {
         f"{original}.thumb.webp",
-        f"{original}.timeline.webp",
+        f"{original}.display.webp",
     }
     assert all(kind == "image/webp" for _, kind in storage.contents.values())
     # The original is deleted: it still has its EXIF metadata.
@@ -353,5 +353,5 @@ def test_uploads_interrupted_by_a_restart_are_failed(
     assert storage.deleted == [
         f"{bucket}/{interrupted.storage_key}",
         f"{bucket}/{interrupted.storage_key}.thumb.webp",
-        f"{bucket}/{interrupted.storage_key}.timeline.webp",
+        f"{bucket}/{interrupted.storage_key}.display.webp",
     ]

@@ -42,6 +42,7 @@ export type UpdateSort = Schemas["UpdateSort"];
 export type UpdateReferenceReason = Schemas["UpdateReferenceReason"];
 export type UpdateReferenceCreate = Schemas["UpdateReferenceCreate"];
 export type UpdateReferenceRead = Schemas["UpdateReferenceRead"];
+export type UpdateMedia = Schemas["UpdateMediaRead"];
 export type ProjectUpdate = Schemas["UpdateRead"];
 export type UpdateHistoryPage = Schemas["UpdateHistoryPage"];
 
