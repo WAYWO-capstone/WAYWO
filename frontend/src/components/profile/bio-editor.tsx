@@ -78,6 +78,7 @@ export function BioEditor({ bio }: { bio: string | null }) {
           onChange={(event) => setDraft(event.target.value)}
           placeholder="Tell us a little about yourself."
           readOnly={!editing}
+          onClick={editing ? undefined : startEditing}
           disabled={saveBio.isPending}
           maxLength={500}
           rows={1}
@@ -91,7 +92,7 @@ export function BioEditor({ bio }: { bio: string | null }) {
           className={`field-sizing-content min-h-10 w-full min-w-0 resize-none rounded-xl border border-input bg-card px-3 py-2.5 text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60 ${
             editing
               ? "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
-              : ""
+              : "cursor-pointer hover:bg-muted/50"
           }`}
         />
 

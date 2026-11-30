@@ -96,6 +96,7 @@ export function EmailEditor({ email }: { email: string }) {
           value={editing ? draft : email}
           onChange={(event) => setDraft(event.target.value)}
           readOnly={!editing}
+          onClick={editing ? undefined : startEditing}
           disabled={saveEmail.isPending}
           required
           minLength={3}
@@ -103,7 +104,7 @@ export function EmailEditor({ email }: { email: string }) {
           aria-describedby={
             saveEmail.isError ? "profile-email-error" : undefined
           }
-          className={`h-10 rounded-xl px-3 text-sm ${editing ? "" : "focus-visible:border-input focus-visible:ring-0"}`}
+          className={`h-10 rounded-xl px-3 text-sm ${editing ? "" : "cursor-pointer hover:bg-muted/50 focus-visible:border-input focus-visible:ring-0"}`}
         />
 
         {!editing && (

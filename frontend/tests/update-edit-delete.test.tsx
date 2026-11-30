@@ -86,6 +86,35 @@ describe("update card", () => {
     expect(screen.getByRole("link", { name: /edit/i }).getAttribute("href")).toBe("/edit-update?projectId=p1&updateId=u1");
   });
 
+  test("the owner sees an edit icon and can click the title or text to edit", () => {
+    renderWithQueries(<UpdateTimeline updates={[makeUpdate()]} canManage />);
+    expect(screen.getByRole("link", { name: "Edit Base finished" }).getAttribute("href")).toBe(
+      "/edit-update?projectId=p1&updateId=u1",
+    );
+
+    fireEvent.click(screen.getByRole("heading", { name: "Base finished" }));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/edit-update", search: { projectId: "p1", updateId: "u1" } });
+
+    navigate.mockReset();
+    fireEvent.click(screen.getByText("Finished the base."));
+    expect(navigate).toHaveBeenLastCalledWith({ to: "/edit-update", search: { projectId: "p1", updateId: "u1" } });
+  });
+
+  test("selecting the text does not open the editor", () => {
+    renderWithQueries(<UpdateTimeline updates={[makeUpdate()]} canManage />);
+    const selection = vi.spyOn(window, "getSelection").mockReturnValue({ toString: () => "Finished" } as Selection);
+    fireEvent.click(screen.getByText("Finished the base."));
+    expect(navigate).not.toHaveBeenCalled();
+    selection.mockRestore();
+  });
+
+  test("clicking the title or text does nothing for someone who cannot manage the update", () => {
+    renderWithQueries(<UpdateTimeline updates={[makeUpdate()]} />);
+    fireEvent.click(screen.getByRole("heading", { name: "Base finished" }));
+    fireEvent.click(screen.getByText("Finished the base."));
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   test("shows the edited date only after an edit", () => {
     renderWithQueries(<UpdateTimeline updates={[makeUpdate()]} />);
     expect(screen.getByText(/^Posted/)).toBeTruthy();
