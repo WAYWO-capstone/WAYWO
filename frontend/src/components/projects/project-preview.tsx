@@ -62,7 +62,6 @@ export function ProjectPreview({
           summary: summary.trim() ? summary : "[Summary]",
         }}
         isPreview
-        showSampleBadge={false}
         isOwner={false}
         isSavingStatus={false}
         statusError={null}
