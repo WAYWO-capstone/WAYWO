@@ -25,6 +25,7 @@ interface MediaListItem {
   mimeType: string;
   size: number;
   previewUrl?: string | null;
+  downloadUrl?: string | null;
 }
 
 function createPreviewUrl(file: File): string | null {
@@ -36,9 +37,8 @@ function createPreviewUrl(file: File): string | null {
 
 function FileAttachmentRow({ item }: { item: MediaListItem }) {
   const ext = fileExtension(item.filename).replace(/^\./, "").toUpperCase();
-
-  return (
-    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
+  const content = (
+    <>
       <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
       <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={item.filename}>
         {item.filename}
@@ -49,6 +49,18 @@ function FileAttachmentRow({ item }: { item: MediaListItem }) {
         </span>
       )}
       <span className="shrink-0 text-xs text-muted-foreground">{formatFileSize(item.size)}</span>
+    </>
+  );
+
+  return (
+    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
+      {item.downloadUrl ? (
+        <a href={item.downloadUrl} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
+          {content}
+        </a>
+      ) : (
+        <div className="flex min-w-0 flex-1 items-center gap-2">{content}</div>
+      )}
     </li>
   );
 }
@@ -159,7 +171,8 @@ export function UpdateMediaAttachmentsPane({
       filename: media.filename,
       mimeType: media.mime_type,
       size: media.size,
-      previewUrl: savedPreviews[media.id] ?? null,
+      previewUrl: savedPreviews[media.id] ?? media.preview_url ?? null,
+      downloadUrl: media.download_url,
     }));
   }, [mediaQuery.data, savedPreviews, updateId]);
 

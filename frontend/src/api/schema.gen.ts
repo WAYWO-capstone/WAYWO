@@ -1094,6 +1094,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Display Url */
+            display_url?: string | null;
+            /** Download Url */
+            download_url?: string | null;
             /** Filename */
             filename: string;
             /**
@@ -1103,6 +1107,8 @@ export interface components {
             id: string;
             /** Mime Type */
             mime_type: string;
+            /** Preview Url */
+            preview_url?: string | null;
             /** Size */
             size: number;
             /**

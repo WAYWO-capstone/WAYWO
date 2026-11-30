@@ -21,7 +21,6 @@ from app.projects.updates.exceptions import (
     UpdateNotFoundError,
     UpdateNotOwnedError,
 )
-from app.projects.updates.media.schemas import UpdateMediaRead
 from app.projects.updates.media.service import UpdateMediaService
 from app.projects.updates.models import Update, UpdateReference
 from app.projects.updates.repository import UpdateRepository
@@ -264,8 +263,8 @@ class UpdateService:
         ):
             raise InvalidUpdateReferenceTypeError()
 
-    @staticmethod
     def _to_read(
+        self,
         row: tuple[Update, str | None, str | None],
         viewer_id: uuid.UUID,
     ) -> UpdateRead:
@@ -292,7 +291,7 @@ class UpdateService:
             if reference.source.public or reference.source.author_id == viewer_id
         ]
         media_reads = [
-            UpdateMediaRead.from_model(media)
+            self._media_service.to_read(media)
             for media in update.media
         ]
         return UpdateRead(

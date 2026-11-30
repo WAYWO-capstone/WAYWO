@@ -48,7 +48,7 @@ class UpdateMediaService:
         media = UpdateMedia(update_id=update.id, file_asset=asset)
         update.media.append(media)
         media = self._repo.add(media)
-        return UpdateMediaRead.from_model(media)
+        return self.to_read(media)
 
     def attach(
         self,
@@ -68,9 +68,15 @@ class UpdateMediaService:
     ) -> list[UpdateMediaRead]:
         update = self._get_visible_update(project_id, update_id, viewer_id)
         return [
-            UpdateMediaRead.from_model(media)
+            self.to_read(media)
             for media in self._repo.list_for_update(update.id)
         ]
+
+    def to_read(self, media: UpdateMedia) -> UpdateMediaRead:
+        return UpdateMediaRead.from_model(
+            media,
+            self._upload_service.media_urls(media.file_asset),
+        )
 
     def delete(
         self,
