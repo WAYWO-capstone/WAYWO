@@ -1,0 +1,80 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { authFiles } from "../auth/auth-files.ts";
+
+test.use({ storageState: authFiles.maker });
+
+async function publishProject(page: Page, title: string) {
+  await page.goto("/create-project");
+  await page.getByLabel(/Project title/).fill(title);
+  await page.getByLabel(/Summary/).fill("A small shelf");
+  await page.getByLabel(/Description/).fill("Cut and sand the boards.");
+  await page.getByRole("combobox", { name: "Search categories" }).click();
+  await page.getByRole("option", { name: "Woodworking" }).click();
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page).toHaveURL(/\/view-project\?projectId=/);
+  await expect(page.getByRole("heading", { name: title })).toBeVisible();
+}
+
+async function postUpdate(page: Page, title: string, body: string) {
+  await page.getByRole("link", { name: "Add update" }).click();
+  await page.getByLabel(/Update title/).fill(title);
+  await page.getByRole("group", { name: /Update type/ }).getByText("Progress", { exact: true }).click();
+  await page.getByLabel(/Detailed content/).fill(body);
+  await page.getByRole("button", { name: "Post update", exact: true }).click();
+  await expect(page).toHaveURL(/\/view-project\?projectId=/);
+}
+
+test("two updates appear on that project only", async ({ page }) => {
+  const project = `Shelf ${Date.now()}`;
+  const otherProject = `Table ${Date.now()}`;
+  const first = `Cut the boards ${Date.now()}`;
+  const second = `Sanded the boards ${Date.now()}`;
+
+  await publishProject(page, project);
+  const projectUrl = page.url();
+  await postUpdate(page, first, "Measured and cut the boards.");
+  await postUpdate(page, second, "Sanded until the edges were smooth.");
+
+  await expect(page.getByRole("heading", { name: first })).toBeVisible();
+  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+
+  await publishProject(page, otherProject);
+  await expect(page.getByText("No updates were found.", { exact: true })).toBeVisible();
+
+  await page.goto(projectUrl);
+  await expect(page.getByRole("heading", { name: first })).toBeVisible();
+  await expect(page.getByRole("heading", { name: second })).toBeVisible();
+});
+
+test("newer updates are listed first and each shows a date", async ({ page }) => {
+  const project = `Shelf ${Date.now()}`;
+  const first = `Cut the boards ${Date.now()}`;
+  const second = `Sanded the boards ${Date.now()}`;
+  const year = String(new Date().getFullYear());
+
+  await publishProject(page, project);
+  await postUpdate(page, first, "Measured and cut the boards.");
+  await postUpdate(page, second, "Sanded until the edges were smooth.");
+
+  const titles = page.getByRole("region", { name: "Updates" }).getByRole("heading", { level: 3 });
+  await expect(titles).toHaveText([second, first]);
+
+  for (const title of [second, first]) {
+    const posted = page.getByRole("article", { name: title }).getByRole("time");
+    await expect(posted).toBeVisible();
+    await expect(posted).toContainText("ago");
+    await expect(posted).toHaveAttribute("title", new RegExp(year));
+  }
+});
+
+test("empty required fields show validation errors", async ({ page }) => {
+  await publishProject(page, `Shelf ${Date.now()}`);
+  await page.getByRole("link", { name: "Add update" }).click();
+  await page.getByRole("button", { name: "Post update", exact: true }).click();
+
+  await expect(page).toHaveURL(/\/add-update\?projectId=/);
+  await expect(page.getByText("Title needs at least 3 characters")).toBeVisible();
+  await expect(page.getByText("Choose an update type")).toBeVisible();
+  await expect(page.getByText("Add a description")).toBeVisible();
+});
