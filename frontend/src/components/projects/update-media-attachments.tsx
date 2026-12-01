@@ -1,15 +1,17 @@
-import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, FileText, Images, LoaderCircle } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { CircleAlert, Images, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UpdateMedia } from "@/api/models";
-import { getUpdateMedia } from "@/api/updates";
+import { deleteUpdateMedia, getUpdateMedia } from "@/api/updates";
+import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
+import { FileRow } from "@/components/uploads/file-row";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
 import { MediaTile, UploadTile } from "@/components/uploads/upload-tile";
-import { formatFileSize } from "@/lib/uploads/format";
+import { updateRequestError } from "@/lib/update-form";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
-import { acceptFor, fileExtension, isImageType, splitFiles } from "@/lib/uploads/validate";
+import { acceptFor, isImageType, splitFiles } from "@/lib/uploads/validate";
 
 const MAX_UPDATE_MEDIA = 20;
 
@@ -35,34 +37,9 @@ function createPreviewUrl(file: File): string | null {
   return URL.createObjectURL(file);
 }
 
-function FileAttachmentRow({ item }: { item: MediaListItem }) {
-  const ext = fileExtension(item.filename).replace(/^\./, "").toUpperCase();
-  const content = (
-    <>
-      <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={item.filename}>
-        {item.filename}
-      </p>
-      {ext && (
-        <span className="shrink-0 rounded bg-brand-garnet/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-garnet">
-          {ext}
-        </span>
-      )}
-      <span className="shrink-0 text-xs text-muted-foreground">{formatFileSize(item.size)}</span>
-    </>
-  );
-
-  return (
-    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
-      {item.downloadUrl ? (
-        <a href={item.downloadUrl} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
-          {content}
-        </a>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-2">{content}</div>
-      )}
-    </li>
-  );
+interface PendingDelete {
+  item: MediaListItem;
+  isPicture: boolean;
 }
 
 export interface CommittedMediaSave {
@@ -90,14 +67,34 @@ export function UpdateMediaAttachmentsPane({
   onUploadedIdsChange,
   onBusyChange,
 }: UpdateMediaAttachmentsPaneProps) {
+  const queryClient = useQueryClient();
   const config = useUploadConfig();
   const [errors, setErrors] = useState<string[]>([]);
   const [filePreviews, setFilePreviews] = useState<Map<File, string>>(() => new Map());
   const [savedPreviews, setSavedPreviews] = useState<Record<string, string>>({});
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const objectUrlsRef = useRef<Map<File, string>>(new Map());
   const picturesScrollRef = useRef<HTMLDivElement>(null);
   const lastCommittedRef = useRef<CommittedMediaSave | null>(null);
   const rules = config.data?.UPDATE_MEDIA;
+
+  const deletion = useMutation({
+    mutationFn: (mediaId: string) => deleteUpdateMedia(projectId, updateId!, mediaId),
+    onSuccess: async (_data, mediaId) => {
+      setPendingDelete(null);
+      setSavedPreviews((current) => {
+        if (!(mediaId in current)) return current;
+        const next = { ...current };
+        delete next[mediaId];
+        return next;
+      });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: updateMediaKey(projectId, updateId!) }),
+        queryClient.invalidateQueries({ queryKey: ["project-update", projectId, updateId!] }),
+        queryClient.invalidateQueries({ queryKey: ["project-history", projectId] }),
+      ]);
+    },
+  });
 
   const mediaQuery = useQuery({
     queryKey: updateId ? updateMediaKey(projectId, updateId) : ["project-update-media", "new"],
@@ -160,8 +157,8 @@ export function UpdateMediaAttachmentsPane({
   }, [onUploadedIdsChange, uploadedIds]);
 
   useEffect(() => {
-    onBusyChange?.(uploads.isBusy);
-  }, [onBusyChange, uploads.isBusy]);
+    onBusyChange?.(uploads.isBusy || deletion.isPending);
+  }, [deletion.isPending, onBusyChange, uploads.isBusy]);
 
   const persistedItems: MediaListItem[] = useMemo(() => {
     if (!updateId) return [];
@@ -313,6 +310,10 @@ export function UpdateMediaAttachmentsPane({
                   mimeType={item.mimeType}
                   size={item.size}
                   previewUrl={item.previewUrl}
+                  onDelete={() => {
+                    deletion.reset();
+                    setPendingDelete({ item, isPicture: true });
+                  }}
                 />
               ))}
               {uploadingPictures.map((item) => (
@@ -357,7 +358,17 @@ export function UpdateMediaAttachmentsPane({
           >
             <ul aria-label="Attached files" className="space-y-2">
               {savedFiles.map((item) => (
-                <FileAttachmentRow key={item.id} item={item} />
+                <FileRow
+                  key={item.id}
+                  filename={item.filename}
+                  size={item.size}
+                  showExtension
+                  downloadUrl={item.downloadUrl}
+                  onDelete={() => {
+                    deletion.reset();
+                    setPendingDelete({ item, isPicture: false });
+                  }}
+                />
               ))}
               {uploadingFiles.map((item) => (
                 <UploadRow
@@ -381,6 +392,35 @@ export function UpdateMediaAttachmentsPane({
           </ul>
         )}
       </div>
+
+      <DeleteConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) {
+            setPendingDelete(null);
+            deletion.reset();
+          }
+        }}
+        title={pendingDelete?.isPicture ? "Delete picture" : "Delete file"}
+        description={
+          pendingDelete?.isPicture
+            ? "Are you sure you want to delete this picture? This action is permanent."
+            : "Are you sure you want to delete this file? This action is permanent."
+        }
+        itemLabel={pendingDelete?.isPicture ? "Picture" : "File"}
+        itemName={pendingDelete?.item.filename}
+        isPending={deletion.isPending}
+        error={deletion.isError ? updateRequestError(deletion.error) : null}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          if (updateId) {
+            deletion.mutate(pendingDelete.item.id);
+          } else {
+            uploads.remove(pendingDelete.item.id);
+            setPendingDelete(null);
+          }
+        }}
+      />
     </section>
   );
 }

@@ -126,3 +126,21 @@ export function attachUpdateMedia(
     }),
   );
 }
+
+export function deleteUpdateMedia(
+  projectId: string,
+  updateId: string,
+  mediaId: string,
+) {
+  return unwrap(
+    api.DELETE("/projects/{project_id}/updates/{update_id}/media/{media_id}", {
+      params: {
+        path: {
+          project_id: projectId,
+          update_id: updateId,
+          media_id: mediaId,
+        },
+      },
+    }),
+  );
+}

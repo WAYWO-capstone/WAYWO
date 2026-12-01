@@ -3,8 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ApiError } from "@/api/client";
 import type { ProjectUpdate, UpdateMedia } from "@/api/models";
-import { attachUpdateMedia, createProjectUpdate, getUpdateMedia, updateProjectUpdate } from "@/api/updates";
+import { attachUpdateMedia, createProjectUpdate, deleteUpdateMedia, getUpdateMedia, updateProjectUpdate } from "@/api/updates";
 import { completeUpload, createUpload, getUploadConfig } from "@/api/uploads";
 import { CreateUpdateForm } from "@/components/projects/create-update-form";
 import { EditUpdateForm } from "@/components/projects/edit-update-form";
@@ -37,6 +38,7 @@ vi.mock("@/api/updates", async (importOriginal) => ({
   updateProjectUpdate: vi.fn(),
   getUpdateMedia: vi.fn(),
   attachUpdateMedia: vi.fn(),
+  deleteUpdateMedia: vi.fn(),
 }));
 
 vi.mock("@/lib/uploads/r2-upload", async (importOriginal) => ({
@@ -136,6 +138,7 @@ beforeEach(() => {
   vi.mocked(getUploadConfig).mockResolvedValue(config);
   vi.mocked(getUpdateMedia).mockResolvedValue([]);
   vi.mocked(attachUpdateMedia).mockResolvedValue(makeMedia());
+  vi.mocked(deleteUpdateMedia).mockResolvedValue(undefined);
   vi.mocked(uploadToR2).mockReturnValue({ promise: Promise.resolve(), abort: vi.fn() });
   vi.spyOn(URL, "createObjectURL").mockImplementation((blob) => `blob:preview-${(blob as File).name}`);
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
@@ -171,7 +174,7 @@ describe("UpdateMediaAttachmentsPane", () => {
     expect(within(screen.getByRole("list", { name: "Attached files" })).getByText(/diagram\.svg/)).toBeTruthy();
   });
 
-  test("in edit mode, shows existing media and stages new uploads without attaching immediately", async () => {
+  test("in edit mode, shows existing media with delete buttons and stages new uploads without attaching immediately", async () => {
     const existing = makeMedia({ id: "m1", filename: "existing.png", size: 2048 });
     vi.mocked(getUpdateMedia).mockResolvedValue([existing]);
     mockUploadSuccess("up-2", "photo.png");
@@ -189,7 +192,7 @@ describe("UpdateMediaAttachmentsPane", () => {
 
     const list = screen.getByRole("list", { name: "Attached pictures" });
     expect(within(list).getByText("existing.png")).toBeTruthy();
-    expect(within(list).queryByRole("button")).toBeNull();
+    expect(within(list).getByRole("button", { name: "Delete existing.png" })).toBeTruthy();
 
     chooseFiles(view.container, [new File(["img"], "photo.png", { type: "image/png" })]);
 
@@ -197,6 +200,86 @@ describe("UpdateMediaAttachmentsPane", () => {
     expect(attachUpdateMedia).not.toHaveBeenCalled();
     expect(within(screen.getByRole("list", { name: "Attached pictures" })).getByText("photo.png")).toBeTruthy();
     expect(screen.getByRole("img", { name: "photo.png" }).getAttribute("src")).toBe("blob:preview-photo.png");
+  });
+
+  test("confirms before deleting a saved picture or file in edit mode", async () => {
+    const picture = makeMedia({ id: "m1", filename: "existing.png", mime_type: "image/png", size: 2048 });
+    const document = makeMedia({ id: "m2", filename: "spec.pdf", mime_type: "application/pdf", size: 4096 });
+    let items = [picture, document];
+    vi.mocked(getUpdateMedia).mockImplementation(async () => items);
+    vi.mocked(deleteUpdateMedia).mockImplementation(async (_projectId, _updateId, mediaId) => {
+      items = items.filter((item) => item.id !== mediaId);
+    });
+
+    renderWithClient(
+      <UpdateMediaAttachmentsPane projectId="p1" updateId="u1" initialMedia={items} />,
+    );
+    await waitForEnabledDropzone();
+
+    // Cancel deletes nothing.
+    fireEvent.click(screen.getByRole("button", { name: "Delete existing.png" }));
+    const picDialog = await screen.findByRole("dialog");
+    expect(within(picDialog).getByRole("heading", { name: "Delete picture" })).toBeTruthy();
+    fireEvent.click(within(picDialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(deleteUpdateMedia).not.toHaveBeenCalled();
+
+    // Confirm deletes the picture.
+    fireEvent.click(screen.getByRole("button", { name: "Delete existing.png" }));
+    const confirmPicDialog = await screen.findByRole("dialog");
+    fireEvent.click(within(confirmPicDialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(deleteUpdateMedia).toHaveBeenCalledWith("p1", "u1", "m1"));
+    await waitFor(() => expect(screen.queryByText("existing.png")).toBeNull());
+
+    // Confirm deletes the file.
+    fireEvent.click(screen.getByRole("button", { name: "Delete spec.pdf" }));
+    const fileDialog = await screen.findByRole("dialog");
+    expect(within(fileDialog).getByRole("heading", { name: "Delete file" })).toBeTruthy();
+    fireEvent.click(within(fileDialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(deleteUpdateMedia).toHaveBeenCalledWith("p1", "u1", "m2"));
+    await waitFor(() => expect(screen.queryByText("spec.pdf")).toBeNull());
+  });
+
+  test("shows an error in the confirmation dialog if deleting saved media fails", async () => {
+    const picture = makeMedia({ id: "m1", filename: "existing.png", mime_type: "image/png" });
+    vi.mocked(getUpdateMedia).mockResolvedValue([picture]);
+    vi.mocked(deleteUpdateMedia).mockRejectedValue(new ApiError(403, "Forbidden"));
+
+    renderWithClient(
+      <UpdateMediaAttachmentsPane projectId="p1" updateId="u1" initialMedia={[picture]} />,
+    );
+    await waitForEnabledDropzone();
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete existing.png" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    expect((await within(dialog).findByRole("alert")).textContent).toContain("You can only change your own updates.");
+    expect(within(screen.getByRole("list", { name: "Attached pictures", hidden: true })).getByText("existing.png")).toBeTruthy();
+  });
+
+  test("deletes staged media in create mode after confirmation without calling deleteUpdateMedia", async () => {
+    mockUploadSuccess("up-77", "photo.png");
+    const onUploadedIdsChange = vi.fn();
+
+    const view = renderWithClient(
+      <UpdateMediaAttachmentsPane projectId="p1" onUploadedIdsChange={onUploadedIdsChange} />,
+    );
+    await waitForEnabledDropzone();
+
+    chooseFiles(view.container, [new File(["img"], "photo.png", { type: "image/png" })]);
+
+    await waitFor(() => expect(onUploadedIdsChange).toHaveBeenLastCalledWith(["up-77"]));
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete photo.png" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Confirm" }));
+
+    await waitFor(() => expect(screen.queryByText("photo.png")).toBeNull());
+    expect(onUploadedIdsChange).toHaveBeenLastCalledWith([]);
+    expect(deleteUpdateMedia).not.toHaveBeenCalled();
   });
 });
 
