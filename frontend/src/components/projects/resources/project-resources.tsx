@@ -1,12 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  CircleAlert,
-  FileText,
-  Link2,
-  LoaderCircle,
-  Plus,
-  X,
-} from "lucide-react";
+import { CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
@@ -16,9 +9,9 @@ import {
   getProjectResourceLinks,
   getProjectResources,
 } from "@/api/resources";
+import { FileRow } from "@/components/uploads/file-row";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
-import { formatFileSize } from "@/lib/uploads/format";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
 import { acceptFor, splitFiles } from "@/lib/uploads/validate";
@@ -45,21 +38,11 @@ function EmptyList() {
 
 function ResourceRow({ resource }: { resource: ProjectResource }) {
   return (
-    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
-      <FileText
-        className="size-4 shrink-0 text-brand-garnet"
-        aria-hidden="true"
-      />
-      <p
-        className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
-        title={resource.filename}
-      >
-        {resource.title}
-      </p>
-      <span className="shrink-0 text-xs text-muted-foreground">
-        {formatFileSize(resource.size)}
-      </span>
-    </li>
+    <FileRow
+      filename={resource.filename}
+      label={resource.title}
+      size={resource.size}
+    />
   );
 }
 

@@ -26,7 +26,7 @@ class UpdateMediaRepository:
                 UpdateMedia.update_id == update_id,
                 UpdateMedia.id == media_id,
             )
-            .with_for_update()
+            .with_for_update(of=UpdateMedia)
         ).one_or_none()
 
     def list_for_update(self, update_id: uuid.UUID) -> list[UpdateMedia]:

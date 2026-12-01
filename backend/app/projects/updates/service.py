@@ -90,7 +90,7 @@ class UpdateService:
         update_id: uuid.UUID,
         author_id: uuid.UUID,
         data: UpdateEdit,
-    ) -> UpdateRead:
+    ) -> tuple[UpdateRead, list[StoredObjectLocation]]:
         update = self._get_owned_update(project_id, update_id, author_id)
         values = data.model_dump(exclude_unset=True)
         source_type = values.get("type", update.update_type)
@@ -134,11 +134,22 @@ class UpdateService:
                 for target, reason in resolved_references
             ]
 
+        locations = self._delete_media(update, values.pop("deleted_media_ids", ()))
         self._attach_media(update, author_id, values.pop("media_upload_ids", ()))
         for field, value in values.items():
             setattr(update, "update_type" if field == "type" else field, value)
         update.updated_at = utcnow()
-        return self._to_read(self._repo.update(update), author_id)
+        return self._to_read(self._repo.update(update), author_id), locations
+
+    def _delete_media(
+        self,
+        update: Update,
+        media_ids: list[uuid.UUID] | tuple[uuid.UUID, ...],
+    ) -> list[StoredObjectLocation]:
+        locations: list[StoredObjectLocation] = []
+        for media_id in media_ids:
+            locations.extend(self._media_service.delete_from_update(update, media_id))
+        return locations
 
     def _attach_media(
         self,

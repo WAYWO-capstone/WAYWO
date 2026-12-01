@@ -186,7 +186,7 @@ class TestEditAndDeleteProjectUpdate:
         repository.get.return_value = update
         repository.update.return_value = (update, "anna", None)
 
-        result = service.edit_project_update(
+        result, locations = service.edit_project_update(
             project_id,
             update.id,
             viewer_id,
@@ -197,6 +197,7 @@ class TestEditAndDeleteProjectUpdate:
         assert update.body == "Updated body"
         repository.update.assert_called_once_with(update)
         assert result.title == "Updated title"
+        assert locations == []
 
     def test_non_owner_cannot_edit_or_delete_update(
         self, service, repository, project_id, viewer_id

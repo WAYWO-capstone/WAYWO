@@ -87,6 +87,7 @@ export interface ProjectUpdateChanges {
   type?: UpdateType;
   references?: UpdateReferenceCreate[];
   media_upload_ids?: string[];
+  deleted_media_ids?: string[];
 }
 
 export function updateProjectUpdate(projectId: string, updateId: string, changes: ProjectUpdateChanges) {
@@ -123,6 +124,24 @@ export function attachUpdateMedia(
     api.POST("/projects/{project_id}/updates/{update_id}/media", {
       params: updatePath(projectId, updateId),
       body: { upload_id: uploadId },
+    }),
+  );
+}
+
+export function deleteUpdateMedia(
+  projectId: string,
+  updateId: string,
+  mediaId: string,
+) {
+  return unwrap(
+    api.DELETE("/projects/{project_id}/updates/{update_id}/media/{media_id}", {
+      params: {
+        path: {
+          project_id: projectId,
+          update_id: updateId,
+          media_id: mediaId,
+        },
+      },
     }),
   );
 }

@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { CircleAlert, FileText, Images, LoaderCircle } from "lucide-react";
+import { CircleAlert, Images, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UpdateMedia } from "@/api/models";
 import { getUpdateMedia } from "@/api/updates";
+import { DeleteConfirmationDialog } from "@/components/ui/delete-confirmation-dialog";
+import { FileRow } from "@/components/uploads/file-row";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
 import { MediaTile, UploadTile } from "@/components/uploads/upload-tile";
-import { formatFileSize } from "@/lib/uploads/format";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
-import { acceptFor, fileExtension, isImageType, splitFiles } from "@/lib/uploads/validate";
+import { acceptFor, isImageType, splitFiles } from "@/lib/uploads/validate";
 
 const MAX_UPDATE_MEDIA = 20;
 
@@ -26,6 +27,7 @@ interface MediaListItem {
   size: number;
   previewUrl?: string | null;
   downloadUrl?: string | null;
+  source: "persisted" | "staged";
 }
 
 function createPreviewUrl(file: File): string | null {
@@ -35,38 +37,14 @@ function createPreviewUrl(file: File): string | null {
   return URL.createObjectURL(file);
 }
 
-function FileAttachmentRow({ item }: { item: MediaListItem }) {
-  const ext = fileExtension(item.filename).replace(/^\./, "").toUpperCase();
-  const content = (
-    <>
-      <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground" title={item.filename}>
-        {item.filename}
-      </p>
-      {ext && (
-        <span className="shrink-0 rounded bg-brand-garnet/10 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-brand-garnet">
-          {ext}
-        </span>
-      )}
-      <span className="shrink-0 text-xs text-muted-foreground">{formatFileSize(item.size)}</span>
-    </>
-  );
-
-  return (
-    <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
-      {item.downloadUrl ? (
-        <a href={item.downloadUrl} className="flex min-w-0 flex-1 items-center gap-2 hover:underline">
-          {content}
-        </a>
-      ) : (
-        <div className="flex min-w-0 flex-1 items-center gap-2">{content}</div>
-      )}
-    </li>
-  );
+interface PendingDelete {
+  item: MediaListItem;
+  isPicture: boolean;
 }
 
 export interface CommittedMediaSave {
   uploadIds: string[];
+  deletedMediaIds?: string[];
   media: UpdateMedia[];
 }
 
@@ -75,10 +53,11 @@ interface UpdateMediaAttachmentsPaneProps {
   // Provided on the edit form; omitted on the create form until the update is posted.
   updateId?: string;
   initialMedia?: UpdateMedia[];
-  // Set by the parent form after saving staged uploads so they are cleared from the
-  // local queue and their local image previews are preserved on the saved items.
+  // Set by the parent form after saving staged uploads/deletions so they are cleared from
+  // local state and local image previews are preserved on the saved items.
   committedSave?: CommittedMediaSave | null;
   onUploadedIdsChange?: (uploadIds: string[]) => void;
+  onDeletedMediaIdsChange?: (mediaIds: string[]) => void;
   onBusyChange?: (busy: boolean) => void;
 }
 
@@ -88,12 +67,15 @@ export function UpdateMediaAttachmentsPane({
   initialMedia,
   committedSave,
   onUploadedIdsChange,
+  onDeletedMediaIdsChange,
   onBusyChange,
 }: UpdateMediaAttachmentsPaneProps) {
   const config = useUploadConfig();
   const [errors, setErrors] = useState<string[]>([]);
   const [filePreviews, setFilePreviews] = useState<Map<File, string>>(() => new Map());
   const [savedPreviews, setSavedPreviews] = useState<Record<string, string>>({});
+  const [deletedMediaIds, setDeletedMediaIds] = useState<string[]>([]);
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const objectUrlsRef = useRef<Map<File, string>>(new Map());
   const picturesScrollRef = useRef<HTMLDivElement>(null);
   const lastCommittedRef = useRef<CommittedMediaSave | null>(null);
@@ -124,30 +106,46 @@ export function UpdateMediaAttachmentsPane({
     [uploads.items],
   );
 
-  // When the parent form commits staged uploads, carry their local previews over to
-  // the newly persisted UpdateMedia items and remove them from the staged queue.
+  // When the parent form commits staged media changes, carry local previews over to newly
+  // persisted UpdateMedia items, clear committed uploads, and clear committed deletions.
   useEffect(() => {
     if (!committedSave || committedSave === lastCommittedRef.current) return;
     lastCommittedRef.current = committedSave;
-    const { uploadIds: committedIds, media } = committedSave;
-    if (committedIds.length === 0) return;
+    const { uploadIds: committedIds, deletedMediaIds: committedDeletedIds = [], media } = committedSave;
 
-    const stagedByUploadId = new Map(
-      stagedDone.map((item) => [item.uploadId!, item]),
-    );
-    const newlyPersisted = media.slice(-committedIds.length);
     const nextPreviews: Record<string, string> = {};
-    for (let i = 0; i < committedIds.length; i++) {
-      const staged = stagedByUploadId.get(committedIds[i]);
-      const persisted = newlyPersisted[i];
-      if (!staged || !persisted) continue;
-      const preview = objectUrlsRef.current.get(staged.file);
-      if (preview) nextPreviews[persisted.id] = preview;
+    if (committedIds.length > 0) {
+      const stagedByUploadId = new Map(
+        stagedDone.map((item) => [item.uploadId!, item]),
+      );
+      const newlyPersisted = media.slice(-committedIds.length);
+      for (let i = 0; i < committedIds.length; i++) {
+        const staged = stagedByUploadId.get(committedIds[i]);
+        const persisted = newlyPersisted[i];
+        if (!staged || !persisted) continue;
+        const preview = objectUrlsRef.current.get(staged.file);
+        if (preview) nextPreviews[persisted.id] = preview;
+      }
     }
-    if (Object.keys(nextPreviews).length > 0) {
-      setSavedPreviews((current) => ({ ...current, ...nextPreviews }));
+
+    if (committedDeletedIds.length > 0 || Object.keys(nextPreviews).length > 0) {
+      setSavedPreviews((current) => {
+        const next = { ...current, ...nextPreviews };
+        for (const deletedId of committedDeletedIds) {
+          delete next[deletedId];
+        }
+        return next;
+      });
     }
-    uploads.clearCompleted(committedIds);
+
+    if (committedDeletedIds.length > 0) {
+      const deletedSet = new Set(committedDeletedIds);
+      setDeletedMediaIds((current) => current.filter((id) => !deletedSet.has(id)));
+    }
+
+    if (committedIds.length > 0) {
+      uploads.clearCompleted(committedIds);
+    }
   }, [committedSave, stagedDone, uploads]);
 
   const uploadedIds = useMemo(
@@ -160,21 +158,29 @@ export function UpdateMediaAttachmentsPane({
   }, [onUploadedIdsChange, uploadedIds]);
 
   useEffect(() => {
+    onDeletedMediaIdsChange?.(deletedMediaIds);
+  }, [deletedMediaIds, onDeletedMediaIdsChange]);
+
+  useEffect(() => {
     onBusyChange?.(uploads.isBusy);
   }, [onBusyChange, uploads.isBusy]);
 
   const persistedItems: MediaListItem[] = useMemo(() => {
     if (!updateId) return [];
     const items = Array.isArray(mediaQuery.data) ? mediaQuery.data : [];
-    return items.map((media) => ({
-      id: media.id,
-      filename: media.filename,
-      mimeType: media.mime_type,
-      size: media.size,
-      previewUrl: savedPreviews[media.id] ?? media.preview_url ?? null,
-      downloadUrl: media.download_url,
-    }));
-  }, [mediaQuery.data, savedPreviews, updateId]);
+    const deletedSet = new Set(deletedMediaIds);
+    return items
+      .filter((media) => !deletedSet.has(media.id))
+      .map((media) => ({
+        id: media.id,
+        filename: media.filename,
+        mimeType: media.mime_type,
+        size: media.size,
+        previewUrl: savedPreviews[media.id] ?? media.preview_url ?? null,
+        downloadUrl: media.download_url,
+        source: "persisted" as const,
+      }));
+  }, [deletedMediaIds, mediaQuery.data, savedPreviews, updateId]);
 
   const stagedItems: MediaListItem[] = useMemo(
     () =>
@@ -184,6 +190,7 @@ export function UpdateMediaAttachmentsPane({
         mimeType: item.file.type,
         size: item.totalBytes,
         previewUrl: filePreviews.get(item.file) ?? null,
+        source: "staged" as const,
       })),
     [filePreviews, stagedDone],
   );
@@ -313,6 +320,7 @@ export function UpdateMediaAttachmentsPane({
                   mimeType={item.mimeType}
                   size={item.size}
                   previewUrl={item.previewUrl}
+                  onDelete={() => setPendingDelete({ item, isPicture: true })}
                 />
               ))}
               {uploadingPictures.map((item) => (
@@ -345,19 +353,25 @@ export function UpdateMediaAttachmentsPane({
         />
       </div>
 
-     {/*File section of the attachment pane*/}
+      {/* File section of the attachment pane */}
       {hasFiles && (
         <div className="mt-4 flex min-h-0 flex-1 flex-col border-t pt-4">
-          <h3 className="shrink-0 text-xs font-semibold text-muted-foreground">Files</h3>
           <div
             role="region"
             tabIndex={0}
             aria-label="Attached files"
-            className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ul aria-label="Attached files" className="space-y-2">
               {savedFiles.map((item) => (
-                <FileAttachmentRow key={item.id} item={item} />
+                <FileRow
+                  key={item.id}
+                  filename={item.filename}
+                  size={item.size}
+                  showExtension
+                  downloadUrl={item.downloadUrl}
+                  onDelete={() => setPendingDelete({ item, isPicture: false })}
+                />
               ))}
               {uploadingFiles.map((item) => (
                 <UploadRow
@@ -381,6 +395,37 @@ export function UpdateMediaAttachmentsPane({
           </ul>
         )}
       </div>
+
+      <DeleteConfirmationDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title={pendingDelete?.isPicture ? "Delete picture" : "Delete file"}
+        description={
+          pendingDelete?.item.source === "persisted"
+            ? pendingDelete.isPicture
+              ? "Are you sure you want to delete this picture? It will be permanently deleted when you save your changes."
+              : "Are you sure you want to delete this file? It will be permanently deleted when you save your changes."
+            : pendingDelete?.isPicture
+              ? "Are you sure you want to remove this picture?"
+              : "Are you sure you want to remove this file?"
+        }
+        itemLabel={pendingDelete?.isPicture ? "Picture" : "File"}
+        itemName={pendingDelete?.item.filename}
+        onConfirm={() => {
+          if (!pendingDelete) return;
+          if (pendingDelete.item.source === "persisted") {
+            const mediaId = pendingDelete.item.id;
+            setDeletedMediaIds((current) =>
+              current.includes(mediaId) ? current : [...current, mediaId],
+            );
+          } else {
+            uploads.remove(pendingDelete.item.id);
+          }
+          setPendingDelete(null);
+        }}
+      />
     </section>
   );
 }

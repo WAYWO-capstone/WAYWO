@@ -1,4 +1,5 @@
 import uuid
+from dataclasses import dataclass
 from typing import Annotated
 
 from fastapi import (
@@ -20,6 +21,7 @@ from app.projects.updates.exceptions import (
     InvalidUpdateReferenceError,
     InvalidUpdateReferenceTypeError,
     ReferencedUpdateNotFoundError,
+    UpdateMediaNotFoundError,
     UpdateNotFoundError,
     UpdateNotOwnedError,
 )
@@ -121,6 +123,21 @@ def get_project_history(
     )
 
 
+@dataclass
+class EditUpdateContext:
+    user_id: uuid.UUID
+    background_tasks: BackgroundTasks
+    service: UpdateService
+
+
+def get_edit_update_context(
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[UpdateService, Depends(get_update_service)],
+) -> EditUpdateContext:
+    return EditUpdateContext(user_id, background_tasks, service)
+
+
 @router.patch(
     "/{project_id}/updates/{update_id}",
     response_model=UpdateRead,
@@ -129,13 +146,18 @@ def edit_project_update(
     project_id: uuid.UUID,
     update_id: uuid.UUID,
     payload: UpdateEdit,
-    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
-    service: Annotated[UpdateService, Depends(get_update_service)],
+    context: Annotated[EditUpdateContext, Depends(get_edit_update_context)],
 ) -> UpdateRead:
     try:
-        return service.edit_project_update(project_id, update_id, user_id, payload)
+        updated, locations = context.service.edit_project_update(
+            project_id, update_id, context.user_id, payload
+        )
     except UpdateNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Update not found") from exc
+    except UpdateMediaNotFoundError as exc:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Update media not found"
+        ) from exc
     except UpdateNotOwnedError as exc:
         raise HTTPException(
             status.HTTP_403_FORBIDDEN, "You do not own this update"
@@ -152,6 +174,8 @@ def edit_project_update(
         DuplicateUpdateReferenceError,
     ) as exc:
         raise _reference_http_exception(exc) from exc
+    context.service.schedule_asset_cleanup(context.background_tasks, locations)
+    return updated
 
 
 @router.delete(

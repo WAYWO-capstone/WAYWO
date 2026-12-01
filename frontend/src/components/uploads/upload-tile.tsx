@@ -1,4 +1,4 @@
-import { FileText, Image as ImageIcon, RotateCw, X } from "lucide-react";
+import { FileText, Image as ImageIcon, Minus, RotateCw, X } from "lucide-react";
 import { formatFileSize } from "@/lib/uploads/format";
 import { progressPercent } from "@/lib/uploads/progress";
 import type { UploadItem, UploadStatus } from "@/lib/uploads/types";
@@ -59,19 +59,32 @@ function TilePreview({
   );
 }
 
-// use the preview and display size and extra info (delete button in future)
+// Renders a saved media tile with its preview, metadata, and optional delete button.
 interface MediaTileProps {
   filename: string;
   mimeType: string;
   size: number;
   previewUrl?: string | null;
+  onDelete?: () => void;
   className?: string;
 }
 
-export function MediaTile({ filename, mimeType, size, previewUrl, className }: MediaTileProps) {
+export function MediaTile({ filename, mimeType, size, previewUrl, onDelete, className }: MediaTileProps) {
   return (
     <li className={cn("w-28 shrink-0", className)}>
-      <TilePreview filename={filename} mimeType={mimeType} previewUrl={previewUrl} />
+      <div className="relative">
+        <TilePreview filename={filename} mimeType={mimeType} previewUrl={previewUrl} />
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${filename}`}
+            className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-destructive bg-white text-destructive shadow-xs transition hover:bg-destructive hover:text-white focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Minus className="size-3 stroke-[2.5]" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       <p className="mt-1.5 truncate text-xs font-medium text-foreground" title={filename}>
         {filename}
       </p>

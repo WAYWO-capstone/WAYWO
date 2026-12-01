@@ -1019,6 +1019,22 @@
             ],
             "title": "Body"
           },
+          "deleted_media_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted Media Ids"
+          },
           "media_upload_ids": {
             "anyOf": [
               {
