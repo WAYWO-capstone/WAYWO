@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
 import { Pencil, Plus, Trash } from "lucide-react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
@@ -12,14 +12,10 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import {
-  getProjectBanner,
   removeProjectBanner,
   updateProjectBanner,
 } from "@/api/project-banners";
-import type {
-  ProjectBanner as ProjectBannerData,
-  ProjectBannerCrop,
-} from "@/api/models";
+import type { ProjectBanner as ProjectBannerData } from "@/api/models";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import type { UploadKindConfig } from "@/lib/uploads/api-types";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
@@ -27,6 +23,7 @@ import { acceptFor, validateFile } from "@/lib/uploads/validate";
 import { cn } from "cn";
 
 const MAX_IMAGE_PIXELS = 25_000_000;
+const MAX_BANNER_SIDE = 2400;
 
 export type ProjectBannerProps = {
   projectId?: string;
@@ -39,37 +36,24 @@ export default function ProjectBanner({
   banner: initialBanner = null,
   canManage = false,
 }: ProjectBannerProps) {
-  const [isHoveringBanner, setIsHoveringBanner] = useState(false);
   const [banner, setBanner] = useState(initialBanner);
-  const pendingCrop = useRef<ProjectBannerCrop | null>(null);
   const config = useUploadConfig();
   const uploads = useUploadManager({
     onUploaded: async (item) => {
-      if (!projectId || !item.uploadId || !pendingCrop.current) {
+      if (!projectId || !item.uploadId) {
         throw new Error("Could not save the project banner. Try again.");
       }
-      const saved = await updateProjectBanner(
-        projectId,
-        pendingCrop.current,
-        item.uploadId,
-      );
+      const saved = await updateProjectBanner(projectId, item.uploadId);
       setBanner(saved);
-      pendingCrop.current = null;
     },
   });
 
   const activeUploads = uploads.items.filter((item) => item.status !== "done");
   const uploadRules = config.data?.PROJECT_BANNER;
 
-  async function saveCrop(file: File | null, cropArea: ProjectBannerCrop) {
+  function saveBanner(croppedFile: File) {
     if (!projectId) return;
-    if (file) {
-      pendingCrop.current = cropArea;
-      uploads.add("PROJECT_BANNER", [file]);
-      return;
-    }
-
-    setBanner(await updateProjectBanner(projectId, cropArea));
+    uploads.add("PROJECT_BANNER", [croppedFile]);
   }
 
   async function removeBanner() {
@@ -81,11 +65,9 @@ export default function ProjectBanner({
   return (
     <div
       className={cn(
-        "h-20 relative flex items-center justify-center",
+        "group h-20 relative flex items-center justify-center",
         !!banner && "h-36 sm:h-80",
       )}
-      onMouseEnter={() => setIsHoveringBanner(true)}
-      onMouseLeave={() => setIsHoveringBanner(false)}
     >
       {banner && (
         <img
@@ -97,14 +79,12 @@ export default function ProjectBanner({
       {canManage && projectId && (
         <BannerEditor
           banner={banner}
-          isVisible={isHoveringBanner}
           isUploading={uploads.isBusy}
           uploadRules={uploadRules}
           uploadError={
             config.isError ? "Uploads are unavailable right now." : null
           }
-          onLoadSource={() => getProjectBanner(projectId)}
-          onConfirm={saveCrop}
+          onConfirm={saveBanner}
           onRemove={removeBanner}
         />
       )}
@@ -129,21 +109,17 @@ export default function ProjectBanner({
 
 function BannerEditor({
   banner,
-  isVisible,
   isUploading,
   uploadRules,
   uploadError,
-  onLoadSource,
   onConfirm,
   onRemove,
 }: {
   banner: ProjectBannerData | null;
-  isVisible: boolean;
   isUploading: boolean;
   uploadRules: UploadKindConfig | undefined;
   uploadError: string | null;
-  onLoadSource: () => Promise<ProjectBannerData>;
-  onConfirm: (file: File | null, crop: ProjectBannerCrop) => Promise<void>;
+  onConfirm: (file: File) => void;
   onRemove: () => Promise<void>;
 }) {
   const DEFAULT_ASPECT_RATIO = 7 / 1;
@@ -152,18 +128,12 @@ function BannerEditor({
   const [zoom, setZoom] = useState(1);
   const [localImageUrl, setLocalImageUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const [loadedBanner, setLoadedBanner] = useState<ProjectBannerData | null>(
-    null,
-  );
-  const [croppedArea, setCroppedArea] = useState<Area | null>(null);
+  const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [isLoadingSource, setIsLoadingSource] = useState(false);
   const [isCheckingImage, setIsCheckingImage] = useState(false);
   const [cropError, setCropError] = useState<string | null>(null);
-  const editorBanner = loadedBanner ?? banner;
-  const sourceUrl = localImageUrl ?? editorBanner?.source_url ?? null;
 
   useEffect(() => {
     const getVariableAspectRatio = () => {
@@ -199,11 +169,10 @@ function BannerEditor({
     try {
       await checkImagePixelLimit(imageUrl);
       setSelectedFile(file);
-      setLoadedBanner(null);
       setLocalImageUrl(imageUrl);
       setCrop({ x: 0, y: 0 });
       setZoom(1);
-      setCroppedArea(null);
+      setCroppedAreaPixels(null);
       setCropError(null);
     } catch (error) {
       URL.revokeObjectURL(imageUrl);
@@ -217,10 +186,10 @@ function BannerEditor({
 
   async function handleConfirm() {
     if (
-      !sourceUrl ||
-      !croppedArea ||
+      !localImageUrl ||
+      !selectedFile ||
+      !croppedAreaPixels ||
       isUploading ||
-      isLoadingSource ||
       isCheckingImage
     )
       return;
@@ -228,17 +197,22 @@ function BannerEditor({
     setIsConfirming(true);
     setCropError(null);
     try {
-      await onConfirm(selectedFile, {
-        x: croppedArea.x,
-        y: croppedArea.y,
-        width: croppedArea.width,
-        height: croppedArea.height,
-      });
-      if (selectedFile) {
-        setSelectedFile(null);
-        setLocalImageUrl(null);
-        setLoadedBanner(null);
+      const croppedFile = await cropImageToFile(
+        localImageUrl,
+        croppedAreaPixels,
+        selectedFile.name,
+      );
+      if (uploadRules) {
+        const validationError = validateFile(croppedFile, uploadRules);
+        if (validationError) {
+          setCropError(validationError);
+          return;
+        }
       }
+      onConfirm(croppedFile);
+      setSelectedFile(null);
+      setLocalImageUrl(null);
+      setCroppedAreaPixels(null);
       setIsOpen(false);
     } catch (error) {
       setCropError(
@@ -256,7 +230,7 @@ function BannerEditor({
       await onRemove();
       setSelectedFile(null);
       setLocalImageUrl(null);
-      setLoadedBanner(null);
+      setCroppedAreaPixels(null);
       setIsOpen(false);
     } catch (error) {
       setCropError(
@@ -267,48 +241,15 @@ function BannerEditor({
     }
   }
 
-  async function handleOpenChange(open: boolean) {
-    setIsOpen(open);
-    if (!open || !banner || selectedFile) return;
-
-    setIsLoadingSource(true);
-    setCropError(null);
-    setCroppedArea(null);
-    try {
-      const current = await onLoadSource();
-      if (!current.source_url) {
-        throw new Error("Could not load the original banner image.");
-      }
-      await checkImagePixelLimit(current.source_url);
-      setLoadedBanner(current);
-    } catch (error) {
-      setCropError(
-        error instanceof Error
-          ? error.message
-          : "Could not load the original banner image.",
-      );
-    } finally {
-      setIsLoadingSource(false);
-    }
-  }
-
-  const initialCroppedArea = localImageUrl
-    ? undefined
-    : editorBanner?.crop_area;
-
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => void handleOpenChange(open)}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger
         render={
           <Button
             type="button"
             variant="secondary"
             disabled={isUploading}
-            className={`absolute top-3 right-4 drop-shadow-sm transition-opacity ${
-              isVisible
-                ? "opacity-100"
-                : "pointer-events-none opacity-0 focus-visible:pointer-events-auto focus-visible:opacity-100"
-            }`}
+            className="absolute top-3 right-4 drop-shadow-sm transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
           />
         }
       >
@@ -327,24 +268,21 @@ function BannerEditor({
           <DialogTitle>Edit project banner</DialogTitle>
         </DialogHeader>
         <div className="relative h-56 w-full overflow-hidden rounded-md bg-muted sm:h-72">
-          {isLoadingSource || isCheckingImage ? (
+          {isCheckingImage ? (
             <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
-              {isCheckingImage
-                ? "Checking image dimensions..."
-                : "Loading original banner..."}
+              Checking image dimensions...
             </p>
-          ) : sourceUrl ? (
+          ) : localImageUrl ? (
             <Cropper
-              key={sourceUrl}
-              image={sourceUrl}
+              key={localImageUrl}
+              image={localImageUrl}
               crop={crop}
               zoom={zoom}
               aspect={aspectRatio}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               showGrid={false}
-              initialCroppedAreaPercentages={initialCroppedArea}
-              onCropComplete={(area) => setCroppedArea(area)}
+              onCropComplete={(_, pixels) => setCroppedAreaPixels(pixels)}
             />
           ) : (
             <p className="flex h-full items-center justify-center px-4 text-center text-sm text-muted-foreground">
@@ -355,7 +293,7 @@ function BannerEditor({
 
         <UploadDropzone
           onFiles={handleFiles}
-          label={sourceUrl ? "Change banner" : "Upload banner"}
+          label={localImageUrl || banner ? "Change banner" : "Upload banner"}
           accept={uploadRules ? acceptFor(uploadRules) : "image/*"}
           multiple={false}
           disabled={!uploadRules || isUploading || isCheckingImage}
@@ -376,10 +314,9 @@ function BannerEditor({
             size={"lg"}
             className={"w-full"}
             disabled={
-              !sourceUrl ||
-              !croppedArea ||
+              !localImageUrl ||
+              !croppedAreaPixels ||
               isConfirming ||
-              isLoadingSource ||
               isCheckingImage ||
               isUploading
             }
@@ -392,12 +329,7 @@ function BannerEditor({
               type="button"
               variant="destructive"
               className={"w-full"}
-              disabled={
-                isConfirming ||
-                isUploading ||
-                isLoadingSource ||
-                isCheckingImage
-              }
+              disabled={isConfirming || isUploading || isCheckingImage}
               onClick={() => void handleRemove()}
             >
               <Trash /> Remove banner
@@ -421,4 +353,64 @@ async function checkImagePixelLimit(source: string): Promise<void> {
   if (image.naturalWidth * image.naturalHeight > MAX_IMAGE_PIXELS) {
     throw new Error("Images must be 25 megapixels or smaller.");
   }
+}
+
+async function cropImageToFile(
+  source: string,
+  area: Area,
+  originalName: string,
+): Promise<File> {
+  const image = new Image();
+  image.src = source;
+  try {
+    await image.decode();
+  } catch {
+    throw new Error("Could not read this image. Choose a valid image file.");
+  }
+
+  const width = Math.max(1, Math.round(area.width));
+  const height = Math.max(1, Math.round(area.height));
+  const scale = Math.min(1, MAX_BANNER_SIDE / Math.max(width, height));
+  const targetWidth = Math.max(1, Math.round(width * scale));
+  const targetHeight = Math.max(1, Math.round(height * scale));
+
+  const canvas = document.createElement("canvas");
+  canvas.width = targetWidth;
+  canvas.height = targetHeight;
+  const context = canvas.getContext("2d");
+  if (!context) {
+    throw new Error("Could not crop this image in your browser.");
+  }
+  context.drawImage(
+    image,
+    area.x,
+    area.y,
+    area.width,
+    area.height,
+    0,
+    0,
+    targetWidth,
+    targetHeight,
+  );
+
+  const blob =
+    (await canvasToBlob(canvas, "image/webp", 0.9)) ??
+    (await canvasToBlob(canvas, "image/png"));
+  if (!blob) {
+    throw new Error("Could not encode the cropped banner image.");
+  }
+
+  const extension = blob.type === "image/webp" ? ".webp" : ".png";
+  const baseName = originalName.replace(/\.[^.]+$/, "") || "banner";
+  return new File([blob], `${baseName}${extension}`, { type: blob.type });
+}
+
+function canvasToBlob(
+  canvas: HTMLCanvasElement,
+  type: string,
+  quality?: number,
+): Promise<Blob | null> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), type, quality);
+  });
 }

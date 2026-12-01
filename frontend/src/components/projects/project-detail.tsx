@@ -46,6 +46,7 @@ export function ProjectDetail({
   return (
     <div className="flex-1 bg-white">
       <ProjectBanner
+        key={project.id}
         projectId={isPreview ? undefined : project.id}
         banner={project.banner}
         canManage={isOwner && !isPreview}
