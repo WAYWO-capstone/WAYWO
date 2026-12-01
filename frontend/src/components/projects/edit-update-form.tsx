@@ -38,18 +38,28 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
   const [savedMessage, setSavedMessage] = useState(false);
   const [saving, setSaving] = useState<"save" | "close" | null>(null);
   const [mediaUploadIds, setMediaUploadIds] = useState<string[]>([]);
+  const [deletedMediaIds, setDeletedMediaIds] = useState<string[]>([]);
   const [committedSave, setCommittedSave] = useState<CommittedMediaSave | null>(null);
   const [uploadingMedia, setUploadingMedia] = useState(false);
   const rememberFocus = useRestoreFocus(saving !== null);
   const changes: ProjectUpdateChanges = {
     ...updateChanges(saved, values),
     ...(mediaUploadIds.length > 0 ? { media_upload_ids: mediaUploadIds } : {}),
+    ...(deletedMediaIds.length > 0 ? { deleted_media_ids: deletedMediaIds } : {}),
   };
   const hasChanges = Object.keys(changes).length > 0;
   const fieldErrors = attempted ? validateUpdate(values) : {};
 
   const handleUploadedIdsChange = useCallback((ids: string[]) => {
     setMediaUploadIds(ids);
+    if (ids.length > 0) {
+      setError("");
+      setSavedMessage(false);
+    }
+  }, []);
+
+  const handleDeletedMediaIdsChange = useCallback((ids: string[]) => {
+    setDeletedMediaIds(ids);
     if (ids.length > 0) {
       setError("");
       setSavedMessage(false);
@@ -76,6 +86,7 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
     rememberFocus();
     setSaving(shouldClose ? "close" : "save");
     const submittedUploadIds = mediaUploadIds;
+    const submittedDeletedMediaIds = deletedMediaIds;
     try {
       const result = await updateProjectUpdate(project.id, update.id, changes);
       const next = toUpdateFormValues(result);
@@ -83,11 +94,20 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
       setValues(next);
       setAttempted(false);
       setSavedMessage(true);
-      if (submittedUploadIds.length > 0) {
+      if (submittedUploadIds.length > 0 || submittedDeletedMediaIds.length > 0) {
         const nextMedia = result.media ?? [];
         queryClient.setQueryData(updateMediaKey(project.id, update.id), nextMedia);
-        setCommittedSave({ uploadIds: submittedUploadIds, media: nextMedia });
-        setMediaUploadIds((current) => current.filter((id) => !submittedUploadIds.includes(id)));
+        setCommittedSave({
+          uploadIds: submittedUploadIds,
+          deletedMediaIds: submittedDeletedMediaIds,
+          media: nextMedia,
+        });
+        if (submittedUploadIds.length > 0) {
+          setMediaUploadIds((current) => current.filter((id) => !submittedUploadIds.includes(id)));
+        }
+        if (submittedDeletedMediaIds.length > 0) {
+          setDeletedMediaIds((current) => current.filter((id) => !submittedDeletedMediaIds.includes(id)));
+        }
       }
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["project-history", project.id] }),
@@ -154,6 +174,7 @@ export function EditUpdateForm({ project, update }: EditUpdateFormProps) {
             initialMedia={update.media}
             committedSave={committedSave}
             onUploadedIdsChange={handleUploadedIdsChange}
+            onDeletedMediaIdsChange={handleDeletedMediaIdsChange}
             onBusyChange={setUploadingMedia}
           />
         </div>

@@ -1058,6 +1058,8 @@ export interface components {
         UpdateEdit: {
             /** Body */
             body?: string | null;
+            /** Deleted Media Ids */
+            deleted_media_ids?: string[] | null;
             /** Media Upload Ids */
             media_upload_ids?: string[] | null;
             /** Public */

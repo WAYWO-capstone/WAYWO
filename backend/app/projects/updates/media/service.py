@@ -78,6 +78,19 @@ class UpdateMediaService:
             self._upload_service.media_urls(media.file_asset),
         )
 
+    def delete_from_update(
+        self,
+        update: Update,
+        media_id: uuid.UUID,
+    ) -> list[StoredObjectLocation]:
+        media = self._repo.get_for_update(update.id, media_id)
+        if media is None:
+            raise UpdateMediaNotFoundError(media_id)
+        asset = media.file_asset
+        if media in update.media:
+            update.media.remove(media)
+        return self._upload_service.delete_asset(asset)
+
     def delete(
         self,
         project_id: uuid.UUID,
@@ -86,10 +99,7 @@ class UpdateMediaService:
         owner_id: uuid.UUID,
     ) -> list[StoredObjectLocation]:
         update = self._get_owned_update(project_id, update_id, owner_id)
-        media = self._repo.get_for_update(update.id, media_id)
-        if media is None:
-            raise UpdateMediaNotFoundError(media_id)
-        return self._upload_service.delete_asset(media.file_asset)
+        return self.delete_from_update(update, media_id)
 
     def release_for_update(self, update: Update) -> list[StoredObjectLocation]:
         locations: list[StoredObjectLocation] = []

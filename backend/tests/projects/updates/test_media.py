@@ -638,3 +638,107 @@ def test_edit_update_rolls_back_when_media_upload_is_unavailable(
         assert saved is not None
         assert saved.title == payload["title"]
         assert session.scalar(select(UpdateMedia)) is None
+
+
+def test_edit_update_deletes_and_replaces_media(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    first = make_owned_asset(filename="old.png", mime_type="image/png")
+    kept = make_owned_asset(filename="kept.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(first.id), str(kept.id)]},
+    ).json()
+    first_media_id = created["media"][0]["id"]
+    replacement = make_owned_asset(filename="new.png", mime_type="image/png")
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={
+            "deleted_media_ids": [first_media_id, first_media_id],
+            "media_upload_ids": [str(replacement.id)],
+        },
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert [item["filename"] for item in body["media"]] == [
+        "kept.pdf",
+        "new.png",
+    ]
+    storage = client.app.state.object_storage
+    bucket = UPLOAD_KINDS[first.kind].bucket
+    assert {call.args for call in storage.delete_object.call_args_list} == {
+        (bucket, first.storage_key),
+        (bucket, f"{first.storage_key}.thumb.webp"),
+        (bucket, f"{first.storage_key}.display.webp"),
+    }
+    with Session(engine) as session:
+        assert session.get(FileAsset, first.id) is None
+        assert session.get(FileAsset, kept.id) is not None
+        assert session.get(FileAsset, replacement.id).attached is True
+
+
+def test_edit_update_rolls_back_when_deleted_media_is_missing(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    existing = make_owned_asset(filename="existing.pdf")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(existing.id)]},
+    ).json()
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={
+            "title": "Should not save",
+            "deleted_media_ids": [str(uuid.uuid4())],
+        },
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Update media not found"
+    client.app.state.object_storage.delete_object.assert_not_called()
+    with Session(engine) as session:
+        saved = session.get(Update, uuid.UUID(created["id"]))
+        assert saved is not None
+        assert saved.title == payload["title"]
+        assert session.get(FileAsset, existing.id) is not None
+
+
+def test_edit_update_rolls_back_deletion_when_replacement_is_unavailable(
+    client: TestClient,
+    engine,
+    project: Project,
+    make_owned_asset,
+    payload,
+):
+    existing = make_owned_asset(filename="existing.png", mime_type="image/png")
+    created = client.post(
+        f"/projects/{project.id}/updates",
+        json={**payload, "media_upload_ids": [str(existing.id)]},
+    ).json()
+    existing_media_id = created["media"][0]["id"]
+    pending = make_owned_asset(status=UploadStatus.PENDING)
+
+    response = client.patch(
+        f"/projects/{project.id}/updates/{created['id']}",
+        json={
+            "deleted_media_ids": [existing_media_id],
+            "media_upload_ids": [str(pending.id)],
+        },
+    )
+
+    assert response.status_code == 409
+    client.app.state.object_storage.delete_object.assert_not_called()
+    with Session(engine) as session:
+        assert session.get(FileAsset, existing.id) is not None
+        assert session.get(UpdateMedia, uuid.UUID(existing_media_id)) is not None

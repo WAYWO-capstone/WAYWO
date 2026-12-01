@@ -87,6 +87,7 @@ export interface ProjectUpdateChanges {
   type?: UpdateType;
   references?: UpdateReferenceCreate[];
   media_upload_ids?: string[];
+  deleted_media_ids?: string[];
 }
 
 export function updateProjectUpdate(projectId: string, updateId: string, changes: ProjectUpdateChanges) {
