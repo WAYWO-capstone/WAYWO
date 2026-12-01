@@ -353,15 +353,14 @@ export function UpdateMediaAttachmentsPane({
         />
       </div>
 
-     {/*File section of the attachment pane*/}
+      {/* File section of the attachment pane */}
       {hasFiles && (
         <div className="mt-4 flex min-h-0 flex-1 flex-col border-t pt-4">
-          <h3 className="shrink-0 text-xs font-semibold text-muted-foreground">Files</h3>
           <div
             role="region"
             tabIndex={0}
             aria-label="Attached files"
-            className="mt-2 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring"
+            className="min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring"
           >
             <ul aria-label="Attached files" className="space-y-2">
               {savedFiles.map((item) => (
