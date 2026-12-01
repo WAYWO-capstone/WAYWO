@@ -4,7 +4,6 @@ Pure functions: no database or storage, so they are easy to test.
 """
 
 import math
-import threading
 from dataclasses import dataclass
 from io import BytesIO
 from typing import BinaryIO
@@ -17,7 +16,6 @@ from app.media.kinds import IMAGE_FORMATS, ImageVariant
 # photos (12-24 MP) and keeps a decoded image near 100 MB, since the API runs
 # on an instance with about 512 MB of memory.
 MAX_PIXELS = 25_000_000
-IMAGE_PROCESSING_SLOT = threading.BoundedSemaphore(1)
 
 # Tried in order until a variant fits its max_bytes.
 _WEBP_QUALITIES = (80, 70, 60)
@@ -36,14 +34,6 @@ class RenderedVariant:
     content: bytes
     width: int
     height: int
-
-
-@dataclass(frozen=True)
-class PercentageCrop:
-    x: float
-    y: float
-    width: float
-    height: float
 
 
 def render_variants(
@@ -79,65 +69,6 @@ def render_variants(
     except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
         # OSError includes UnidentifiedImageError and truncated files.
         raise ImageProcessingError(str(exc)) from exc
-
-
-def render_crop(
-    source: BinaryIO,
-    mime_type: str,
-    crop: PercentageCrop,
-    max_side: int = 2400,
-) -> bytes:
-    """Render a percentage-based crop as WebP, keeping the uploaded source intact."""
-    try:
-        with Image.open(source, formats=[IMAGE_FORMATS[mime_type]]) as image:
-            if image.width * image.height > MAX_PIXELS:
-                raise ImageProcessingError(
-                    f"Image is {image.width}x{image.height}, over {MAX_PIXELS} pixels"
-                )
-            upright = ImageOps.exif_transpose(image)
-            cropped = _web_mode(_crop_percentage(upright, crop))
-            return _encode_crop(
-                cropped,
-                image.info.get("icc_profile"),
-                max_side,
-            )
-    except (OSError, ValueError, EOFError, Image.DecompressionBombError) as exc:
-        raise ImageProcessingError(str(exc)) from exc
-
-
-def _crop_percentage(image: Image.Image, crop: PercentageCrop) -> Image.Image:
-    image_width, image_height = image.size
-    left = min(image_width - 1, round(image_width * crop.x / 100))
-    top = min(image_height - 1, round(image_height * crop.y / 100))
-    right = min(image_width, round(image_width * (crop.x + crop.width) / 100))
-    bottom = min(image_height, round(image_height * (crop.y + crop.height) / 100))
-    return image.crop(
-        (
-            left,
-            top,
-            max(left + 1, right),
-            max(top + 1, bottom),
-        )
-    )
-
-
-def _encode_crop(
-    image: Image.Image,
-    icc_profile: bytes | None,
-    max_side: int,
-) -> bytes:
-    image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-    buffer = BytesIO()
-    image.save(
-        buffer,
-        "WEBP",
-        quality=85,
-        method=_WEBP_METHOD,
-        exif=b"",
-        xmp=b"",
-        icc_profile=icc_profile or b"",
-    )
-    return buffer.getvalue()
 
 
 def _decode_smaller(image: Image.Image, longest_side: int) -> None:

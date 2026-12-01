@@ -71,10 +71,9 @@ def test_pictures_are_allowed_by_type_only():
     assert resolve_mime(PICTURE, "guide.pdf", "application/pdf") is None
 
 
-def test_project_banners_are_image_only_and_retain_the_original():
+def test_project_banners_are_image_only():
     assert resolve_mime(PROJECT_BANNER, "banner.png", "image/png") == "image/png"
     assert resolve_mime(PROJECT_BANNER, "guide.pdf", "application/pdf") is None
-    assert PROJECT_BANNER.retain_original
     assert PROJECT_BANNER.variants[0].name == "banner"
 
 

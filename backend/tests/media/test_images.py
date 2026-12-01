@@ -5,12 +5,7 @@ from PIL import ExifTags, Image
 
 from app.media import images
 from app.media.enums import UploadKind
-from app.media.images import (
-    ImageProcessingError,
-    PercentageCrop,
-    render_crop,
-    render_variants,
-)
+from app.media.images import ImageProcessingError, render_variants
 from app.media.kinds import UPLOAD_KINDS, ImageVariant
 
 VARIANTS = UPLOAD_KINDS[UploadKind.UPDATE_MEDIA].variants
@@ -174,27 +169,3 @@ def test_truncated_image_is_refused():
 
 def test_no_variants_renders_nothing():
     assert render_variants(BytesIO(b"not even read"), "image/png", ()) == []
-
-
-def test_render_crop_uses_percentage_area_and_strips_source_metadata():
-    image = Image.new("RGB", (200, 100), RED)
-    image.paste((0, 0, 255), (100, 0, 200, 100))
-
-    rendered = render_crop(
-        encode(image, "PNG"),
-        "image/png",
-        PercentageCrop(x=50, y=0, width=50, height=100),
-    )
-
-    result = opened(rendered)
-    assert result.format == "WEBP"
-    assert result.size == (100, 100)
-    assert result.getpixel((0, 0))[2] > 200
-    assert len(result.getexif()) == 0
-    small = render_crop(
-        encode(image, "PNG"),
-        "image/png",
-        PercentageCrop(x=25, y=0, width=50, height=100),
-        max_side=50,
-    )
-    assert opened(small).size == (50, 50)

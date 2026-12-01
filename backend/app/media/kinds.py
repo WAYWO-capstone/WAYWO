@@ -34,9 +34,8 @@ class UploadKindConfig:
     storage_prefix: str
     bucket: str
     # Images of this kind are processed into these versions before becoming
-    # READY. Their originals are deleted unless explicitly retained.
+    # READY, and the original is deleted. Other files are kept as uploaded.
     variants: tuple[ImageVariant, ...] = ()
-    retain_original: bool = False
 
 
 # The image types Pillow checks and processes, with the format it must detect.
@@ -99,7 +98,6 @@ UPLOAD_KINDS: dict[UploadKind, UploadKindConfig] = {
         storage_prefix="project-banners",
         bucket=settings.r2_private_bucket_name,
         variants=(PROJECT_BANNER_VARIANT,),
-        retain_original=True,
     ),
 }
 

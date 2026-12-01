@@ -7,6 +7,7 @@ fail those uploads instead of leaving them PROCESSING forever.
 
 import logging
 import tempfile
+import threading
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ from sqlalchemy.orm import sessionmaker
 
 from app.core.common import utcnow
 from app.media.enums import UploadStatus
-from app.media.images import IMAGE_PROCESSING_SLOT, render_variants
+from app.media.images import render_variants
 from app.media.kinds import (
     MEGABYTE,
     UPLOAD_KINDS,
@@ -34,6 +35,10 @@ from app.media.service import (
 
 _logger = logging.getLogger(__name__)
 
+# One image at a time: decoding is the memory-hungry part, and the API runs on
+# an instance with about 512 MB. Other uploads wait their turn in the background.
+_job_slot = threading.BoundedSemaphore(1)
+
 # Downloads stay in memory up to this size, then spill to a temporary file.
 _SPOOL_SIZE = 8 * MEGABYTE
 
@@ -50,7 +55,6 @@ class _Job:
     key: str
     mime_type: str
     variants: tuple[ImageVariant, ...]
-    retain_original: bool
 
 
 class UploadProcessor:
@@ -61,7 +65,7 @@ class UploadProcessor:
         self._storage = storage
 
     def process(self, upload_id: uuid.UUID) -> None:
-        with IMAGE_PROCESSING_SLOT:
+        with _job_slot:
             self._process(upload_id)
 
     def _process(self, upload_id: uuid.UUID) -> None:
@@ -80,14 +84,12 @@ class UploadProcessor:
             outcome = UploadStatus.FAILED
         kept = self._finish(upload_id, outcome)
 
-        # Most image kinds only need their WebP variants. Project banners keep
-        # their source so their owner can recrop it later.
-        original = StoredObjectLocation(job.bucket, job.key)
-        if kept and outcome == UploadStatus.READY:
-            if not job.retain_original:
-                remove_stored_objects(self._storage, [original])
-        else:
-            remove_stored_objects(self._storage, [original, *stored])
+        # The original is always deleted once finished: on READY only the WebP
+        # variants are kept, and on FAILED or cancellation nothing is left in R2.
+        to_delete = [StoredObjectLocation(job.bucket, job.key)]
+        if not (kept and outcome == UploadStatus.READY):
+            to_delete.extend(stored)
+        remove_stored_objects(self._storage, to_delete)
 
     def _load(self, upload_id: uuid.UUID) -> _Job | None:
         # Short transactions: no row lock is held while talking to R2 or decoding.
@@ -100,7 +102,6 @@ class UploadProcessor:
                 key=asset.storage_key,
                 mime_type=asset.mime_type,
                 variants=variants_for(asset.kind, asset.mime_type),
-                retain_original=UPLOAD_KINDS[asset.kind].retain_original,
             )
 
     def _store_variants(self, job: _Job, stored: list[StoredObjectLocation]) -> None:
