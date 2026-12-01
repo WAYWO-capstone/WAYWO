@@ -106,6 +106,14 @@ class TagRead(BaseModel):
     name: str
 
 
+class ProjectBannerUpdate(BaseModel):
+    upload_id: uuid.UUID
+
+
+class ProjectBannerRead(BaseModel):
+    image_url: str
+
+
 class ProjectRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -133,3 +141,4 @@ class ProjectAuthorRead(BaseModel):
 class ProjectDetailRead(ProjectRead):
     author: ProjectAuthorRead
     is_owner: bool
+    banner: ProjectBannerRead | None = None

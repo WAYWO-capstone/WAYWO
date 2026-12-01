@@ -625,6 +625,7 @@ class TestAcceptsInteractions:
 class TestDeleteProject:
     def test_deletes_owned_project(self, service, repository, author_id):
         project = MagicMock(spec=Project, author_id=author_id)
+        project.banner_file_asset_id = None
         repository.get.return_value = project
         project_id = uuid.uuid4()
 

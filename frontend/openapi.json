@@ -338,6 +338,33 @@
         "title": "ProjectAuthorRead",
         "type": "object"
       },
+      "ProjectBannerRead": {
+        "properties": {
+          "image_url": {
+            "title": "Image Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "image_url"
+        ],
+        "title": "ProjectBannerRead",
+        "type": "object"
+      },
+      "ProjectBannerUpdate": {
+        "properties": {
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id"
+        ],
+        "title": "ProjectBannerUpdate",
+        "type": "object"
+      },
       "ProjectCreate": {
         "properties": {
           "category_id": {
@@ -400,6 +427,16 @@
             "format": "uuid",
             "title": "Author Id",
             "type": "string"
+          },
+          "banner": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectBannerRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "category": {
             "$ref": "#/components/schemas/CategoryRead"
@@ -1456,7 +1493,8 @@
         "enum": [
           "PICTURE",
           "RESOURCE",
-          "UPDATE_MEDIA"
+          "UPDATE_MEDIA",
+          "PROJECT_BANNER"
         ],
         "title": "UploadKind",
         "type": "string"
@@ -2462,6 +2500,103 @@
           }
         ],
         "summary": "Autosave Project",
+        "tags": [
+          "projects"
+        ]
+      }
+    },
+    "/projects/{project_id}/banner": {
+      "delete": {
+        "operationId": "remove_project_banner_projects__project_id__banner_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Project Banner",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "operationId": "update_project_banner_projects__project_id__banner_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectBannerUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectBannerRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Project Banner",
         "tags": [
           "projects"
         ]

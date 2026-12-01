@@ -318,6 +318,24 @@ export interface paths {
         patch: operations["autosave_project_projects__project_id__autosave_patch"];
         trace?: never;
     };
+    "/projects/{project_id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Project Banner */
+        put: operations["update_project_banner_projects__project_id__banner_put"];
+        post?: never;
+        /** Remove Project Banner */
+        delete: operations["remove_project_banner_projects__project_id__banner_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/draft": {
         parameters: {
             query?: never;
@@ -797,6 +815,19 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** ProjectBannerRead */
+        ProjectBannerRead: {
+            /** Image Url */
+            image_url: string;
+        };
+        /** ProjectBannerUpdate */
+        ProjectBannerUpdate: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -826,6 +857,7 @@ export interface components {
              * Format: uuid
              */
             author_id: string;
+            banner?: components["schemas"]["ProjectBannerRead"] | null;
             category: components["schemas"]["CategoryRead"];
             /** Completed At */
             completed_at: string | null;
@@ -1239,7 +1271,7 @@ export interface components {
          * UploadKind
          * @enum {string}
          */
-        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA";
+        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA" | "PROJECT_BANNER";
         /** UploadKindConfigRead */
         UploadKindConfigRead: {
             /** Allowed Extensions */
@@ -1901,6 +1933,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_banner_projects__project_id__banner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBannerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_project_banner_projects__project_id__banner_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

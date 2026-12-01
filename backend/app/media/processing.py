@@ -84,14 +84,12 @@ class UploadProcessor:
             outcome = UploadStatus.FAILED
         kept = self._finish(upload_id, outcome)
 
-        # Only the variants are ever shown, so the original is always deleted:
-        # it keeps its EXIF metadata, GPS location included. Done after the
-        # commit, so a failed deletion never undoes the status.
-        original = StoredObjectLocation(job.bucket, job.key)
-        if kept and outcome == UploadStatus.READY:
-            remove_stored_objects(self._storage, [original])
-        else:
-            remove_stored_objects(self._storage, [original, *stored])
+        # The original is always deleted once finished: on READY only the WebP
+        # variants are kept, and on FAILED or cancellation nothing is left in R2.
+        to_delete = [StoredObjectLocation(job.bucket, job.key)]
+        if not (kept and outcome == UploadStatus.READY):
+            to_delete.extend(stored)
+        remove_stored_objects(self._storage, to_delete)
 
     def _load(self, upload_id: uuid.UUID) -> _Job | None:
         # Short transactions: no row lock is held while talking to R2 or decoding.

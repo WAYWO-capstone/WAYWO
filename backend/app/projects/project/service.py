@@ -1,6 +1,13 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.media.service import (
+    ObjectStorage,
+    StoredObjectLocation,
+    UploadService,
+    get_object_storage,
+)
+from app.projects.project.banner_service import project_banner_read
 from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
 from app.projects.project.exceptions import (
     CategoryNotFoundError,
@@ -26,7 +33,10 @@ class ProjectService:
         return self._repo.list_categories()
 
     def get_project_for_view(
-        self, project_id: uuid.UUID, viewer_id: uuid.UUID | None = None
+        self,
+        project_id: uuid.UUID,
+        viewer_id: uuid.UUID | None = None,
+        storage: ObjectStorage | None = None,
     ):
         result = self._repo.get_with_author(project_id)
         if result is None:
@@ -43,6 +53,14 @@ class ProjectService:
             "profile_picture_link": profile_picture_link,
         }
         project_data["is_owner"] = is_owner
+        if project.banner_file_asset_id is not None:
+            asset = self._repo.get_file_asset(project.banner_file_asset_id)
+            banner = project_banner_read(
+                project, asset, storage or get_object_storage()
+            )
+            project_data["banner"] = banner.model_dump() if banner is not None else None
+        else:
+            project_data["banner"] = None
         return project_data
 
     def list_private_drafts(self, author_id: uuid.UUID) -> list[Project]:
@@ -74,14 +92,31 @@ class ProjectService:
         )
         return self._repo.add(project)
 
-    def delete_project(self, project_id: uuid.UUID, author_id: uuid.UUID) -> None:
+    def delete_project(
+        self,
+        project_id: uuid.UUID,
+        author_id: uuid.UUID,
+        upload_service: UploadService | None = None,
+    ) -> list[StoredObjectLocation]:
         project = self._repo.get(project_id)
         if project is None:
             raise ProjectNotFoundError(project_id)
         if project.author_id != author_id:
             raise ProjectNotOwnedError(project_id)
 
+        locations: list[StoredObjectLocation] = []
+        if project.banner_file_asset_id is not None:
+            if upload_service is None:
+                raise RuntimeError(
+                    "Upload service is required to delete project banner"
+                )
+            asset = self._repo.get_file_asset(project.banner_file_asset_id)
+            project.banner_file_asset_id = None
+            self._repo.update(project)
+            if asset is not None:
+                locations.extend(upload_service.delete_asset(asset))
         self._repo.delete(project)
+        return locations
 
     def update_project(
         self, project_id: uuid.UUID, author_id: uuid.UUID, data: ProjectUpdate

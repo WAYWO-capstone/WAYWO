@@ -98,7 +98,7 @@ def _is_retryable_storage_error(error: BotoCoreError | ClientError) -> bool:
 
 
 class ObjectStorage:
-    """Talks to Cloudflare R2: profile pictures and signed upload links."""
+    """Talks to Cloudflare R2 for profile pictures and uploaded media."""
 
     def __init__(self) -> None:
         self._client = boto3.client(

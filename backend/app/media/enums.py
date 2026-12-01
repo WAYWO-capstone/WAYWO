@@ -5,6 +5,7 @@ class UploadKind(str, enum.Enum):
     PICTURE = "PICTURE"
     RESOURCE = "RESOURCE"
     UPDATE_MEDIA = "UPDATE_MEDIA"
+    PROJECT_BANNER = "PROJECT_BANNER"
 
 
 class UploadStatus(str, enum.Enum):
