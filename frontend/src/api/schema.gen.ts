@@ -325,8 +325,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Project Banner Source */
-        get: operations["get_project_banner_source_projects__project_id__banner_get"];
+        get?: never;
         /** Update Project Banner */
         put: operations["update_project_banner_projects__project_id__banner_put"];
         post?: never;
@@ -816,30 +815,18 @@ export interface components {
             /** Username */
             username: string;
         };
-        /** ProjectBannerCrop */
-        ProjectBannerCrop: {
-            /** Height */
-            height: number;
-            /** Width */
-            width: number;
-            /** X */
-            x: number;
-            /** Y */
-            y: number;
-        };
         /** ProjectBannerRead */
         ProjectBannerRead: {
-            crop_area: components["schemas"]["ProjectBannerCrop"];
             /** Image Url */
             image_url: string;
-            /** Source Url */
-            source_url: string | null;
         };
         /** ProjectBannerUpdate */
         ProjectBannerUpdate: {
-            crop_area: components["schemas"]["ProjectBannerCrop"];
-            /** Upload Id */
-            upload_id?: string | null;
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
         };
         /** ProjectCreate */
         ProjectCreate: {
@@ -1943,37 +1930,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_project_banner_source_projects__project_id__banner_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                project_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProjectBannerRead"];
                 };
             };
             /** @description Validation Error */

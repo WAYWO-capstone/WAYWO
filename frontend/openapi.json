@@ -338,91 +338,29 @@
         "title": "ProjectAuthorRead",
         "type": "object"
       },
-      "ProjectBannerCrop": {
-        "properties": {
-          "height": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
-            "title": "Height",
-            "type": "number"
-          },
-          "width": {
-            "exclusiveMinimum": 0.0,
-            "maximum": 100.0,
-            "title": "Width",
-            "type": "number"
-          },
-          "x": {
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "X",
-            "type": "number"
-          },
-          "y": {
-            "maximum": 100.0,
-            "minimum": 0.0,
-            "title": "Y",
-            "type": "number"
-          }
-        },
-        "required": [
-          "x",
-          "y",
-          "width",
-          "height"
-        ],
-        "title": "ProjectBannerCrop",
-        "type": "object"
-      },
       "ProjectBannerRead": {
         "properties": {
-          "crop_area": {
-            "$ref": "#/components/schemas/ProjectBannerCrop"
-          },
           "image_url": {
             "title": "Image Url",
             "type": "string"
-          },
-          "source_url": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Source Url"
           }
         },
         "required": [
-          "image_url",
-          "source_url",
-          "crop_area"
+          "image_url"
         ],
         "title": "ProjectBannerRead",
         "type": "object"
       },
       "ProjectBannerUpdate": {
         "properties": {
-          "crop_area": {
-            "$ref": "#/components/schemas/ProjectBannerCrop"
-          },
           "upload_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Upload Id"
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
           }
         },
         "required": [
-          "crop_area"
+          "upload_id"
         ],
         "title": "ProjectBannerUpdate",
         "type": "object"
@@ -2587,52 +2525,6 @@
           }
         ],
         "summary": "Remove Project Banner",
-        "tags": [
-          "projects"
-        ]
-      },
-      "get": {
-        "operationId": "get_project_banner_source_projects__project_id__banner_get",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "project_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Project Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProjectBannerRead"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Project Banner Source",
         "tags": [
           "projects"
         ]
