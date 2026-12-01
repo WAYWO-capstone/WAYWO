@@ -3,7 +3,6 @@ import { DeleteUpdateDialog } from "@/components/projects/delete-update-dialog";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";
 import { updateReferenceReasonLabels } from "@/components/projects/update-reference-reasons";
 import { updateTypeStyles } from "@/components/projects/update-types";
-import { buttonVariants } from "@/components/ui/button";
 import { formatFileSize } from "@/lib/uploads/format";
 import { fileExtension, isImageType } from "@/lib/uploads/validate";
 import {
@@ -11,9 +10,8 @@ import {
   formatUpdateDateRelative,
   wasEdited,
 } from "@/lib/update-form";
-import { Link } from "@tanstack/react-router";
-import { cn } from "cn";
-import { ChevronRight, FileText, Heart, MessageCircle } from "lucide-react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { ChevronRight, FileText, Heart, MessageCircle, Pencil } from "lucide-react";
 
 interface UpdateItemProps {
   update: ProjectUpdate;
@@ -27,6 +25,17 @@ export function UpdateItem({
   canManage = false,
 }: UpdateItemProps) {
   const type = updateTypeStyles[update.type];
+  const navigate = useNavigate();
+  const editSearch = { projectId: update.project_id, updateId: update.id };
+  const editableClass = canManage
+    ? "cursor-pointer rounded-sm hover:bg-brand-garnet/5"
+    : "";
+
+  // the owner can click the title or text to edit, unless they are selecting text
+  function openEditor() {
+    if (!canManage || window.getSelection()?.toString()) return;
+    void navigate({ to: "/edit-update", search: editSearch });
+  }
 
   return (
     <li className="relative pb-8 pl-8 last:pb-2">
@@ -41,9 +50,26 @@ export function UpdateItem({
         aria-labelledby={`update-${update.id}-title`}
         className="rounded-md transition-colors"
       >
-        <h3 id={`update-${update.id}-title`} className="text-xl font-semibold text-brand-garnet">
-          {update.title}
-        </h3>
+        <div className="flex items-start gap-1">
+          <h3
+            id={`update-${update.id}-title`}
+            onClick={canManage ? openEditor : undefined}
+            className={`min-w-0 text-xl font-semibold text-brand-garnet ${editableClass}`}
+          >
+            {update.title}
+          </h3>
+          {canManage && (
+            <Link
+              to="/edit-update"
+              search={editSearch}
+              aria-label={`Edit ${update.title}`}
+              title="Edit update"
+              className="flex size-8 shrink-0 items-center justify-center rounded-full text-brand-mahogany outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Pencil aria-hidden="true" className="size-4" />
+            </Link>
+          )}
+        </div>
 
         <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
           <span className={`rounded-[7px] px-2.5 py-0.5 font-semibold text-brand-mahogany ${type.className}`}>
@@ -64,7 +90,10 @@ export function UpdateItem({
         </div>
 
         {update.body && (
-          <p className="mt-1.5 text-sm leading-6 whitespace-pre-wrap text-foreground">
+          <p
+            onClick={canManage ? openEditor : undefined}
+            className={`mt-1.5 text-sm leading-6 whitespace-pre-wrap text-foreground ${editableClass}`}
+          >
             {update.body}
           </p>
         )}
@@ -96,19 +125,7 @@ export function UpdateItem({
               </p>
             )}
           </div>
-          {canManage && (
-            <div className="flex items-center gap-2">
-              <DeleteUpdateDialog update={update} />
-              <Link
-                to="/edit-update"
-                search={{ projectId: update.project_id, updateId: update.id }}
-                aria-label={`Edit ${update.title}`}
-                className={cn(buttonVariants({ variant: "outline", className: "h-8 border-brand-rust/60 px-4 font-semibold" }))}
-              >
-                Edit
-              </Link>
-            </div>
-          )}
+          {canManage && <DeleteUpdateDialog update={update} />}
         </div>
       </article>
     </li>

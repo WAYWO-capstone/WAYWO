@@ -22,6 +22,7 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  useNavigate: () => vi.fn(),
 }));
 
 function makeUpdate(overrides: Partial<ProjectUpdate> = {}): ProjectUpdate {
