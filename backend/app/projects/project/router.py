@@ -12,7 +12,7 @@ from fastapi import (
 
 from app.media.dependencies import get_upload_service
 from app.media.exceptions import MediaAttachmentUnavailableError
-from app.media.service import UploadService
+from app.media.service import ObjectStorage, UploadService, get_object_storage
 from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.dependencies import (
     get_current_user_id,
@@ -23,7 +23,6 @@ from app.projects.project.dependencies import (
 from app.projects.project.exceptions import (
     CategoryNotFoundError,
     InvalidProjectStatusTransitionError,
-    ProjectBannerUnavailableError,
     ProjectNotFoundError,
     ProjectNotOwnedError,
 )
@@ -75,34 +74,13 @@ def list_my_archived_projects(
 def get_project(
     project_id: uuid.UUID,
     viewer_id: uuid.UUID | None = Depends(get_optional_current_user_id),
+    storage: ObjectStorage = Depends(get_object_storage),
     service: ProjectService = Depends(get_project_service),
 ):
     try:
-        return service.get_project_for_view(project_id, viewer_id)
+        return service.get_project_for_view(project_id, viewer_id, storage)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
-
-
-@router.get("/{project_id}/banner", response_model=ProjectBannerRead)
-def get_project_banner_source(
-    project_id: uuid.UUID,
-    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
-    service: Annotated[
-        ProjectBannerService,
-        Depends(get_project_banner_service),
-    ],
-) -> ProjectBannerRead:
-    try:
-        return service.get_for_owner(project_id, user_id)
-    except ProjectNotFoundError as exc:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
-    except ProjectNotOwnedError as exc:
-        raise HTTPException(
-            status.HTTP_403_FORBIDDEN,
-            "You do not own this project",
-        ) from exc
-    except ProjectBannerUnavailableError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
 @router.put("/{project_id}/banner", response_model=ProjectBannerRead)
@@ -130,8 +108,6 @@ def update_project_banner(
             status.HTTP_409_CONFLICT,
             "This file can't be used as a project banner. Try uploading it again.",
         ) from exc
-    except ProjectBannerUnavailableError as exc:
-        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
     service.schedule_cleanup(background_tasks, locations)
     return banner
 

@@ -21,12 +21,6 @@ def upgrade() -> None:
         "projects",
         sa.Column("banner_file_asset_id", sa.Uuid(), nullable=True),
     )
-    op.add_column("projects", sa.Column("banner_crop_x", sa.Float(), nullable=True))
-    op.add_column("projects", sa.Column("banner_crop_y", sa.Float(), nullable=True))
-    op.add_column("projects", sa.Column("banner_crop_width", sa.Float(), nullable=True))
-    op.add_column(
-        "projects", sa.Column("banner_crop_height", sa.Float(), nullable=True)
-    )
     op.create_foreign_key(
         "fk_projects_banner_file_asset_id_file_assets",
         "projects",
@@ -62,8 +56,4 @@ def downgrade() -> None:
         "projects",
         type_="foreignkey",
     )
-    op.drop_column("projects", "banner_crop_height")
-    op.drop_column("projects", "banner_crop_width")
-    op.drop_column("projects", "banner_crop_y")
-    op.drop_column("projects", "banner_crop_x")
     op.drop_column("projects", "banner_file_asset_id")

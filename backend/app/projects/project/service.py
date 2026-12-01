@@ -1,7 +1,12 @@
 import uuid
 from datetime import datetime, timezone
 
-from app.media.service import StoredObjectLocation, UploadService
+from app.media.service import (
+    ObjectStorage,
+    StoredObjectLocation,
+    UploadService,
+    get_object_storage,
+)
 from app.projects.project.banner_service import project_banner_read
 from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
 from app.projects.project.exceptions import (
@@ -28,7 +33,10 @@ class ProjectService:
         return self._repo.list_categories()
 
     def get_project_for_view(
-        self, project_id: uuid.UUID, viewer_id: uuid.UUID | None = None
+        self,
+        project_id: uuid.UUID,
+        viewer_id: uuid.UUID | None = None,
+        storage: ObjectStorage | None = None,
     ):
         result = self._repo.get_with_author(project_id)
         if result is None:
@@ -45,13 +53,14 @@ class ProjectService:
             "profile_picture_link": profile_picture_link,
         }
         project_data["is_owner"] = is_owner
-        asset = (
-            self._repo.get_file_asset(project.banner_file_asset_id)
-            if project.banner_file_asset_id is not None
-            else None
-        )
-        banner = project_banner_read(project, asset)
-        project_data["banner"] = banner.model_dump() if banner is not None else None
+        if project.banner_file_asset_id is not None:
+            asset = self._repo.get_file_asset(project.banner_file_asset_id)
+            banner = project_banner_read(
+                project, asset, storage or get_object_storage()
+            )
+            project_data["banner"] = banner.model_dump() if banner is not None else None
+        else:
+            project_data["banner"] = None
         return project_data
 
     def list_private_drafts(self, author_id: uuid.UUID) -> list[Project]:
@@ -103,10 +112,6 @@ class ProjectService:
                 )
             asset = self._repo.get_file_asset(project.banner_file_asset_id)
             project.banner_file_asset_id = None
-            project.banner_crop_x = None
-            project.banner_crop_y = None
-            project.banner_crop_width = None
-            project.banner_crop_height = None
             self._repo.update(project)
             if asset is not None:
                 locations.extend(upload_service.delete_asset(asset))
