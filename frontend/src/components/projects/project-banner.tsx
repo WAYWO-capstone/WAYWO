@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button } from "../ui/button";
-import { Pencil, Plus, Trash } from "lucide-react";
+import { Pencil, ImagePlus, Trash } from "lucide-react";
 import Cropper, { type Area, type Point } from "react-easy-crop";
 import { UploadDropzone } from "@/components/uploads/upload-dropzone";
 import { UploadRow } from "@/components/uploads/upload-row";
@@ -249,17 +249,21 @@ function BannerEditor({
             type="button"
             variant="secondary"
             disabled={isUploading}
-            className="absolute top-3 right-4 drop-shadow-sm transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+            className={cn(
+              "absolute top-3 right-4 drop-shadow-sm transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-visible:opacity-100",
+              !banner && "sm:opacity-100",
+            )}
           />
         }
       >
         {banner ? (
           <>
-            <Pencil /> Edit
+            <Pencil /> Edit banner
           </>
         ) : (
           <>
-            <Plus /> Add a banner image
+
+            <ImagePlus /> Add a banner image
           </>
         )}
       </DialogTrigger>
