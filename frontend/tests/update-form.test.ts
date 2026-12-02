@@ -111,6 +111,9 @@ describe("createUpdateRequestError", () => {
   test("words ownership and missing-project errors for creating", () => {
     expect(createUpdateRequestError(new ApiError(403))).toBe("You can only add updates to your own projects.");
     expect(createUpdateRequestError(new ApiError(404))).toBe("This project no longer exists.");
+    expect(createUpdateRequestError(new ApiError(409, "This file can't be added to the update. Try uploading it again."))).toBe(
+      "This file can't be added to the update. Try uploading it again.",
+    );
     expect(createUpdateRequestError(new ApiError(401))).toBe(updateRequestError(new ApiError(401)));
   });
 });

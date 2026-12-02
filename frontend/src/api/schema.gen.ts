@@ -214,6 +214,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/mine/archived": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List My Archived Projects */
+        get: operations["list_my_archived_projects_projects_mine_archived_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/mine/drafts": {
         parameters: {
             query?: never;
@@ -267,6 +284,23 @@ export interface paths {
         patch: operations["update_project_projects__project_id__patch"];
         trace?: never;
     };
+    "/projects/{project_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive Project */
+        post: operations["archive_project_projects__project_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/autosave": {
         parameters: {
             query?: never;
@@ -282,6 +316,24 @@ export interface paths {
         head?: never;
         /** Autosave Project */
         patch: operations["autosave_project_projects__project_id__autosave_patch"];
+        trace?: never;
+    };
+    "/projects/{project_id}/banner": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Project Banner */
+        put: operations["update_project_banner_projects__project_id__banner_put"];
+        post?: never;
+        /** Remove Project Banner */
+        delete: operations["remove_project_banner_projects__project_id__banner_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/projects/{project_id}/draft": {
@@ -336,6 +388,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/{project_id}/resources/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Project Resource Links */
+        get: operations["list_project_resource_links_projects__project_id__resources_links_get"];
+        put?: never;
+        /** Create Project Resource Link */
+        post: operations["create_project_resource_link_projects__project_id__resources_links_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore Project */
+        post: operations["restore_project_projects__project_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/status": {
         parameters: {
             query?: never;
@@ -351,23 +438,6 @@ export interface paths {
         head?: never;
         /** Update Project Status */
         patch: operations["update_project_status_projects__project_id__status_patch"];
-        trace?: never;
-    };
-    "/projects/{project_id}/unpublish": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Unpublish Project */
-        post: operations["unpublish_project_projects__project_id__unpublish_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/projects/{project_id}/updates": {
@@ -404,6 +474,41 @@ export interface paths {
         head?: never;
         /** Edit Project Update */
         patch: operations["edit_project_update_projects__project_id__updates__update_id__patch"];
+        trace?: never;
+    };
+    "/projects/{project_id}/updates/{update_id}/media": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Update Media */
+        get: operations["list_update_media_projects__project_id__updates__update_id__media_get"];
+        put?: never;
+        /** Attach Update Media */
+        post: operations["attach_update_media_projects__project_id__updates__update_id__media_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/projects/{project_id}/updates/{update_id}/media/{media_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Update Media */
+        delete: operations["delete_update_media_projects__project_id__updates__update_id__media__media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/uploads": {
@@ -469,7 +574,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Complete Upload */
+        /**
+         * Complete Upload
+         * @description Verify an upload. Images to process return PROCESSING; poll GET for the result.
+         */
         post: operations["complete_upload_uploads__upload_id__complete_post"];
         delete?: never;
         options?: never;
@@ -707,6 +815,19 @@ export interface components {
             /** Username */
             username: string;
         };
+        /** ProjectBannerRead */
+        ProjectBannerRead: {
+            /** Image Url */
+            image_url: string;
+        };
+        /** ProjectBannerUpdate */
+        ProjectBannerUpdate: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
         /** ProjectCreate */
         ProjectCreate: {
             /**
@@ -728,12 +849,15 @@ export interface components {
         };
         /** ProjectDetailRead */
         ProjectDetailRead: {
+            /** Archived At */
+            archived_at: string | null;
             author: components["schemas"]["ProjectAuthorRead"];
             /**
              * Author Id
              * Format: uuid
              */
             author_id: string;
+            banner?: components["schemas"]["ProjectBannerRead"] | null;
             category: components["schemas"]["CategoryRead"];
             /** Completed At */
             completed_at: string | null;
@@ -767,6 +891,8 @@ export interface components {
         };
         /** ProjectRead */
         ProjectRead: {
+            /** Archived At */
+            archived_at: string | null;
             /**
              * Author Id
              * Format: uuid
@@ -805,7 +931,7 @@ export interface components {
          * ProjectStatus
          * @enum {string}
          */
-        ProjectStatus: "DRAFT" | "ACTIVE" | "COMPLETED";
+        ProjectStatus: "DRAFT" | "ACTIVE" | "COMPLETED" | "ARCHIVED";
         /** ProjectStatusUpdate */
         ProjectStatusUpdate: {
             status: components["schemas"]["ProjectStatus"];
@@ -856,6 +982,41 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
+        };
+        /** ResourceLinkCreate */
+        ResourceLinkCreate: {
+            /** Title */
+            title: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
+        };
+        /** ResourceLinkRead */
+        ResourceLinkRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Title */
+            title: string;
+            /**
+             * Url
+             * Format: uri
+             */
+            url: string;
         };
         /** ResourceRead */
         ResourceRead: {
@@ -914,6 +1075,8 @@ export interface components {
         UpdateCreate: {
             /** Body */
             body: string;
+            /** Media Upload Ids */
+            media_upload_ids?: string[];
             /** Public */
             public?: boolean | null;
             /** References */
@@ -927,6 +1090,10 @@ export interface components {
         UpdateEdit: {
             /** Body */
             body?: string | null;
+            /** Deleted Media Ids */
+            deleted_media_ids?: string[] | null;
+            /** Media Upload Ids */
+            media_upload_ids?: string[] | null;
             /** Public */
             public?: boolean | null;
             /** References */
@@ -945,6 +1112,44 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** UpdateMediaCreate */
+        UpdateMediaCreate: {
+            /**
+             * Upload Id
+             * Format: uuid
+             */
+            upload_id: string;
+        };
+        /** UpdateMediaRead */
+        UpdateMediaRead: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Display Url */
+            display_url?: string | null;
+            /** Download Url */
+            download_url?: string | null;
+            /** Filename */
+            filename: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mime Type */
+            mime_type: string;
+            /** Preview Url */
+            preview_url?: string | null;
+            /** Size */
+            size: number;
+            /**
+             * Update Id
+             * Format: uuid
+             */
+            update_id: string;
         };
         /** UpdateRead */
         UpdateRead: {
@@ -968,6 +1173,8 @@ export interface components {
             id: string;
             /** Incoming References */
             incoming_references?: components["schemas"]["UpdateReferenceRead"][];
+            /** Media */
+            media?: components["schemas"]["UpdateMediaRead"][];
             /** Outgoing References */
             outgoing_references?: components["schemas"]["UpdateReferenceRead"][];
             /**
@@ -1064,7 +1271,7 @@ export interface components {
          * UploadKind
          * @enum {string}
          */
-        UploadKind: "PICTURE" | "RESOURCE";
+        UploadKind: "PICTURE" | "RESOURCE" | "UPDATE_MEDIA" | "PROJECT_BANNER";
         /** UploadKindConfigRead */
         UploadKindConfigRead: {
             /** Allowed Extensions */
@@ -1517,6 +1724,26 @@ export interface operations {
             };
         };
     };
+    list_my_archived_projects_projects_mine_archived_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRead"][];
+                };
+            };
+        };
+    };
     list_my_drafts_projects_mine_drafts_get: {
         parameters: {
             query?: never;
@@ -1652,6 +1879,37 @@ export interface operations {
             };
         };
     };
+    archive_project_projects__project_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     autosave_project_projects__project_id__autosave_patch: {
         parameters: {
             query?: never;
@@ -1675,6 +1933,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_project_banner_projects__project_id__banner_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectBannerUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectBannerRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_project_banner_projects__project_id__banner_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -1819,7 +2141,38 @@ export interface operations {
             };
         };
     };
-    update_project_status_projects__project_id__status_patch: {
+    list_project_resource_links_projects__project_id__resources_links_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceLinkRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_project_resource_link_projects__project_id__resources_links_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -1830,9 +2183,40 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ProjectStatusUpdate"];
+                "application/json": components["schemas"]["ResourceLinkCreate"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceLinkRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_project_projects__project_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -1854,7 +2238,7 @@ export interface operations {
             };
         };
     };
-    unpublish_project_projects__project_id__unpublish_post: {
+    update_project_status_projects__project_id__status_patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -1863,7 +2247,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectStatusUpdate"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -2010,6 +2398,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UpdateRead"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_update_media_projects__project_id__updates__update_id__media_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                update_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateMediaRead"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    attach_update_media_projects__project_id__updates__update_id__media_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                update_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateMediaCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateMediaRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_update_media_projects__project_id__updates__update_id__media__media_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                update_id: string;
+                media_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

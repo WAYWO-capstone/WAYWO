@@ -5,8 +5,9 @@ import { ProjectDetail } from "@/components/projects/project-detail";
 import { ApiError } from "@/api/client";
 import {
   getProject,
+  archiveProject,
   publishProject,
-  unpublishProject,
+  restoreProject,
   updateProjectStatus,
 } from "@/api/projects";
 import type { ProjectView } from "@/api/models";
@@ -39,14 +40,21 @@ function ViewProjectPage() {
   const statusMutation = useMutation({
     mutationFn: async (nextStatus: ProjectView["status"]) => {
       if (!projectId || !project) throw new Error("Project is not loaded");
+      if (nextStatus === "ARCHIVED") {
+        await archiveProject(projectId);
+        return;
+      }
+      if (project.status === "ARCHIVED") {
+        await restoreProject(projectId);
+        return;
+      }
       let published = false;
       try {
         for (const step of statusChangeSteps(project.status, nextStatus)) {
           if (step.type === "publish") {
             await publishProject(projectId);
             published = true;
-          } else if (step.type === "unpublish") await unpublishProject(projectId);
-          else await updateProjectStatus(projectId, step.status);
+          } else await updateProjectStatus(projectId, step.status);
         }
       } catch (cause) {
         if (published) throw new PartialStatusChangeError("Published, but the status was not updated", { cause });

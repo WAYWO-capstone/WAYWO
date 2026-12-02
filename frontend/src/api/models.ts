@@ -27,6 +27,7 @@ export type ProjectStatus = Schemas["ProjectStatus"];
 export type ProjectCategory = Schemas["CategoryRead"];
 export type ProjectTag = Schemas["TagRead"];
 export type ProjectAuthor = Schemas["ProjectAuthorRead"];
+export type ProjectBanner = Schemas["ProjectBannerRead"];
 // The project form always sends every field, including those with backend defaults.
 export type ProjectInput = Required<Schemas["ProjectCreate"]>;
 export type ProjectResult = Schemas["ProjectRead"];
@@ -40,8 +41,10 @@ export type UpdateSort = Schemas["UpdateSort"];
 export type UpdateReferenceReason = Schemas["UpdateReferenceReason"];
 export type UpdateReferenceCreate = Schemas["UpdateReferenceCreate"];
 export type UpdateReferenceRead = Schemas["UpdateReferenceRead"];
+export type UpdateMedia = Schemas["UpdateMediaRead"];
 export type ProjectUpdate = Schemas["UpdateRead"];
 export type UpdateHistoryPage = Schemas["UpdateHistoryPage"];
 
 // Project resources
 export type ProjectResource = Schemas["ResourceRead"];
+export type ProjectResourceLink = Schemas["ResourceLinkRead"];

@@ -1,11 +1,24 @@
 import uuid
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import (
+    APIRouter,
+    BackgroundTasks,
+    Depends,
+    HTTPException,
+    Response,
+    status,
+)
 
+from app.media.dependencies import get_upload_service
+from app.media.exceptions import MediaAttachmentUnavailableError
+from app.media.service import ObjectStorage, UploadService, get_object_storage
+from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.dependencies import (
     get_current_user_id,
-    get_project_service,
     get_optional_current_user_id,
+    get_project_banner_service,
+    get_project_service,
 )
 from app.projects.project.exceptions import (
     CategoryNotFoundError,
@@ -15,6 +28,8 @@ from app.projects.project.exceptions import (
 )
 from app.projects.project.schemas import (
     CategoryRead,
+    ProjectBannerRead,
+    ProjectBannerUpdate,
     ProjectCreate,
     ProjectDetailRead,
     ProjectRead,
@@ -47,16 +62,81 @@ def list_my_published_projects(
     return service.list_published_by_author(current_user_id)
 
 
+@router.get("/mine/archived", response_model=list[ProjectRead])
+def list_my_archived_projects(
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
+    service: ProjectService = Depends(get_project_service),
+):
+    return service.list_archived_by_author(current_user_id)
+
+
 @router.get("/{project_id}", response_model=ProjectDetailRead)
 def get_project(
     project_id: uuid.UUID,
     viewer_id: uuid.UUID | None = Depends(get_optional_current_user_id),
+    storage: ObjectStorage = Depends(get_object_storage),
     service: ProjectService = Depends(get_project_service),
 ):
     try:
-        return service.get_project_for_view(project_id, viewer_id)
+        return service.get_project_for_view(project_id, viewer_id, storage)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+
+
+@router.put("/{project_id}/banner", response_model=ProjectBannerRead)
+def update_project_banner(
+    project_id: uuid.UUID,
+    payload: ProjectBannerUpdate,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[
+        ProjectBannerService,
+        Depends(get_project_banner_service),
+    ],
+) -> ProjectBannerRead:
+    try:
+        banner, locations = service.update(project_id, user_id, payload)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "You do not own this project",
+        ) from exc
+    except MediaAttachmentUnavailableError as exc:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            "This file can't be used as a project banner. Try uploading it again.",
+        ) from exc
+    service.schedule_cleanup(background_tasks, locations)
+    return banner
+
+
+@router.delete(
+    "/{project_id}/banner",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def remove_project_banner(
+    project_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[
+        ProjectBannerService,
+        Depends(get_project_banner_service),
+    ],
+) -> Response:
+    try:
+        locations = service.remove(project_id, user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN,
+            "You do not own this project",
+        ) from exc
+    service.schedule_cleanup(background_tasks, locations)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
 
 @router.post("", response_model=ProjectRead, status_code=status.HTTP_201_CREATED)
 def create_project(
@@ -90,15 +170,19 @@ def update_project(
 @router.delete("/{project_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_project(
     project_id: uuid.UUID,
+    background_tasks: BackgroundTasks,
     current_user_id: uuid.UUID = Depends(get_current_user_id),
+    upload_service: UploadService = Depends(get_upload_service),
     service: ProjectService = Depends(get_project_service),
 ):
     try:
-        service.delete_project(project_id, current_user_id)
+        locations = service.delete_project(project_id, current_user_id, upload_service)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except ProjectNotOwnedError as exc:
         raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    if locations:
+        background_tasks.add_task(upload_service.delete_stored_objects, locations)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -156,14 +240,30 @@ def publish_project(
         raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
 
 
-@router.post("/{project_id}/unpublish", response_model=ProjectRead)
-def unpublish_project(
+@router.post("/{project_id}/archive", response_model=ProjectRead)
+def archive_project(
     project_id: uuid.UUID,
     current_user_id: uuid.UUID = Depends(get_current_user_id),
     service: ProjectService = Depends(get_project_service),
 ):
     try:
-        return service.unpublish_project(project_id, current_user_id)
+        return service.archive_project(project_id, current_user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, str(exc)) from exc
+    except InvalidProjectStatusTransitionError as exc:
+        raise HTTPException(status.HTTP_409_CONFLICT, str(exc)) from exc
+
+
+@router.post("/{project_id}/restore", response_model=ProjectRead)
+def restore_project(
+    project_id: uuid.UUID,
+    current_user_id: uuid.UUID = Depends(get_current_user_id),
+    service: ProjectService = Depends(get_project_service),
+):
+    try:
+        return service.restore_project(project_id, current_user_id)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, str(exc)) from exc
     except ProjectNotOwnedError as exc:

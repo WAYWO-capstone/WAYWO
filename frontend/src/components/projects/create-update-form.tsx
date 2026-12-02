@@ -1,8 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LoaderCircle, Upload } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { useState, type SubmitEvent } from "react";
 import { UpdateFormLayout } from "@/components/projects/update-form-layout";
+import { UpdateMediaAttachmentsPane } from "@/components/projects/update-media-attachments";
 import { Button } from "@/components/ui/button";
 import { createProjectUpdate } from "@/api/updates";
 import { useRestoreFocus } from "@/lib/project-form";
@@ -23,6 +24,8 @@ export function CreateUpdateForm({ projectId }: { projectId: string }) {
   const [attempted, setAttempted] = useState(false);
   const [error, setError] = useState("");
   const [posting, setPosting] = useState(false);
+  const [mediaUploadIds, setMediaUploadIds] = useState<string[]>([]);
+  const [uploadingMedia, setUploadingMedia] = useState(false);
   const rememberFocus = useRestoreFocus(posting);
   const fieldErrors = attempted ? validateUpdate(values) : {};
 
@@ -37,6 +40,7 @@ export function CreateUpdateForm({ projectId }: { projectId: string }) {
 
   async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (uploadingMedia) return;
     setError("");
     setAttempted(true);
     // TypeScript needs null check to ensure values.type is not null, even if redundant with validateUpdate check.
@@ -49,6 +53,7 @@ export function CreateUpdateForm({ projectId }: { projectId: string }) {
         body: values.body.trim(),
         type: values.type,
         references: values.references,
+        ...(mediaUploadIds.length > 0 ? { media_upload_ids: mediaUploadIds } : {}),
       });
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["project-history", projectId] }),
@@ -76,22 +81,14 @@ export function CreateUpdateForm({ projectId }: { projectId: string }) {
       onSubmit={(event) => void submit(event)}
       onCancel={() => void backToProject()}
       sidebar={
-        // Currently no feature for media on updates, so leaving this disabled.
-        <div>
-          <p className="mb-2 block text-sm font-semibold">Attach media</p>
-          <div aria-disabled="true" className="flex flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-rust/60 px-6 py-10 text-center opacity-60">
-            <span className="flex size-9 items-center justify-center rounded-full bg-update-progress text-brand-mahogany">
-              <Upload className="size-4" aria-hidden="true" />
-            </span>
-            <p className="text-sm font-semibold">Drag and drop files here</p>
-            <p className="text-xs text-muted-foreground">or</p>
-            <Button type="button" variant="outline" size="sm" disabled className="rounded-full">Browse files</Button>
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">Attaching photos and files to updates is coming soon.</p>
-        </div>
+        <UpdateMediaAttachmentsPane
+          projectId={projectId}
+          onUploadedIdsChange={setMediaUploadIds}
+          onBusyChange={setUploadingMedia}
+        />
       }
       actions={
-        <Button type="submit" disabled={posting} className="h-11 px-7 font-semibold">
+        <Button type="submit" disabled={posting || uploadingMedia} className="h-11 px-7 font-semibold">
           {posting ? <><LoaderCircle className="size-4 animate-spin" />Posting...</> : "Post update"}
         </Button>
       }

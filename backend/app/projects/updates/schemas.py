@@ -10,6 +10,7 @@ from app.projects.updates.enums import (
     UpdateSort,
     UpdateType,
 )
+from app.projects.updates.media.schemas import UpdateMediaRead
 
 
 class UpdateReferenceCreate(BaseModel):
@@ -27,6 +28,17 @@ class UpdateCreate(BaseModel):
     references: list[UpdateReferenceCreate] = Field(
         default_factory=list, max_length=50
     )
+    media_upload_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        max_length=20,
+    )
+
+    @field_validator("media_upload_ids")
+    @classmethod
+    def remove_duplicate_media_upload_ids(
+        cls, values: list[uuid.UUID]
+    ) -> list[uuid.UUID]:
+        return list(dict.fromkeys(values))
 
     @field_validator("title")
     @classmethod
@@ -46,13 +58,30 @@ class UpdateEdit(BaseModel):
     references: list[UpdateReferenceCreate] | None = Field(
         default=None, max_length=50
     )
+    media_upload_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=20,
+    )
+    deleted_media_ids: list[uuid.UUID] | None = Field(
+        default=None,
+        max_length=20,
+    )
 
-    @field_validator("title", "body", "type", "public")
+    @field_validator(
+        "title", "body", "type", "public", "media_upload_ids", "deleted_media_ids"
+    )
     @classmethod
     def must_not_be_null(cls, value: object) -> object:
         if value is None:
             raise ValueError("must not be null")
         return value
+
+    @field_validator("media_upload_ids", "deleted_media_ids")
+    @classmethod
+    def remove_duplicate_media_ids(
+        cls, values: list[uuid.UUID]
+    ) -> list[uuid.UUID]:
+        return list(dict.fromkeys(values))
 
     @field_validator("title")
     @classmethod
@@ -83,6 +112,7 @@ class UpdateRead(BaseModel):
     project_id: uuid.UUID
     outgoing_references: list[UpdateReferenceRead] = Field(default_factory=list)
     incoming_references: list[UpdateReferenceRead] = Field(default_factory=list)
+    media: list[UpdateMediaRead] = Field(default_factory=list)
     author_id: uuid.UUID
     title: str
     body: str

@@ -1,6 +1,10 @@
 import uuid
 
+from fastapi import BackgroundTasks
+
 from app.core.common import utcnow
+from app.media.service import StoredObjectLocation
+from app.projects.project.enums import ProjectStatus
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.repository import ProjectRepository
 from app.projects.project.schemas import ProjectAuthorRead
@@ -17,6 +21,7 @@ from app.projects.updates.exceptions import (
     UpdateNotFoundError,
     UpdateNotOwnedError,
 )
+from app.projects.updates.media.service import UpdateMediaService
 from app.projects.updates.models import Update, UpdateReference
 from app.projects.updates.repository import UpdateRepository
 from app.projects.updates.schemas import (
@@ -34,9 +39,11 @@ class UpdateService:
         self,
         repository: UpdateRepository,
         project_repository: ProjectRepository,
+        media_service: UpdateMediaService,
     ):
         self._repo = repository
         self._project_repo = project_repository
+        self._media_service = media_service
 
     def create_project_update(
         self,
@@ -55,7 +62,12 @@ class UpdateService:
             title=data.title,
             body=data.body,
             update_type=data.type,
-            public=project.public and data.public is not False,
+            # Updates on an archived project keep their intended visibility:
+            # the project itself hides them until it is restored.
+            public=(
+                (project.public or project.status == ProjectStatus.ARCHIVED)
+                and data.public is not False
+            ),
         )
         references = self._get_referenced_updates(
             project_id, data.references, source_type=data.type
@@ -68,6 +80,8 @@ class UpdateService:
             for target, reason in references
         ]
         row = self._repo.add(update)
+        created = row[0]
+        self._attach_media(created, author_id, data.media_upload_ids)
         return self._to_read(row, author_id)
 
     def edit_project_update(
@@ -76,7 +90,7 @@ class UpdateService:
         update_id: uuid.UUID,
         author_id: uuid.UUID,
         data: UpdateEdit,
-    ) -> UpdateRead:
+    ) -> tuple[UpdateRead, list[StoredObjectLocation]]:
         update = self._get_owned_update(project_id, update_id, author_id)
         values = data.model_dump(exclude_unset=True)
         source_type = values.get("type", update.update_type)
@@ -120,19 +134,49 @@ class UpdateService:
                 for target, reason in resolved_references
             ]
 
+        locations = self._delete_media(update, values.pop("deleted_media_ids", ()))
+        self._attach_media(update, author_id, values.pop("media_upload_ids", ()))
         for field, value in values.items():
             setattr(update, "update_type" if field == "type" else field, value)
         update.updated_at = utcnow()
-        return self._to_read(self._repo.update(update), author_id)
+        return self._to_read(self._repo.update(update), author_id), locations
+
+    def _delete_media(
+        self,
+        update: Update,
+        media_ids: list[uuid.UUID] | tuple[uuid.UUID, ...],
+    ) -> list[StoredObjectLocation]:
+        locations: list[StoredObjectLocation] = []
+        for media_id in media_ids:
+            locations.extend(self._media_service.delete_from_update(update, media_id))
+        return locations
+
+    def _attach_media(
+        self,
+        update: Update,
+        author_id: uuid.UUID,
+        upload_ids: list[uuid.UUID] | tuple[uuid.UUID, ...],
+    ) -> None:
+        for upload_id in upload_ids:
+            self._media_service.attach_to_update(update, author_id, upload_id)
 
     def delete_project_update(
         self,
         project_id: uuid.UUID,
         update_id: uuid.UUID,
         author_id: uuid.UUID,
-    ) -> None:
+    ) -> list[StoredObjectLocation]:
         update = self._get_owned_update(project_id, update_id, author_id)
+        locations = self._media_service.release_for_update(update)
         self._repo.delete(update)
+        return locations
+
+    def schedule_asset_cleanup(
+        self,
+        background_tasks: BackgroundTasks,
+        locations: list[StoredObjectLocation],
+    ) -> None:
+        self._media_service.schedule_asset_cleanup(background_tasks, locations)
 
     def list_project_updates(
         self,
@@ -230,8 +274,8 @@ class UpdateService:
         ):
             raise InvalidUpdateReferenceTypeError()
 
-    @staticmethod
     def _to_read(
+        self,
         row: tuple[Update, str | None, str | None],
         viewer_id: uuid.UUID,
     ) -> UpdateRead:
@@ -257,11 +301,16 @@ class UpdateService:
             for reference in update.incoming_references
             if reference.source.public or reference.source.author_id == viewer_id
         ]
+        media_reads = [
+            self._media_service.to_read(media)
+            for media in update.media
+        ]
         return UpdateRead(
             id=update.id,
             project_id=update.project_id,
             outgoing_references=outgoing_reads,
             incoming_references=incoming_reads,
+            media=media_reads,
             author_id=update.author_id,
             title=update.title,
             body=update.body,

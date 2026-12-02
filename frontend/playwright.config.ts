@@ -3,7 +3,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 5173;
-const BASE_URL = `http://localhost:${PORT}`;
+const externalBaseUrl = process.env.BASE_URL;
+const BASE_URL = externalBaseUrl ?? `http://localhost:${PORT}`;
 const isCI = !!process.env.CI;
 
 export default defineConfig({
@@ -24,15 +25,43 @@ export default defineConfig({
   },
 
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    // Writes playwright/.auth/*.json. Browser projects stay logged out unless a
+    // test opts in with test.use({ storageState }).
+    { name: "setup", testMatch: /auth\.setup\.ts/ },
+    {
+      name: "chromium",
+      use: { ...devices["Desktop Chrome"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "firefox",
+      use: { ...devices["Desktop Firefox"] },
+      dependencies: ["setup"],
+    },
+    {
+      name: "webkit",
+      use: { ...devices["Desktop Safari"] },
+      dependencies: ["setup"],
+    },
   ],
 
-  webServer: {
-    command: "bun run dev --port 5173 --strictPort",
-    url: BASE_URL,
-    reuseExistingServer: !isCI,
-    timeout: 120_000,
-  },
+  webServer: externalBaseUrl
+    ? undefined
+    : [
+        {
+          // Backend. /database-test only returns 200 once Postgres is reachable,
+          // so the run waits on a working DB, not just a booted process.
+          command: "uvicorn app.main:app --port 8000",
+          cwd: "../backend",
+          url: "http://localhost:8000/database-test",
+          reuseExistingServer: !isCI,
+          timeout: 120_000,
+        },
+        {
+          command: "bun run dev --port 5173 --strictPort",
+          url: BASE_URL,
+          reuseExistingServer: !isCI,
+          timeout: 120_000,
+        },
+      ],
 });

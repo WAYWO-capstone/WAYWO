@@ -22,6 +22,7 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  useNavigate: () => vi.fn(),
 }));
 
 function makeUpdate(overrides: Partial<ProjectUpdate> = {}): ProjectUpdate {
@@ -62,6 +63,70 @@ describe("UpdateTimeline", () => {
   test("marks private updates", () => {
     expect(renderToStaticMarkup(<UpdateTimeline updates={[makeUpdate({ public: false })]} />)).toContain("Private");
     expect(renderToStaticMarkup(<UpdateTimeline updates={[makeUpdate()]} />)).not.toContain("Private");
+  });
+
+  test("displays image previews, playable videos, and downloadable files", () => {
+    const html = renderToStaticMarkup(
+      <UpdateTimeline
+        updates={[
+          makeUpdate({
+            media: [
+              {
+                id: "image-1",
+                update_id: "u1",
+                filename: "progress-photo.jpg",
+                mime_type: "image/jpeg",
+                size: 2048,
+                created_at: "2026-05-14T12:00:00Z",
+                preview_url: "https://media.example/photo-thumb.webp",
+                display_url: "https://media.example/photo-display.webp",
+                download_url: null,
+              },
+              {
+                id: "video-1",
+                update_id: "u1",
+                filename: "assembly.mp4",
+                mime_type: "video/mp4",
+                size: 4096,
+                created_at: "2026-05-14T12:00:00Z",
+                preview_url: null,
+                display_url: "https://media.example/assembly.mp4",
+                download_url: null,
+              },
+              {
+                id: "file-1",
+                update_id: "u1",
+                filename: "measurements.pdf",
+                mime_type: "application/pdf",
+                size: 1024,
+                created_at: "2026-05-14T12:00:00Z",
+                preview_url: null,
+                display_url: null,
+                download_url: "https://media.example/measurements.pdf",
+              },
+            ],
+          }),
+        ]}
+      />,
+    );
+
+    expect(html).toContain(
+      '<img src="https://media.example/photo-thumb.webp" alt="progress-photo.jpg" loading="lazy"',
+    );
+    expect(html).toContain('href="https://media.example/photo-display.webp"');
+    expect(html).toContain('<video controls="" preload="metadata" src="https://media.example/assembly.mp4" aria-label="assembly.mp4"');
+    expect(html).toContain('href="https://media.example/measurements.pdf"');
+    expect(html).toContain("measurements.pdf");
+  });
+
+  test("does not render media placeholders when an update has no attachments", () => {
+    const html = renderToStaticMarkup(
+      <UpdateTimeline updates={[makeUpdate({ media: [] })]} />,
+    );
+
+    expect(html).not.toContain("Update pictures");
+    expect(html).not.toContain("Update files");
+    expect(html).not.toContain("Image unavailable");
   });
 
   test("uses the theme color for each update type", () => {

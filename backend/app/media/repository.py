@@ -1,10 +1,12 @@
 """Data access for media assets."""
 
 import uuid
+from datetime import datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.media.enums import UploadStatus
 from app.media.models import FileAsset
 
 
@@ -33,6 +35,23 @@ class FileAssetRepository:
             .with_for_update()
             .execution_options(populate_existing=True)
         ).one_or_none()
+
+    def list_stale_processing(self, cutoff: datetime) -> list[FileAsset]:
+        """PROCESSING uploads verified before the cutoff, locked for update."""
+        return list(
+            self._session.scalars(
+                select(FileAsset)
+                .where(
+                    FileAsset.status == UploadStatus.PROCESSING,
+                    FileAsset.uploaded_at < cutoff,
+                )
+                .with_for_update()
+            ).all()
+        )
+
+    def delete(self, asset: FileAsset) -> None:
+        self._session.delete(asset)
+        self._session.flush()
 
     def flush(self) -> None:
         self._session.flush()

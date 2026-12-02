@@ -1,44 +1,50 @@
 """Business logic for media assets."""
 
+import logging
 import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import lru_cache
 from io import BytesIO
+from typing import BinaryIO
 from urllib.parse import quote
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 from PIL import Image, UnidentifiedImageError
 
 from app.core.common import utcnow
 from app.core.config import settings
-from app.media.enums import UploadStatus
+from app.media.enums import UploadKind, UploadStatus
 from app.media.exceptions import (
+    MediaAttachmentUnavailableError,
     UnsupportedImageError,
     UploadNotFoundError,
     UploadNotReceivedError,
     UploadRejectedError,
 )
-from app.media.kinds import UPLOAD_KINDS, format_megabytes, resolve_mime
+from app.media.kinds import (
+    IMAGE_FORMATS,
+    UPLOAD_KINDS,
+    format_megabytes,
+    resolve_mime,
+    variant_key,
+    variants_for,
+)
 from app.media.models import FileAsset
 from app.media.repository import FileAssetRepository
 from app.media.schemas import UploadCreate, UploadCreated, UploadRead
 
 # How long a signed upload or download link stays valid.
 SIGNED_URL_TTL = timedelta(minutes=15)
+_logger = logging.getLogger(__name__)
 
 _IMAGE_EXTENSIONS = {
     "image/jpeg": "jpg",
     "image/png": "png",
     "image/webp": "webp",
-}
-_IMAGE_FORMATS = {
-    "image/jpeg": "JPEG",
-    "image/png": "PNG",
-    "image/webp": "WEBP",
 }
 
 
@@ -47,7 +53,7 @@ def _require_real_image(content: bytes, content_type: str) -> None:
 
     try:
         with Image.open(BytesIO(content)) as image:
-            if image.format != _IMAGE_FORMATS[content_type]:
+            if image.format != IMAGE_FORMATS[content_type]:
                 raise UnsupportedImageError(
                     "Profile picture must be a JPEG, PNG, or WebP image"
                 )
@@ -64,8 +70,35 @@ class StoredObject:
     content_type: str
 
 
+@dataclass(frozen=True)
+class StoredObjectLocation:
+    bucket: str
+    key: str
+
+
+def _is_retryable_storage_error(error: BotoCoreError | ClientError) -> bool:
+    if isinstance(error, ClientError):
+        response = error.response
+        status_code = response.get("ResponseMetadata", {}).get("HTTPStatusCode")
+        error_code = response.get("Error", {}).get("Code")
+        return (
+            (status_code is not None and (status_code == 429 or status_code >= 500))
+            or error_code
+            in {
+                "InternalError",
+                "RequestLimitExceeded",
+                "RequestTimeout",
+                "ServiceUnavailable",
+                "SlowDown",
+                "Throttling",
+                "ThrottlingException",
+            }
+        )
+    return True
+
+
 class ObjectStorage:
-    """Talks to Cloudflare R2: profile pictures and signed upload links."""
+    """Talks to Cloudflare R2 for profile pictures and uploaded media."""
 
     def __init__(self) -> None:
         self._client = boto3.client(
@@ -96,17 +129,29 @@ class ObjectStorage:
             ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
         )
 
-    def presign_get(self, bucket: str, key: str, filename: str) -> str:
-        """A download link that always saves the file under its original name."""
+    def presign_get(
+        self,
+        bucket: str,
+        key: str,
+        filename: str,
+        *,
+        inline: bool = False,
+        content_type: str | None = None,
+    ) -> str:
+        """Sign a media URL, downloading by default and displaying when inline."""
 
-        disposition = f"attachment; filename*=UTF-8''{quote(filename)}"
+        mode = "inline" if inline else "attachment"
+        disposition = f"{mode}; filename*=UTF-8''{quote(filename)}"
+        params = {
+            "Bucket": bucket,
+            "Key": key,
+            "ResponseContentDisposition": disposition,
+        }
+        if content_type is not None:
+            params["ResponseContentType"] = content_type
         return self._client.generate_presigned_url(
             "get_object",
-            Params={
-                "Bucket": bucket,
-                "Key": key,
-                "ResponseContentDisposition": disposition,
-            },
+            Params=params,
             ExpiresIn=int(SIGNED_URL_TTL.total_seconds()),
         )
 
@@ -126,6 +171,18 @@ class ObjectStorage:
 
     def delete_object(self, bucket: str, key: str) -> None:
         self._client.delete_object(Bucket=bucket, Key=key)
+
+    def download_to(self, bucket: str, key: str, destination: BinaryIO) -> None:
+        """Write a stored object into a file, without holding it all in memory."""
+
+        self._client.download_fileobj(bucket, key, destination)
+
+    def put_object(
+        self, bucket: str, key: str, body: bytes, content_type: str
+    ) -> None:
+        self._client.put_object(
+            Bucket=bucket, Key=key, Body=body, ContentType=content_type
+        )
 
     def upload_profile_picture(
         self,
@@ -172,6 +229,53 @@ def _bare_type(content_type: str) -> str:
     return content_type.split(";", 1)[0].strip().lower()
 
 
+def stored_locations(asset: FileAsset) -> list[StoredObjectLocation]:
+    """Every object an asset may have in R2: the original and its image variants.
+
+    Variant keys are derived from the original's, so none are stored. The
+    original of a processed image is already gone, and deleting a missing
+    object succeeds, so the whole list can always be deleted.
+    """
+    bucket = UPLOAD_KINDS[asset.kind].bucket
+    return [
+        StoredObjectLocation(bucket, asset.storage_key),
+        *(
+            StoredObjectLocation(bucket, variant_key(asset.storage_key, variant))
+            for variant in variants_for(asset.kind, asset.mime_type)
+        ),
+    ]
+
+
+def remove_stored_objects(
+    storage: ObjectStorage,
+    locations: list[StoredObjectLocation],
+) -> None:
+    """Delete each object, retrying temporary R2 errors; failures are only logged."""
+    for location in locations:
+        for attempt in range(3):
+            try:
+                storage.delete_object(location.bucket, location.key)
+                break
+            except (BotoCoreError, ClientError) as error:
+                if not _is_retryable_storage_error(error) or attempt == 2:
+                    _logger.exception(
+                        "Failed to delete R2 object "
+                        "(bucket=%s, key=%s)",
+                        location.bucket,
+                        location.key,
+                    )
+                    break
+                time.sleep(0.1 * (2**attempt))
+
+
+@dataclass(frozen=True)
+class CompletedUpload:
+    upload: UploadRead
+    # True only for the call that moved the upload to PROCESSING, so a
+    # repeated call never starts a second job.
+    needs_processing: bool
+
+
 class UploadService:
     """Signs uploads, checks what reached R2 and tracks each file's status."""
 
@@ -211,9 +315,11 @@ class UploadService:
             expires_at=expires_at,
         )
 
-    def complete(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> UploadRead:
+    def complete(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> CompletedUpload:
         """Check the stored file against what was declared.
 
+        A matching image whose kind has variants becomes PROCESSING, and the
+        caller schedules the processing job; any other matching file is READY.
         A mismatch is returned as FAILED instead of raised: raising would roll
         back the session, and the FAILED status with it.
         """
@@ -222,7 +328,7 @@ class UploadService:
             raise UploadNotFoundError(upload_id)
         # Repeated calls are harmless: the first one decided the status.
         if asset.status != UploadStatus.PENDING:
-            return self._to_read(asset)
+            return CompletedUpload(self._to_read(asset), needs_processing=False)
 
         bucket = UPLOAD_KINDS[asset.kind].bucket
         stored = self._storage.head_object(bucket, asset.storage_key)
@@ -236,10 +342,17 @@ class UploadService:
             self._storage.delete_object(bucket, asset.storage_key)
             asset.status = UploadStatus.FAILED
         else:
-            asset.status = UploadStatus.READY
+            asset.status = (
+                UploadStatus.PROCESSING
+                if variants_for(asset.kind, asset.mime_type)
+                else UploadStatus.READY
+            )
             asset.uploaded_at = utcnow()
         self._repo.flush()
-        return self._to_read(asset)
+        return CompletedUpload(
+            self._to_read(asset),
+            needs_processing=asset.status == UploadStatus.PROCESSING,
+        )
 
     def get(self, owner_id: uuid.UUID, upload_id: uuid.UUID) -> UploadRead:
         asset = self._repo.get(upload_id)
@@ -256,6 +369,86 @@ class UploadService:
             size=asset.size_bytes,
             status=asset.status,
         )
+
+    def claim_attachable_asset(
+        self,
+        owner_id: uuid.UUID,
+        upload_id: uuid.UUID,
+        kind: UploadKind,
+    ) -> FileAsset:
+        """Lock and claim a verified upload of this kind for a project or update.
+
+        Only READY uploads can be claimed, so an image still being processed
+        can't be attached yet.
+        """
+        asset = self._repo.get_for_update(upload_id)
+        if (
+            asset is None
+            or asset.owner_id != owner_id
+            or asset.kind != kind
+            or asset.status != UploadStatus.READY
+            or asset.attached
+        ):
+            raise MediaAttachmentUnavailableError(upload_id)
+
+        asset.attached = True
+        return asset
+
+    def delete_asset(self, asset: FileAsset) -> list[StoredObjectLocation]:
+        """Remove the database record and return the objects to clean asynchronously."""
+        locations = stored_locations(asset)
+        self._repo.delete(asset)
+        return locations
+
+    def media_urls(self, asset: FileAsset) -> dict[str, str | None]:
+        """Create short-lived display/download URLs for an attached asset."""
+        rules = UPLOAD_KINDS[asset.kind]
+        variants = variants_for(asset.kind, asset.mime_type)
+        if variants:
+            thumb, display = variants
+            return {
+                "preview_url": self._storage.presign_get(
+                    rules.bucket,
+                    variant_key(asset.storage_key, thumb),
+                    asset.filename,
+                    inline=True,
+                    content_type="image/webp",
+                ),
+                "display_url": self._storage.presign_get(
+                    rules.bucket,
+                    variant_key(asset.storage_key, display),
+                    asset.filename,
+                    inline=True,
+                    content_type="image/webp",
+                ),
+                "download_url": None,
+            }
+        if asset.mime_type.startswith("video/"):
+            return {
+                "preview_url": None,
+                "display_url": self._storage.presign_get(
+                    rules.bucket,
+                    asset.storage_key,
+                    asset.filename,
+                    inline=True,
+                    content_type=asset.mime_type,
+                ),
+                "download_url": None,
+            }
+        return {
+            "preview_url": None,
+            "display_url": None,
+            "download_url": self._storage.presign_get(
+                rules.bucket, asset.storage_key, asset.filename
+            ),
+        }
+
+    def delete_stored_objects(
+        self,
+        locations: list[StoredObjectLocation],
+    ) -> None:
+        """Retry each R2 deletion independently after the database commit."""
+        remove_stored_objects(self._storage, locations)
 
 
 @lru_cache

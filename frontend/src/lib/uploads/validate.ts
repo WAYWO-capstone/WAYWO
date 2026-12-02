@@ -9,6 +9,16 @@ export function fileExtension(name: string): string {
   return dot > 0 ? name.slice(dot).toLowerCase() : "";
 }
 
+const IMAGE_MIME_TYPES = ["image/jpeg", "image/png", "image/webp"];
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp"];
+
+// Matches the backend's IMAGE_FORMATS (raster images processed into WebP variants).
+export function isImageType(mimeType: string, filename: string): boolean {
+  const bare = mimeType.split(";", 1)[0].trim().toLowerCase();
+  if (IMAGE_MIME_TYPES.includes(bare)) return true;
+  return IMAGE_EXTENSIONS.includes(fileExtension(filename));
+}
+
 function formatMegabytes(bytes: number): string {
   return `${Math.round((bytes / (1024 * 1024)) * 10) / 10} MB`;
 }
