@@ -10,7 +10,7 @@ name: Naming conventions
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [staging, main]
   workflow_dispatch:
 
 permissions:
