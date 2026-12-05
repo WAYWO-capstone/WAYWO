@@ -4,10 +4,12 @@ from app.media.enums import UploadKind
 from app.media.service import UploadService
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.repository import ProjectRepository
+from app.projects.resources.exceptions import ResourceNotFoundError
 from app.projects.resources.models import ProjectResource, ProjectResourceLink
 from app.projects.resources.repository import ResourceLinkRepository, ResourceRepository
 from app.projects.resources.schemas import (
     ResourceCreate,
+    ResourceEdit,
     ResourceLinkCreate,
     ResourceLinkRead,
     ResourceRead,
@@ -46,9 +48,36 @@ class ResourceService:
                 project_id=project_id,
                 file_asset=asset,
                 title=data.title or asset.filename,
-                description="",
+                description=data.description or "",
             )
         )
+        return self._to_read(resource)
+
+    def edit(
+        self,
+        project_id: uuid.UUID,
+        resource_id: uuid.UUID,
+        user_id: uuid.UUID,
+        data: ResourceEdit,
+    ) -> ResourceRead:
+        """Change a resource on a project the user owns.
+
+        A resource that isn't on this project is reported as not found, so a
+        resource can't be edited through a different project's URL.
+        """
+        project = self._project_repo.get(project_id)
+        if project is None:
+            raise ProjectNotFoundError(project_id)
+        if project.author_id != user_id:
+            raise ProjectNotOwnedError(project_id)
+
+        resource = self._repo.get_for_project(project_id, resource_id)
+        if resource is None:
+            raise ResourceNotFoundError(resource_id)
+
+        if "description" in data.model_fields_set:
+            resource.description = data.description or ""
+        self._repo.flush()
         return self._to_read(resource)
 
     def list(
