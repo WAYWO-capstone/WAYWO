@@ -1,8 +1,8 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 
-import { AccountProfilePage, type ProfileSection } from "@/components/profile/account-profile-page";
-import { Button } from "@/components/ui/button";
+import { AccountProfilePage, type ProfileSection } from "@/components/profile/AccountProfilePage";
+import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/api/client";
 import { useCurrentProfile, useLogout } from "@/lib/auth";
 import { isAuthenticated } from "@/lib/token-store";

@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { EditUpdateForm } from "@/components/projects/edit-update-form";
-import { UpdateHistory } from "@/components/projects/update-history";
-import { UpdateTimeline } from "@/components/projects/update-item";
+import { EditUpdateForm } from "@/components/projects/EditUpdateForm";
+import { UpdateHistory } from "@/components/projects/UpdateHistory";
+import { UpdateTimeline } from "@/components/projects/UpdateItem";
 import type { ProjectUpdate } from "@/api/models";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -17,7 +17,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
 }));
 
-const project = { id: "p1", title: "A cool project", summary: "A cool summary.", status: "DRAFT" as const };
+const PROJECT = { id: "p1", title: "A cool project", summary: "A cool summary.", status: "DRAFT" as const };
 
 function makeUpdate(overrides: Partial<ProjectUpdate> = {}): ProjectUpdate {
   return {
@@ -181,7 +181,7 @@ describe("deleting an update", () => {
 
 describe("editing an update", () => {
   function renderForm() {
-    renderWithQueries(<EditUpdateForm project={project} update={makeUpdate()} />);
+    renderWithQueries(<EditUpdateForm project={PROJECT} update={makeUpdate()} />);
   }
 
   test("is pre-filled, and saving is unavailable until something changes", () => {
@@ -202,7 +202,7 @@ describe("editing an update", () => {
         reason: "SOLVED_BY",
       }],
     });
-    renderWithQueries(<EditUpdateForm project={project} update={update} />);
+    renderWithQueries(<EditUpdateForm project={PROJECT} update={update} />);
 
     expect(screen.getByRole("heading", { name: "Linked updates" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Links to this update" })).toBeTruthy();
@@ -307,7 +307,7 @@ describe("editing an update", () => {
       if (request.method === "PATCH") return json(makeUpdate({ type: "SOLUTION" }));
       return historyResponse([linked, target]);
     });
-    renderWithQueries(<EditUpdateForm project={project} update={linked} />);
+    renderWithQueries(<EditUpdateForm project={PROJECT} update={linked} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Remove link to A problem" }));
     fireEvent.click(screen.getByRole("button", { name: "Save changes" }));

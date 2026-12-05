@@ -4,9 +4,9 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import type { ProjectView } from "../src/api/models";
-import { ProjectPreview } from "../src/components/projects/project-preview";
+import { ProjectPreview } from "../src/components/projects/ProjectPreview";
 
-const draft: ProjectView = {
+const DRAFT: ProjectView = {
   id: "draft-1",
   author_id: "maker-1",
   author: { username: "maker", profile_picture_link: null },
@@ -25,11 +25,11 @@ const draft: ProjectView = {
   archived_at: null,
 };
 
-const fields = {
+const FIELDS = {
   title: "Oak stool",
   summary: "A small stool for the workshop.",
-  description: draft.description,
-  category_id: draft.category.id,
+  description: DRAFT.description,
+  category_id: DRAFT.category.id,
   tags: [],
 };
 
@@ -40,7 +40,7 @@ function renderPreview(overrides: Partial<PublishForm> = {}) {
   const onFormSubmit = vi.fn();
   const publishForm: PublishForm = {
     id: "draft-form",
-    fields,
+    fields: FIELDS,
     canPublish: true,
     disabled: false,
     isPublishing: false,
@@ -58,7 +58,7 @@ function renderPreview(overrides: Partial<PublishForm> = {}) {
         }}
       />
       <ProjectPreview
-        project={draft}
+        project={DRAFT}
         onBackToEditing={onBackToEditing}
         publishForm={publishForm}
       />
@@ -73,13 +73,13 @@ afterEach(cleanup);
 test("shows the current title and summary in the preview", () => {
   renderPreview();
 
-  expect(screen.getByRole("heading", { name: fields.title })).toBeTruthy();
-  expect(screen.getByText(fields.summary)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: FIELDS.title })).toBeTruthy();
+  expect(screen.getByText(FIELDS.summary)).toBeTruthy();
 });
 
 test("shows placeholders and disables Publish for an incomplete draft", () => {
   renderPreview({
-    fields: { ...fields, title: "   ", summary: "" },
+    fields: { ...FIELDS, title: "   ", summary: "" },
     canPublish: false,
   });
 

@@ -3,9 +3,9 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, CircleAlert, LoaderCircle } from "lucide-react";
 import { useState, type FormEvent } from "react";
-import { PasswordInput } from "@/components/ui/password-input";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
 import { ApiError } from "@/api/client";
 import { safeRedirect, useLogin } from "@/lib/auth";
 import { isAuthenticated } from "@/lib/token-store";

@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { SiteHeader } from "@/components/ui/site-header";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 
 const router = vi.hoisted(() => ({ pathname: "/home" }));
 const auth = vi.hoisted(() => ({

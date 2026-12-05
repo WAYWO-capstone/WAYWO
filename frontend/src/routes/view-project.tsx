@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { ProjectDetail } from "@/components/projects/project-detail";
+import { ProjectDetail } from "@/components/projects/ProjectDetail";
 import { ApiError } from "@/api/client";
 import {
   getProject,
@@ -11,7 +11,7 @@ import {
   updateProjectStatus,
 } from "@/api/projects";
 import type { ProjectView } from "@/api/models";
-import { previewProject, previewUpdates } from "@/temp-mock-data";
+import { PREVIEW_PROJECT, PREVIEW_UPDATES } from "@/temp-mock-data";
 import { PartialStatusChangeError, statusChangeError, statusChangeSteps } from "@/lib/project-status";
 
 
@@ -36,7 +36,7 @@ function ViewProjectPage() {
     queryFn: () => getProject(projectId!),
     enabled: Boolean(projectId),
   });
-  const project = projectId ? projectQuery.data : previewProject;
+  const project = projectId ? projectQuery.data : PREVIEW_PROJECT;
   const statusMutation = useMutation({
     mutationFn: async (nextStatus: ProjectView["status"]) => {
       if (!projectId || !project) throw new Error("Project is not loaded");
@@ -92,7 +92,7 @@ function ViewProjectPage() {
       project={project}
       targetUpdateId={updateId}
       isPreview={!projectId}
-      previewUpdates={previewUpdates}
+      previewUpdates={PREVIEW_UPDATES}
       isOwner={isOwner}
       isSavingStatus={statusMutation.isPending}
       statusError={statusMutation.error ? statusChangeError(statusMutation.error) : null}

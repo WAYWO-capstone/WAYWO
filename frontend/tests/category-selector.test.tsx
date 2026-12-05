@@ -2,9 +2,9 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ProjectCategory } from "../src/api/models";
-import { CategorySelector } from "../src/components/projects/category-selector";
+import { CategorySelector } from "../src/components/projects/CategorySelector";
 
-const categories: ProjectCategory[] = [
+const CATEGORIES: ProjectCategory[] = [
   { id: "woodworking", name: "Woodworking", description: "Wood projects." },
   { id: "electronics", name: "Electronics", description: "Electronic projects." },
 ];
@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 describe("CategorySelector", () => {
   test("shows all categories in the dropdown and filters them as the user searches", () => {
-    render(<CategorySelector categories={categories} value="woodworking" onChange={vi.fn()} />);
+    render(<CategorySelector categories={CATEGORIES} value="woodworking" onChange={vi.fn()} />);
 
     const search = screen.getByRole("combobox", { name: "Search categories" });
     expect((search as HTMLInputElement).value).toBe("Woodworking");
@@ -39,7 +39,7 @@ describe("CategorySelector", () => {
   test("changes the selected category from the dropdown", () => {
     const onChange = vi.fn();
     render(
-      <CategorySelector categories={categories} value="woodworking" onChange={onChange} />,
+      <CategorySelector categories={CATEGORIES} value="woodworking" onChange={onChange} />,
     );
 
     fireEvent.focus(screen.getByRole("combobox", { name: "Search categories" }));
@@ -51,7 +51,7 @@ describe("CategorySelector", () => {
   test("selects a search result and clears the search", () => {
     const onChange = vi.fn();
     const { rerender } = render(
-      <CategorySelector categories={categories} value="" onChange={onChange} />,
+      <CategorySelector categories={CATEGORIES} value="" onChange={onChange} />,
     );
     const search = screen.getByRole("combobox", { name: "Search categories" });
 
@@ -62,7 +62,7 @@ describe("CategorySelector", () => {
     expect(onChange).toHaveBeenCalledWith("woodworking");
     expect((search as HTMLInputElement).value).toBe("");
     expect(search.getAttribute("aria-expanded")).toBe("false");
-    rerender(<CategorySelector categories={categories} value="woodworking" onChange={onChange} />);
+    rerender(<CategorySelector categories={CATEGORIES} value="woodworking" onChange={onChange} />);
     expect((search as HTMLInputElement).value).toBe("Woodworking");
     expect(screen.queryByRole("button", { name: "Remove Woodworking category" })).toBeNull();
   });

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { EditUpdateForm } from "@/components/projects/edit-update-form";
+import { EditUpdateForm } from "@/components/projects/EditUpdateForm";
 import { ApiError } from "@/api/client";
 import { getProject } from "@/api/projects";
 import { getProjectUpdate } from "@/api/updates";

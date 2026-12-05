@@ -10,7 +10,7 @@ import {
 
 const MB = 1024 * 1024;
 
-const rules: UploadKindConfig = {
+const RULES: UploadKindConfig = {
   max_size: 50 * MB,
   allowed_mime: ["application/pdf", "image/png"],
   allowed_extensions: [".stl", ".md"],
@@ -39,33 +39,33 @@ describe("fileExtension", () => {
 
 describe("validateFile", () => {
   test("accepts an allowed type", () => {
-    expect(validateFile(makeFile("plan.pdf", MB, "application/pdf"), rules)).toBeNull();
+    expect(validateFile(makeFile("plan.pdf", MB, "application/pdf"), RULES)).toBeNull();
   });
 
   test("accepts an .STL with no type by its extension", () => {
-    expect(validateFile(makeFile("Bracket.STL", MB), rules)).toBeNull();
+    expect(validateFile(makeFile("Bracket.STL", MB), RULES)).toBeNull();
   });
 
   test("accepts an allowed extension when the type isn't listed", () => {
-    expect(validateFile(makeFile("notes.md", MB, "text/markdown"), rules)).toBeNull();
+    expect(validateFile(makeFile("notes.md", MB, "text/markdown"), RULES)).toBeNull();
   });
 
   test("rejects an empty file", () => {
-    expect(validateFile(makeFile("plan.pdf", 0, "application/pdf"), rules)).toBe("plan.pdf is empty.");
+    expect(validateFile(makeFile("plan.pdf", 0, "application/pdf"), RULES)).toBe("plan.pdf is empty.");
   });
 
   test("rejects a file over the size limit", () => {
-    expect(validateFile(makeFile("big.pdf", 50 * MB + 1, "application/pdf"), rules)).toBe(
+    expect(validateFile(makeFile("big.pdf", 50 * MB + 1, "application/pdf"), RULES)).toBe(
       "big.pdf is larger than 50 MB.",
     );
   });
 
   test("accepts a file exactly at the size limit", () => {
-    expect(validateFile(makeFile("max.pdf", 50 * MB, "application/pdf"), rules)).toBeNull();
+    expect(validateFile(makeFile("max.pdf", 50 * MB, "application/pdf"), RULES)).toBeNull();
   });
 
   test("rejects a file whose type and extension are both not allowed", () => {
-    expect(validateFile(makeFile("setup.exe", MB, "application/x-msdownload"), rules)).toBe(
+    expect(validateFile(makeFile("setup.exe", MB, "application/x-msdownload"), RULES)).toBe(
       "setup.exe isn't a supported file type.",
     );
   });
@@ -77,7 +77,7 @@ describe("splitFiles", () => {
     const stl = makeFile("Bracket.STL", MB);
     const result = splitFiles(
       [pdf, makeFile("empty.pdf", 0, "application/pdf"), stl, makeFile("setup.exe", MB)],
-      rules,
+      RULES,
     );
     expect(result.valid).toEqual([pdf, stl]);
     expect(result.errors).toEqual(["empty.pdf is empty.", "setup.exe isn't a supported file type."]);
@@ -85,12 +85,12 @@ describe("splitFiles", () => {
 
   test(`allows ${MAX_FILES_PER_SELECTION} files`, () => {
     const files = Array.from({ length: MAX_FILES_PER_SELECTION }, (_, i) => makeFile(`${i}.stl`, MB));
-    expect(splitFiles(files, rules).valid).toHaveLength(MAX_FILES_PER_SELECTION);
+    expect(splitFiles(files, RULES).valid).toHaveLength(MAX_FILES_PER_SELECTION);
   });
 
   test(`rejects the whole selection above ${MAX_FILES_PER_SELECTION} files`, () => {
     const files = Array.from({ length: MAX_FILES_PER_SELECTION + 1 }, (_, i) => makeFile(`${i}.stl`, MB));
-    expect(splitFiles(files, rules)).toEqual({
+    expect(splitFiles(files, RULES)).toEqual({
       valid: [],
       errors: [`You can add up to ${MAX_FILES_PER_SELECTION} files at a time.`],
     });
@@ -99,6 +99,6 @@ describe("splitFiles", () => {
 
 describe("acceptFor", () => {
   test("lists types and extensions", () => {
-    expect(acceptFor(rules)).toBe("application/pdf,image/png,.stl,.md");
+    expect(acceptFor(RULES)).toBe("application/pdf,image/png,.stl,.md");
   });
 });
