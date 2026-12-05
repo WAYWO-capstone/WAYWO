@@ -1,0 +1,80 @@
+name: Naming conventions
+
+# Checks that code follows the project's naming conventions:
+#  - Python (PEP 8): Pylint's invalid-name rule (backend/.pylintrc)
+#  - PostgreSQL tables/columns and API endpoints: backend/tests/test_naming_conventions.py
+#  - TypeScript/React: oxlint naming rules (frontend/.oxlintrc.json, frontend/lint/naming-plugin.js)
+# The full lint and test runs in ci-tests.yml include these checks too; this workflow
+# reports them on their own, so a naming problem is easy to spot on a PR.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend - Python, database and endpoint names
+    runs-on: ubuntu-latest
+    # Importing the app needs settings, but these checks never connect to the database.
+    env:
+      DATABASE_URL: postgresql://naming:naming@localhost:5432/naming
+      JWT_SECRET_KEY: ci-only-jwt-secret
+      R2_ACCOUNT_ID: ci-test-account
+      R2_ACCESS_KEY_ID: ci-test-access-key
+      R2_SECRET_ACCESS_KEY: ci-test-secret-key
+      R2_BUCKET_NAME: ci-test-bucket
+      R2_PRIVATE_BUCKET_NAME: ci-test-private-bucket
+      R2_PUBLIC_BASE_URL: https://example.invalid/ci-test
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pylint pytest
+
+      - name: Check Python names (Pylint invalid-name)
+        run: python -m pylint --disable=all --enable=invalid-name $(git ls-files '*.py')
+
+      - name: Check table, column and endpoint names
+        run: python -m pytest -v tests/test_naming_conventions.py
+
+  frontend:
+    name: Frontend - TypeScript and React names
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check names (oxlint)
+        run: bunx oxlint -A all -D naming/type-names -D naming/variable-names -D unicorn/filename-case

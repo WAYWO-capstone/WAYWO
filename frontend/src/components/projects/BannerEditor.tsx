@@ -20,6 +20,8 @@ import {
   DialogTrigger,
 } from "../ui/Dialog";
 
+const DEFAULT_ASPECT_RATIO = 7 / 1;
+
 const MAX_IMAGE_PIXELS = 25_000_000;
 const MAX_BANNER_SIDE = 2400;
 
@@ -48,7 +50,6 @@ export default function BannerEditor({
     ? "Uploads are unavailable right now."
     : null;
   const isUploading = uploads.isBusy;
-  const DEFAULT_ASPECT_RATIO = 7 / 1;
   const [aspectRatio, setAspectRatio] = useState(DEFAULT_ASPECT_RATIO);
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
