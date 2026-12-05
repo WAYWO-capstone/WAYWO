@@ -15,6 +15,20 @@ class ResourceRepository:
         self._session.flush()
         return resource
 
+    def flush(self) -> None:
+        self._session.flush()
+
+    def get_for_project(
+        self, project_id: uuid.UUID, resource_id: uuid.UUID
+    ) -> ProjectResource | None:
+        """The resource, only if it belongs to the given project."""
+        return self._session.scalars(
+            select(ProjectResource).where(
+                ProjectResource.id == resource_id,
+                ProjectResource.project_id == project_id,
+            )
+        ).one_or_none()
+
     def list_for_project(self, project_id: uuid.UUID) -> list[ProjectResource]:
         """A project's resources, newest first."""
         return list(

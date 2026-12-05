@@ -22,7 +22,8 @@ from app.projects.project.dependencies import (
 )
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.models import Category, Project
-from app.projects.resources.models import ProjectResourceLink
+from app.projects.resources.models import ProjectResource, ProjectResourceLink
+from app.projects.resources.schemas import MAX_RESOURCE_DESCRIPTION_LENGTH
 from app.projects.resources.router import router as resources_router
 
 # --------------------------------------------------------------------------
@@ -266,6 +267,226 @@ def test_an_upload_can_only_be_attached_once(
 
     other_project = make_project(owner)
     assert attach(client, other_project.id, asset.id).status_code == 409
+
+
+# --------------------------------------------------------------------------
+# Resource descriptions on upload
+# --------------------------------------------------------------------------
+
+
+def test_description_is_saved_with_the_upload(
+    client: TestClient, db: Session, project: Project, owner: User, make_asset
+):
+    response = attach(
+        client,
+        project.id,
+        make_asset(owner).id,
+        description="  Holds the motor to the frame.\nPrint at 20% infill.  ",
+    )
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["description"] == (
+        "Holds the motor to the frame.\nPrint at 20% infill."
+    )
+    stored = db.get(ProjectResource, uuid.UUID(body["id"]))
+    assert stored is not None
+    assert stored.description == body["description"]
+
+
+@pytest.mark.parametrize("extra", [{}, {"description": None}, {"description": "   "}])
+def test_description_is_optional(
+    client: TestClient, project: Project, owner: User, make_asset, extra
+):
+    response = attach(client, project.id, make_asset(owner).id, **extra)
+
+    assert response.status_code == 201
+    assert response.json()["description"] == ""
+
+
+def test_description_at_the_limit_is_accepted(
+    client: TestClient, project: Project, owner: User, make_asset
+):
+    description = "a" * MAX_RESOURCE_DESCRIPTION_LENGTH
+
+    response = attach(client, project.id, make_asset(owner).id, description=description)
+
+    assert response.status_code == 201
+    assert response.json()["description"] == description
+
+
+def test_surrounding_whitespace_does_not_count_toward_the_limit(
+    client: TestClient, project: Project, owner: User, make_asset
+):
+    description = "  " + "a" * MAX_RESOURCE_DESCRIPTION_LENGTH + "  "
+
+    response = attach(client, project.id, make_asset(owner).id, description=description)
+
+    assert response.status_code == 201
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        "a" * (MAX_RESOURCE_DESCRIPTION_LENGTH + 1),
+        "Null\x00byte",
+        "Bell\x07character",
+        123,
+    ],
+)
+def test_invalid_description_is_rejected_on_upload(
+    client: TestClient, db: Session, project: Project, make_asset, description
+):
+    asset = make_asset(db.get(User, project.author_id))
+
+    response = attach(client, project.id, asset.id, description=description)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "description"]
+    db.refresh(asset)
+    assert asset.attached is False
+    assert db.query(ProjectResource).count() == 0
+
+
+# --------------------------------------------------------------------------
+# PATCH /projects/{project_id}/resources/{resource_id}
+# --------------------------------------------------------------------------
+
+
+def edit(
+    client: TestClient, project_id: uuid.UUID, resource_id: uuid.UUID, **body: Any
+):
+    return client.patch(f"/projects/{project_id}/resources/{resource_id}", json=body)
+
+
+@pytest.fixture
+def resource_id(client: TestClient, project: Project, owner: User, make_asset) -> uuid.UUID:
+    response = attach(
+        client, project.id, make_asset(owner).id, title="Bracket", description="Old"
+    )
+    return uuid.UUID(response.json()["id"])
+
+
+def test_owner_edits_a_description(
+    client: TestClient, db: Session, project: Project, resource_id: uuid.UUID
+):
+    response = edit(client, project.id, resource_id, description="  New text  ")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == str(resource_id)
+    assert body["description"] == "New text"
+    assert body["title"] == "Bracket"
+    stored = db.get(ProjectResource, resource_id)
+    assert stored is not None
+    db.refresh(stored)
+    assert stored.description == "New text"
+
+
+def test_edited_description_is_listed_with_its_resource(
+    client: TestClient, project: Project, owner: User, make_asset, resource_id
+):
+    other = attach(client, project.id, make_asset(owner).id, description="Other")
+    edit(client, project.id, resource_id, description="Updated")
+
+    listed = {
+        item["id"]: item["description"]
+        for item in client.get(f"/projects/{project.id}/resources").json()
+    }
+
+    assert listed == {str(resource_id): "Updated", other.json()["id"]: "Other"}
+
+
+@pytest.mark.parametrize("cleared", ["", "   ", None])
+def test_owner_clears_a_description(
+    client: TestClient, project: Project, resource_id: uuid.UUID, cleared
+):
+    response = edit(client, project.id, resource_id, description=cleared)
+
+    assert response.status_code == 200
+    assert response.json()["description"] == ""
+
+
+def test_empty_edit_keeps_the_description(
+    client: TestClient, project: Project, resource_id: uuid.UUID
+):
+    response = edit(client, project.id, resource_id)
+
+    assert response.status_code == 200
+    assert response.json()["description"] == "Old"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {"description": "a" * (MAX_RESOURCE_DESCRIPTION_LENGTH + 1)},
+        {"description": "Null\x00byte"},
+        {"description": ["not", "text"]},
+        # Unknown fields are refused rather than silently ignored.
+        {"filename": "renamed.stl"},
+    ],
+)
+def test_invalid_edit_is_rejected(
+    client: TestClient, db: Session, project: Project, resource_id: uuid.UUID, body
+):
+    response = edit(client, project.id, resource_id, **body)
+
+    assert response.status_code == 422
+    stored = db.get(ProjectResource, resource_id)
+    assert stored is not None
+    db.refresh(stored)
+    assert stored.description == "Old"
+
+
+def test_non_owner_cannot_edit_a_description(
+    api: FastAPI, db: Session, project: Project, resource_id: uuid.UUID, make_user
+):
+    authenticate_as(api, make_user("intruder"))
+    with TestClient(api) as intruder:
+        response = edit(intruder, project.id, resource_id, description="Hijacked")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You do not own this project"
+    stored = db.get(ProjectResource, resource_id)
+    assert stored is not None
+    db.refresh(stored)
+    assert stored.description == "Old"
+
+
+def test_resource_cannot_be_edited_through_another_project(
+    client: TestClient,
+    db: Session,
+    owner: User,
+    make_project,
+    resource_id: uuid.UUID,
+):
+    # Even the owner can't reach a resource through a project it isn't on.
+    other_project = make_project(owner)
+
+    response = edit(client, other_project.id, resource_id, description="Moved")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource not found"
+    stored = db.get(ProjectResource, resource_id)
+    assert stored is not None
+    db.refresh(stored)
+    assert stored.description == "Old"
+
+
+def test_unknown_resource_is_not_found(client: TestClient, project: Project):
+    response = edit(client, project.id, uuid.uuid4(), description="Anything")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource not found"
+
+
+def test_editing_on_an_unknown_project_is_not_found(
+    client: TestClient, resource_id: uuid.UUID
+):
+    response = edit(client, uuid.uuid4(), resource_id, description="Anything")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Project not found"
 
 
 # --------------------------------------------------------------------------

@@ -1,13 +1,40 @@
 import uuid
 from datetime import datetime
 
-from pydantic import BaseModel, Field, HttpUrl, field_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
+
+MAX_RESOURCE_DESCRIPTION_LENGTH = 1000
+
+# Newlines and tabs are allowed so makers can format a description;
+# other control characters (e.g. NUL, which PostgreSQL rejects) are not.
+_ALLOWED_CONTROL_CHARACTERS = frozenset("\n\r\t")
+
+
+def normalize_description(value: str | None) -> str:
+    """Trim a resource description and check it; missing or blank becomes ""."""
+    if value is None:
+        return ""
+    description = value.strip()
+    if len(description) > MAX_RESOURCE_DESCRIPTION_LENGTH:
+        raise ValueError(
+            "Keep the description to "
+            f"{MAX_RESOURCE_DESCRIPTION_LENGTH} characters or fewer."
+        )
+    if any(
+        (ord(char) < 32 or ord(char) == 127)
+        and char not in _ALLOWED_CONTROL_CHARACTERS
+        for char in description
+    ):
+        raise ValueError("The description contains characters that aren't allowed.")
+    return description
 
 
 class ResourceCreate(BaseModel):
     upload_id: uuid.UUID
     # Defaults to the file name when left out or blank.
     title: str | None = Field(default=None, max_length=200)
+    # Optional: what the file is and what it is used for.
+    description: str | None = None
 
     @field_validator("title")
     @classmethod
@@ -15,6 +42,25 @@ class ResourceCreate(BaseModel):
         if value is None:
             return None
         return value.strip() or None
+
+    @field_validator("description")
+    @classmethod
+    def check_description(cls, value: str | None) -> str:
+        return normalize_description(value)
+
+
+class ResourceEdit(BaseModel):
+    """Changes to a resource. A field left out is kept as it is."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    # Send "" (or null) to clear the description.
+    description: str | None = None
+
+    @field_validator("description")
+    @classmethod
+    def check_description(cls, value: str | None) -> str:
+        return normalize_description(value)
 
 
 class ResourceRead(BaseModel):

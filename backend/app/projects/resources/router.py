@@ -13,8 +13,10 @@ from app.projects.resources.dependencies import (
     get_resource_link_service,
     get_resource_service,
 )
+from app.projects.resources.exceptions import ResourceNotFoundError
 from app.projects.resources.schemas import (
     ResourceCreate,
+    ResourceEdit,
     ResourceLinkCreate,
     ResourceLinkRead,
     ResourceRead,
@@ -48,6 +50,29 @@ def create_project_resource(
             status.HTTP_409_CONFLICT,
             "This file can't be added to the project. Try uploading it again.",
         ) from exc
+
+
+@router.patch(
+    "/{project_id}/resources/{resource_id}",
+    response_model=ResourceRead,
+)
+def edit_project_resource(
+    project_id: uuid.UUID,
+    resource_id: uuid.UUID,
+    payload: ResourceEdit,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+) -> ResourceRead:
+    try:
+        return service.edit(project_id, resource_id, user_id, payload)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "You do not own this project"
+        ) from exc
+    except ResourceNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found") from exc
 
 
 @router.get("/{project_id}/resources", response_model=list[ResourceRead])
