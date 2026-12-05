@@ -19,13 +19,13 @@ export const queryClient = new QueryClient({
   },
 })
 
-const initialRouterContext: RouterContext = {
+const INITIAL_ROUTER_CONTEXT: RouterContext = {
   queryClient,
 }
 
 export const router = createRouter({
   routeTree,
-  context: initialRouterContext,
+  context: INITIAL_ROUTER_CONTEXT,
   defaultPreloadStaleTime: 0,
 })
 

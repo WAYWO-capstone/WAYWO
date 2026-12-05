@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
-import { authFiles } from "../auth/auth-files.ts";
+import { AUTH_FILES } from "../auth/auth-files.ts";
 
-test.use({ storageState: authFiles.maker });
+test.use({ storageState: AUTH_FILES.maker });
 
 test("a saved draft is visible only to its maker", async ({ page, browser }) => {
   const title = `Draft shelf ${Date.now()}`;
@@ -22,7 +22,7 @@ test("a saved draft is visible only to its maker", async ({ page, browser }) => 
   const href = await draftLink.getAttribute("href");
   expect(href).toBeTruthy();
 
-  for (const session of [authFiles.guest, authFiles.otherMaker]) {
+  for (const session of [AUTH_FILES.guest, AUTH_FILES.otherMaker]) {
     const visitorContext = await browser.newContext({ storageState: session });
     const visitor = await visitorContext.newPage();
     await visitor.goto(href!);
@@ -77,7 +77,7 @@ test("a published project is visible logged out", async ({ page, browser }) => {
   await expect(page).toHaveURL(/\/view-project\?projectId=/);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();
 
-  for (const session of [authFiles.guest, authFiles.otherMaker]) {
+  for (const session of [AUTH_FILES.guest, AUTH_FILES.otherMaker]) {
     const visitorContext = await browser.newContext({ storageState: session });
     const visitor = await visitorContext.newPage();
     await visitor.goto(page.url());

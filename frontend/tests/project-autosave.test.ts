@@ -30,8 +30,8 @@ function signIn(userId: string, accessExpiresIn = 1800) {
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
-const project: ProjectInput = { title: "Quilt", summary: "A warm quilt", description: "Squares", category_id: "c1", tags: [] };
-const saved = { id: "p1", title: "Quilt", last_autosaved_at: "2026-10-20T12:00:00Z" };
+const PROJECT: ProjectInput = { title: "Quilt", summary: "A warm quilt", description: "Squares", category_id: "c1", tags: [] };
+const SAVED = { id: "p1", title: "Quilt", last_autosaved_at: "2026-10-20T12:00:00Z" };
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 
@@ -58,9 +58,9 @@ describe("project requests renew the session", () => {
     const fresh = jwt("user-1", 1800, "fresh");
     fetchMock
       .mockResolvedValueOnce(json({ access_token: fresh, refresh_token: jwt("user-1", 86400, "fresh-refresh") }))
-      .mockResolvedValueOnce(json(saved));
+      .mockResolvedValueOnce(json(SAVED));
 
-    await autosaveProject("p1", project);
+    await autosaveProject("p1", PROJECT);
 
     expect(requestUrls()).toEqual(["/api/auth/refresh", "/api/projects/p1/autosave"]);
     expect(authHeader(1)).toBe(`Bearer ${fresh}`);
@@ -73,9 +73,9 @@ describe("project requests renew the session", () => {
     fetchMock
       .mockResolvedValueOnce(json({ detail: "expired" }, 401))
       .mockResolvedValueOnce(json({ access_token: fresh, refresh_token: jwt("user-1", 86400, "fresh-refresh") }))
-      .mockResolvedValueOnce(json(saved));
+      .mockResolvedValueOnce(json(SAVED));
 
-    await expect(autosaveProject("p1", project)).resolves.toEqual(saved);
+    await expect(autosaveProject("p1", PROJECT)).resolves.toEqual(SAVED);
     expect(requestUrls()).toEqual(["/api/projects/p1/autosave", "/api/auth/refresh", "/api/projects/p1/autosave"]);
     expect(authHeader(2)).toBe(`Bearer ${fresh}`);
   });
@@ -86,7 +86,7 @@ describe("project requests renew the session", () => {
       .mockResolvedValueOnce(json({ detail: "expired" }, 401))
       .mockResolvedValueOnce(json({ detail: "bad refresh token" }, 401));
 
-    await expect(autosaveProject("p1", project)).rejects.toMatchObject({ status: 401 });
+    await expect(autosaveProject("p1", PROJECT)).rejects.toMatchObject({ status: 401 });
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
@@ -95,17 +95,17 @@ describe("project requests renew the session", () => {
     const fresh = jwt("user-1", 1800, "fresh");
     fetchMock.mockImplementation(async (input) => (input as Request).url.endsWith("/auth/refresh")
       ? json({ access_token: fresh, refresh_token: jwt("user-1", 86400, "fresh-refresh") })
-      : json(saved));
+      : json(SAVED));
 
-    await Promise.all([autosaveProject("p1", project), autosaveProject("p2", project)]);
+    await Promise.all([autosaveProject("p1", PROJECT), autosaveProject("p2", PROJECT)]);
     expect(requestUrls().filter((url) => url.endsWith("/auth/refresh"))).toHaveLength(1);
   });
 });
 
 describe("savableFields", () => {
   test("leaves out empty required fields so the rest still saves", () => {
-    expect(savableFields({ ...project, summary: "  ", category_id: "" })).toEqual({ title: "Quilt", description: "Squares", tags: [] });
-    expect(savableFields(project)).toEqual(project);
+    expect(savableFields({ ...PROJECT, summary: "  ", category_id: "" })).toEqual({ title: "Quilt", description: "Squares", tags: [] });
+    expect(savableFields(PROJECT)).toEqual(PROJECT);
   });
 });
 
@@ -114,10 +114,10 @@ describe("createProjectAutosave", () => {
 
   test("an existing draft keeps saving while a required field is empty", async () => {
     signIn("user-1");
-    fetchMock.mockResolvedValue(json(saved));
-    const autosave = createProjectAutosave({ projectId: "p1", initial: project });
+    fetchMock.mockResolvedValue(json(SAVED));
+    const autosave = createProjectAutosave({ projectId: "p1", initial: PROJECT });
 
-    autosave.update({ ...project, summary: "", description: "Rewritten" });
+    autosave.update({ ...PROJECT, summary: "", description: "Rewritten" });
     expect(await autosave.flush()).toBe(true);
 
     expect(await sentRequest(0).json()).toEqual({ title: "Quilt", category_id: "c1", description: "Rewritten", tags: [] });
@@ -132,7 +132,7 @@ describe("createProjectAutosave", () => {
       const onCreate = vi.fn();
       const autosave = createProjectAutosave({ projectId: null, initial: empty, onCreate });
 
-      autosave.update(project);
+      autosave.update(PROJECT);
       await vi.advanceTimersByTimeAsync(1000);
       expect(autosave.state).toMatchObject({ status: "error", retrying: false });
       await vi.advanceTimersByTimeAsync(60_000);
@@ -141,7 +141,7 @@ describe("createProjectAutosave", () => {
       // The first create did reach the server.
       fetchMock
         .mockResolvedValueOnce(json([{ id: "p1", title: "Quilt", summary: "A warm quilt", status: "DRAFT", created_at: new Date().toISOString() }]))
-        .mockResolvedValueOnce(json(saved));
+        .mockResolvedValueOnce(json(SAVED));
       expect(await autosave.retry()).toBe(true);
 
       expect(requestUrls()).toEqual(["/api/projects", "/api/projects/mine/drafts", "/api/projects/p1/autosave"]);
@@ -155,10 +155,10 @@ describe("createProjectAutosave", () => {
     vi.useFakeTimers();
     try {
       signIn("user-1");
-      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(json(saved));
-      const autosave = createProjectAutosave({ projectId: "p1", initial: project });
+      fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch")).mockResolvedValueOnce(json(SAVED));
+      const autosave = createProjectAutosave({ projectId: "p1", initial: PROJECT });
 
-      autosave.update({ ...project, title: "Quilt 2" });
+      autosave.update({ ...PROJECT, title: "Quilt 2" });
       await vi.advanceTimersByTimeAsync(1000);
       expect(autosave.state).toMatchObject({ status: "error", retrying: true });
       await vi.advanceTimersByTimeAsync(2000);
@@ -171,13 +171,13 @@ describe("createProjectAutosave", () => {
 
   test("unsaved changes go to the backup, which moves to the draft once it's created", async () => {
     signIn("user-1");
-    fetchMock.mockResolvedValue(json({ ...saved, last_autosaved_at: null }));
+    fetchMock.mockResolvedValue(json({ ...SAVED, last_autosaved_at: null }));
     const autosave = createProjectAutosave({ projectId: null, initial: empty });
 
     autosave.update({ ...empty, title: "Half" });
     expect(readDraftBackup(null)?.value.title).toBe("Half");
 
-    autosave.update(project);
+    autosave.update(PROJECT);
     await autosave.flush();
     expect(readDraftBackup(null)).toBeNull();
     expect(readDraftBackup("p1")).toBeNull();
@@ -187,37 +187,37 @@ describe("createProjectAutosave", () => {
 describe("draft backups", () => {
   test("are restored when they differ from the server", () => {
     signIn("user-1");
-    writeDraftBackup("p1", { ...project, description: "Typed offline" });
+    writeDraftBackup("p1", { ...PROJECT, description: "Typed offline" });
 
-    expect(restorableDraftBackup("p1", project, "2026-10-20T12:00:00Z")?.value.description).toBe("Typed offline");
+    expect(restorableDraftBackup("p1", PROJECT, "2026-10-20T12:00:00Z")?.value.description).toBe("Typed offline");
   });
 
   test("are dropped when the server already has them", () => {
     signIn("user-1");
-    writeDraftBackup("p1", project);
+    writeDraftBackup("p1", PROJECT);
 
-    expect(restorableDraftBackup("p1", project, null)).toBeNull();
+    expect(restorableDraftBackup("p1", PROJECT, null)).toBeNull();
     expect(readDraftBackup("p1")).toBeNull();
   });
 
   test("are dropped when the project was saved well after them elsewhere", () => {
     signIn("user-1");
-    writeDraftBackup("p1", { ...project, description: "Old" });
+    writeDraftBackup("p1", { ...PROJECT, description: "Old" });
     const muchLater = new Date(Date.now() + 10 * 60_000).toISOString();
 
-    expect(restorableDraftBackup("p1", project, muchLater)).toBeNull();
+    expect(restorableDraftBackup("p1", PROJECT, muchLater)).toBeNull();
   });
 
   test("belong to the user who wrote them", () => {
     signIn("user-1");
-    writeDraftBackup("p1", project);
+    writeDraftBackup("p1", PROJECT);
     signIn("user-2");
 
     expect(readDraftBackup("p1")).toBeNull();
   });
 
   test("aren't kept while signed out", () => {
-    writeDraftBackup("p1", project);
+    writeDraftBackup("p1", PROJECT);
     signIn("user-1");
 
     expect(readDraftBackup("p1")).toBeNull();

@@ -1,7 +1,7 @@
 import { ApiError } from "@/api/client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { PasswordInput } from "@/components/ui/password-input";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { safeRedirect, useRegister } from "@/lib/auth";
 import { isAuthenticated } from "@/lib/token-store";
 import { isValidEmail } from "@/lib/utils/string-utils";

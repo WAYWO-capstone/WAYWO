@@ -120,7 +120,7 @@ export function validateUpdate(values: UpdateValidationValues): UpdateFieldError
 }
 
 // Where focus goes when a field is invalid, in the order the fields appear.
-const fieldFocusTargets: [keyof UpdateFieldErrors, string][] = [
+const FIELD_FOCUS_TARGETS: [keyof UpdateFieldErrors, string][] = [
   ["title", "#update-title"],
   ["type", "input[name='update-type']"],
   ["body", "#update-body"],
@@ -128,7 +128,7 @@ const fieldFocusTargets: [keyof UpdateFieldErrors, string][] = [
 
 // Returns whether there was an invalid field to focus.
 export function focusFirstInvalidField(form: HTMLFormElement, errors: UpdateFieldErrors) {
-  const firstInvalid = fieldFocusTargets.find(([field]) => errors[field]);
+  const firstInvalid = FIELD_FOCUS_TARGETS.find(([field]) => errors[field]);
   if (firstInvalid) form.querySelector<HTMLElement>(firstInvalid[1])?.focus();
   return firstInvalid !== undefined;
 }

@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ProjectUpdate, UpdateMedia } from "@/api/models";
 import { attachUpdateMedia, createProjectUpdate, deleteUpdateMedia, getUpdateMedia, updateProjectUpdate } from "@/api/updates";
 import { completeUpload, createUpload, getUploadConfig } from "@/api/uploads";
-import { CreateUpdateForm } from "@/components/projects/create-update-form";
-import { EditUpdateForm } from "@/components/projects/edit-update-form";
-import { UpdateMediaAttachmentsPane } from "@/components/projects/update-media-attachments";
+import { CreateUpdateForm } from "@/components/projects/CreateUpdateForm";
+import { EditUpdateForm } from "@/components/projects/EditUpdateForm";
+import { UpdateMediaAttachmentsPane } from "@/components/projects/UpdateMediaAttachments";
 import type { UploadConfig } from "@/lib/uploads/api-types";
 import { uploadToR2 } from "@/lib/uploads/r2-upload";
 
@@ -45,7 +45,7 @@ vi.mock("@/lib/uploads/r2-upload", async (importOriginal) => ({
   uploadToR2: vi.fn(() => ({ promise: Promise.resolve(), abort: vi.fn() })),
 }));
 
-const config: UploadConfig = {
+const CONFIG: UploadConfig = {
   RESOURCE: {
     max_size: 1024 * 1024,
     allowed_mime: ["image/png", "application/pdf"],
@@ -75,7 +75,7 @@ function makeMedia(overrides: Partial<UpdateMedia> = {}): UpdateMedia {
   };
 }
 
-const project = {
+const PROJECT = {
   id: "p1",
   title: "A cool project",
   summary: "A cool summary.",
@@ -134,7 +134,7 @@ function mockUploadSuccess(uploadId = "up-1", filename = "photo.png") {
 
 beforeEach(() => {
   navigate.mockReset();
-  vi.mocked(getUploadConfig).mockResolvedValue(config);
+  vi.mocked(getUploadConfig).mockResolvedValue(CONFIG);
   vi.mocked(getUpdateMedia).mockResolvedValue([]);
   vi.mocked(attachUpdateMedia).mockResolvedValue(makeMedia());
   vi.mocked(deleteUpdateMedia).mockResolvedValue(undefined);
@@ -364,7 +364,7 @@ describe("EditUpdateForm media attachments", () => {
 
     const view = renderWithClient(
       <EditUpdateForm
-        project={project}
+        project={PROJECT}
         update={makeUpdate({ media: [savedMedia] })}
       />,
     );
@@ -412,7 +412,7 @@ describe("EditUpdateForm media attachments", () => {
     vi.mocked(getUpdateMedia).mockResolvedValue([]);
 
     const view = renderWithClient(
-      <EditUpdateForm project={project} update={makeUpdate()} />,
+      <EditUpdateForm project={PROJECT} update={makeUpdate()} />,
     );
     await waitForEnabledDropzone();
 
@@ -434,7 +434,7 @@ describe("EditUpdateForm media attachments", () => {
     vi.mocked(updateProjectUpdate).mockResolvedValue(makeUpdate({ media: [newPic] }));
 
     const view = renderWithClient(
-      <EditUpdateForm project={project} update={makeUpdate({ media: [oldPic] })} />,
+      <EditUpdateForm project={PROJECT} update={makeUpdate({ media: [oldPic] })} />,
     );
     await waitForEnabledDropzone();
 
@@ -473,7 +473,7 @@ describe("EditUpdateForm media attachments", () => {
     vi.mocked(getUpdateMedia).mockResolvedValue([oldPic]);
 
     renderWithClient(
-      <EditUpdateForm project={project} update={makeUpdate({ media: [oldPic] })} />,
+      <EditUpdateForm project={PROJECT} update={makeUpdate({ media: [oldPic] })} />,
     );
     await waitForEnabledDropzone();
 

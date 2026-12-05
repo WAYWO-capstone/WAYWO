@@ -1,8 +1,8 @@
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
-import { FollowButton } from "@/components/profile/follow-button";
-import { ProfilePageFrame, PublicProfilePage } from "@/components/profile/public-profile-page";
-import { Button } from "@/components/ui/button";
+import { FollowButton } from "@/components/profile/FollowButton";
+import { ProfilePageFrame, PublicProfilePage } from "@/components/profile/PublicProfilePage";
+import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/api/client";
 import { usePublicProfile } from "@/lib/profiles";
 

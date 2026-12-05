@@ -1,8 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { authFiles } from "../auth/auth-files.ts";
+import { AUTH_FILES } from "../auth/auth-files.ts";
 
-test.use({ storageState: authFiles.maker });
+test.use({ storageState: AUTH_FILES.maker });
 
 async function publishProject(page: Page, title: string) {
   await page.goto("/create-project");

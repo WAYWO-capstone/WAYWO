@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ProjectStatusControl } from "../src/components/projects/project-status-control";
+import { ProjectStatusControl } from "../src/components/projects/ProjectStatusControl";
 
 afterEach(cleanup);
 

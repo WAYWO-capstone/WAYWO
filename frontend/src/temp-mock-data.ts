@@ -2,7 +2,7 @@
 // Delete this file when we have real data
 import type { ProjectUpdate, ProjectView } from "@/api/models";
 
-export const previewProject: ProjectView = {
+export const PREVIEW_PROJECT: ProjectView = {
   id: "preview-project",
   author_id: "preview-author",
   title: "Handmade Crochet Tote Bag",
@@ -24,7 +24,7 @@ export const previewProject: ProjectView = {
   is_owner: false,
 };
 
-export const previewUpdates: ProjectUpdate[] = [
+export const PREVIEW_UPDATES: ProjectUpdate[] = [
   {
     id: "preview-update-5",
     project_id: "preview-project",
