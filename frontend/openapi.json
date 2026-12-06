@@ -809,6 +809,17 @@
       },
       "ResourceCreate": {
         "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
           "title": {
             "anyOf": [
               {
@@ -831,6 +842,25 @@
           "upload_id"
         ],
         "title": "ResourceCreate",
+        "type": "object"
+      },
+      "ResourceEdit": {
+        "additionalProperties": false,
+        "description": "Changes to a resource. A field left out is kept as it is.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          }
+        },
+        "title": "ResourceEdit",
         "type": "object"
       },
       "ResourceLinkCreate": {
@@ -2919,6 +2949,74 @@
           }
         ],
         "summary": "Create Project Resource Link",
+        "tags": [
+          "project resources"
+        ]
+      }
+    },
+    "/projects/{project_id}/resources/{resource_id}": {
+      "patch": {
+        "operationId": "edit_project_resource_projects__project_id__resources__resource_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resource Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResourceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Edit Project Resource",
         "tags": [
           "project resources"
         ]
