@@ -4,7 +4,7 @@ import { AUTH_FILES } from "../auth/auth-files.ts";
 
 test.use({ storageState: AUTH_FILES.maker });
 
-test("a maker can edit, complete, and delete a project", async ({
+test("a maker can edit, change status, and delete a project", async ({
   page,
   browser,
 }) => {
@@ -58,6 +58,76 @@ test("a maker can edit, complete, and delete a project", async ({
   await expect(
     guestPage.getByRole("link", { name: "Edit project" }),
   ).toHaveCount(0);
+
+  await page
+    .getByRole("button", { name: "Change project status from Completed" })
+    .click();
+  await page.getByRole("combobox", { name: "Project status" }).selectOption("ARCHIVED");
+  await expect(
+    page.getByRole("heading", { name: "Archive this project?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Archive project" }).click();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Archived" }),
+  ).toBeVisible();
+  await guestPage.goto(projectUrl);
+  await expect(guestPage.getByRole("alert")).toContainText(
+    "This project was not found or you do not have access to it.",
+  );
+
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Change project status from Archived" })
+    .click();
+  await page.getByText("Restore project", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Completed" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Completed" }),
+  ).toBeVisible();
+  await guestPage.goto(projectUrl);
+  await expect(guestPage.getByRole("heading", { name: editedTitle })).toBeVisible();
+  await expect(guestPage.getByText("Completed", { exact: true })).toBeVisible();
+
+  await page
+    .getByRole("button", { name: "Change project status from Completed" })
+    .click();
+  await page.getByRole("combobox", { name: "Project status" }).selectOption("ACTIVE");
+  await expect(
+    page.getByRole("button", { name: "Change project status from Active" }),
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Change project status from Active" }).click();
+  await page.getByRole("combobox", { name: "Project status" }).selectOption("ARCHIVED");
+  await expect(
+    page.getByRole("heading", { name: "Archive this project?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Archive project" }).click();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Archived" }),
+  ).toBeVisible();
+  await guestPage.goto(projectUrl);
+  await expect(guestPage.getByRole("alert")).toContainText(
+    "This project was not found or you do not have access to it.",
+  );
+
+  await page.reload();
+  await page
+    .getByRole("button", { name: "Change project status from Archived" })
+    .click();
+  await page.getByText("Restore project", { exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Active" }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("button", { name: "Change project status from Active" }),
+  ).toBeVisible();
+  await guestPage.goto(projectUrl);
+  await expect(guestPage.getByRole("heading", { name: editedTitle })).toBeVisible();
+  await expect(guestPage.getByText("Active", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Delete project" }).click();
   await expect(
