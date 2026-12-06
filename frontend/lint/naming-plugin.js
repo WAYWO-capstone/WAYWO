@@ -30,6 +30,38 @@ function isConstantValue(node) {
   }
 }
 
+const FUNCTION_TYPES = new Set(["FunctionDeclaration", "FunctionExpression", "ArrowFunctionExpression"]);
+const isFunction = (node) => Boolean(node) && FUNCTION_TYPES.has(node.type);
+
+// Visits every AST node under `node`, without entering nested functions when `skipFunctions` is set.
+function someNode(node, predicate, skipFunctions) {
+  if (!node || typeof node.type !== "string") return false;
+  if (predicate(node)) return true;
+  for (const key of Object.keys(node)) {
+    if (key === "parent") continue;
+    const value = node[key];
+    for (const child of Array.isArray(value) ? value : [value]) {
+      if (!child || typeof child.type !== "string") continue;
+      if (skipFunctions && isFunction(child)) continue;
+      if (someNode(child, predicate, skipFunctions)) return true;
+    }
+  }
+  return false;
+}
+
+const isJsx = (node) => node.type === "JSXElement" || node.type === "JSXFragment";
+
+// True if the function returns JSX from one of its own return statements (or its arrow body),
+// including inside conditionals such as `return cond ? <A /> : null`.
+function returnsJsx(fn) {
+  if (fn.body.type !== "BlockStatement") return someNode(fn.body, isJsx, false);
+  return someNode(
+    fn.body,
+    (node) => node.type === "ReturnStatement" && someNode(node.argument, isJsx, false),
+    true,
+  );
+}
+
 const typeNames = {
   meta: { type: "suggestion", docs: { description: "Types, interfaces and enums must be PascalCase" } },
   create(context) {
@@ -56,6 +88,15 @@ const variableNames = {
     // An enum-like object paired with a type of the same name (`const Sort = {...} as const;
     // type Sort = ...`) is named like an enum, so PascalCase is allowed for it.
     const typeNamesInFile = new Set();
+    // PascalCase is for React components, so a PascalCase function must return JSX.
+    const checkFunctionName = (id, fn) => {
+      const name = id.name;
+      if (!CAMEL_OR_PASCAL.test(name)) {
+        context.report({ node: id, message: `Function '${name}' must be camelCase (or PascalCase for a component).` });
+      } else if (/^[A-Z]/.test(name) && !returnsJsx(fn)) {
+        context.report({ node: id, message: `Function '${name}' doesn't return JSX, so it isn't a component and must be camelCase.` });
+      }
+    };
     return {
       Program(program) {
         for (const stmt of program.body) {
@@ -66,14 +107,16 @@ const variableNames = {
         }
       },
       FunctionDeclaration(node) {
-        if (node.id && !CAMEL_OR_PASCAL.test(node.id.name)) {
-          context.report({ node: node.id, message: `Function '${node.id.name}' must be camelCase (or PascalCase for a component).` });
-        }
+        if (node.id) checkFunctionName(node.id, node);
       },
       VariableDeclarator(node) {
         if (node.id.type !== "Identifier") return; // destructuring keeps the source's names (e.g. API fields)
         const name = node.id.name;
         const decl = node.parent;
+        if (isFunction(node.init)) {
+          checkFunctionName(node.id, node.init);
+          return;
+        }
         if (decl.kind === "const" && isTopLevel(decl) && isConstantValue(node.init)) {
           if (!CONSTANT.test(name) && !(PASCAL.test(name) && typeNamesInFile.has(name))) {
             context.report({ node: node.id, message: `Global constant '${name}' must be CONSTANT_CASE.` });
