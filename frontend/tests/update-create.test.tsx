@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CreateUpdateForm } from "@/components/projects/create-update-form";
-import { UpdateHistory } from "@/components/projects/update-history";
+import { CreateUpdateForm } from "@/components/projects/CreateUpdateForm";
+import { UpdateHistory } from "@/components/projects/UpdateHistory";
 import type { ProjectUpdate } from "@/api/models";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -29,7 +29,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
 }));
 
-const created: ProjectUpdate = {
+const CREATED: ProjectUpdate = {
   id: "u1",
   project_id: "p1",
   author_id: "a1",
@@ -135,7 +135,7 @@ describe("add update form", () => {
 
   test("posts the trimmed update, refreshes the history and goes back to the project", async () => {
     fetchMock.mockImplementation(async (request: Request) =>
-      request.method === "POST" ? json(created, 201) : historyResponse(),
+      request.method === "POST" ? json(CREATED, 201) : historyResponse(),
     );
     renderWithQueries(<CreateUpdateForm projectId="p1" />);
     fillIn({ title: "  Base finished ", body: " Finished the base. ", type: "Decision" });
@@ -171,9 +171,9 @@ describe("add update form", () => {
   });
 
   test("adds a solution reference with its selected relationship reason", async () => {
-    const problem = { ...created, id: "problem-1", title: "Bridge is unstable", type: "PROBLEM" as const };
+    const problem = { ...CREATED, id: "problem-1", title: "Bridge is unstable", type: "PROBLEM" as const };
     fetchMock.mockImplementation(async (request: Request) =>
-      request.method === "POST" ? json(created, 201) : historyResponse([problem]),
+      request.method === "POST" ? json(CREATED, 201) : historyResponse([problem]),
     );
     renderWithQueries(<CreateUpdateForm projectId="p1" />);
     fillIn({ title: "New support", body: "Added a support beam.", type: "Solution" });
@@ -205,8 +205,8 @@ describe("add update form", () => {
 
 describe("add update entry point", () => {
   test("finds a linked update beyond the first history page", async () => {
-    const first = { ...created, id: "first", title: "First update" };
-    const target = { ...created, id: "target", title: "Linked update" };
+    const first = { ...CREATED, id: "first", title: "First update" };
+    const target = { ...CREATED, id: "target", title: "Linked update" };
     const offsets: number[] = [];
     fetchMock.mockImplementation(async (request: Request) => {
       const offset = Number(new URL(request.url).searchParams.get("offset"));
@@ -233,19 +233,19 @@ describe("add update entry point", () => {
 
   test("does not resume target lookup after filtering out a found update", async () => {
     const target = {
-      ...created,
+      ...CREATED,
       id: "target",
       title: "Linked update",
       type: "DECISION" as const,
     };
     const problem = {
-      ...created,
+      ...CREATED,
       id: "problem",
       title: "Other problem",
       type: "PROBLEM" as const,
     };
     const anotherProblem = {
-      ...created,
+      ...CREATED,
       id: "another-problem",
       title: "Another problem",
       type: "PROBLEM" as const,
@@ -292,7 +292,7 @@ describe("add update entry point", () => {
 
   test("re-clicking the current target scrolls within the updates list", async () => {
     const source = {
-      ...created,
+      ...CREATED,
       id: "source",
       title: "Source update",
       outgoing_references: [
@@ -304,7 +304,7 @@ describe("add update entry point", () => {
         },
       ],
     };
-    const target = { ...created, id: "target", title: "Linked update" };
+    const target = { ...CREATED, id: "target", title: "Linked update" };
     fetchMock.mockImplementation(async () =>
       json({ items: [source, target], total: 2, limit: 20, offset: 0 }),
     );

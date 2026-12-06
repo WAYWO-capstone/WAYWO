@@ -1,8 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";
-import { UpdateTimeline } from "@/components/projects/update-item";
-import { updateTypeStyles } from "@/components/projects/update-types";
+import { UpdateTimeline } from "@/components/projects/UpdateItem";
+import { UPDATE_TYPE_STYLES } from "@/components/projects/update-types";
 import type { ProjectUpdate } from "@/api/models";
 
 vi.mock("@tanstack/react-router", () => ({
@@ -130,8 +130,8 @@ describe("UpdateTimeline", () => {
   });
 
   test("uses the theme color for each update type", () => {
-    expect(updateTypeStyles.PROBLEM.className).toBe("bg-update-problem");
-    expect(updateTypeStyles.SOLUTION.className).toBe("bg-update-solution");
+    expect(UPDATE_TYPE_STYLES.PROBLEM.className).toBe("bg-update-problem");
+    expect(UPDATE_TYPE_STYLES.SOLUTION.className).toBe("bg-update-solution");
     const html = renderToStaticMarkup(<UpdateTimeline updates={[makeUpdate({ type: "PROBLEM" })]} />);
     expect(html).toContain("Problem");
     expect(html).toContain("bg-update-problem");

@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, CircleAlert, FolderOpen, LoaderCircle, Plus } from "lucide-react";
 import { useState } from "react";
-import { ProjectListTabs, type ProjectList } from "@/components/projects/project-list-tabs";
+import { ProjectListTabs, type ProjectList } from "@/components/projects/ProjectListTabs";
 import { ApiError } from "@/api/client";
 import { getMyArchivedProjects, getMyDrafts, getMyPublishedProjects } from "@/api/projects";
 import { archivedAtLabel } from "@/lib/project-status";

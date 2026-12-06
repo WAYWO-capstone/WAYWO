@@ -11,7 +11,7 @@ import {
   getProjectResources,
 } from "@/api/resources";
 import { completeUpload, createUpload, getUploadConfig } from "@/api/uploads";
-import { ProjectResources } from "@/components/projects/resources/project-resources";
+import { ProjectResources } from "@/components/projects/resources/ProjectResources";
 import type { UploadConfig } from "@/lib/uploads/api-types";
 import { uploadToR2 } from "@/lib/uploads/r2-upload";
 
@@ -34,7 +34,7 @@ vi.mock("@/lib/uploads/r2-upload", async (importOriginal) => ({
   uploadToR2: vi.fn(() => ({ promise: Promise.resolve(), abort: vi.fn() })),
 }));
 
-const config: UploadConfig = {
+const CONFIG: UploadConfig = {
   RESOURCE: { max_size: 1024 * 1024, allowed_mime: ["application/pdf"], allowed_extensions: [".stl"] },
   PICTURE: { max_size: 1024 * 1024, allowed_mime: ["image/png"], allowed_extensions: [] },
   UPDATE_MEDIA: { max_size: 1024 * 1024, allowed_mime: ["image/png", "application/pdf"], allowed_extensions: [".stl"] },
@@ -112,7 +112,7 @@ function uploadsSucceed() {
 }
 
 beforeEach(() => {
-  vi.mocked(getUploadConfig).mockResolvedValue(config);
+  vi.mocked(getUploadConfig).mockResolvedValue(CONFIG);
   vi.mocked(getProjectResources).mockResolvedValue([]);
   vi.mocked(getProjectResourceLinks).mockResolvedValue([]);
 });

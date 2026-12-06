@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const project = {
+const PROJECT = {
   id: "p1",
   author_id: "a1",
   title: "Router scroll test project",
@@ -18,7 +18,7 @@ const project = {
   is_owner: false,
 };
 
-const updates = [
+const UPDATES = [
   {
     id: "source",
     project_id: "p1",
@@ -60,11 +60,11 @@ test("linked update navigation preserves the page scroll position", async ({
   page,
 }) => {
   await page.route("**/api/projects/p1", (route) =>
-    route.fulfill({ json: project }),
+    route.fulfill({ json: PROJECT }),
   );
   await page.route("**/api/projects/p1/updates**", (route) =>
     route.fulfill({
-      json: { items: updates, total: updates.length, limit: 20, offset: 0 },
+      json: { items: UPDATES, total: UPDATES.length, limit: 20, offset: 0 },
     }),
   );
 

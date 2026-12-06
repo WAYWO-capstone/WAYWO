@@ -5,7 +5,7 @@ import { mkdirSync } from "node:fs";
 
 import { test as setup, type Page } from "@playwright/test";
 
-import { authFiles } from "./auth-files.ts";
+import { AUTH_FILES } from "./auth-files.ts";
 import { createUser, type TestUser } from "../fixtures.ts";
 
 mkdirSync("playwright/.auth", { recursive: true });
@@ -22,17 +22,17 @@ async function saveSession(page: Page, path: string, user?: TestUser) {
 }
 
 setup("save the maker session", async ({ page, request }) => {
-  await saveSession(page, authFiles.maker, await createUser(request, "maker"));
+  await saveSession(page, AUTH_FILES.maker, await createUser(request, "maker"));
 });
 
 setup("save the other maker session", async ({ page, request }) => {
   await saveSession(
     page,
-    authFiles.otherMaker,
+    AUTH_FILES.otherMaker,
     await createUser(request, "other"),
   );
 });
 
 setup("save the guest session", async ({ page }) => {
-  await saveSession(page, authFiles.guest);
+  await saveSession(page, AUTH_FILES.guest);
 });

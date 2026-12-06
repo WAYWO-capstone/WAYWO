@@ -1,5 +1,5 @@
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
-import { SiteHeader } from "@/components/ui/site-header";
+import { SiteHeader } from "@/components/ui/SiteHeader";
 import type { RouterContext } from "../router";
 
 export const Route = createRootRouteWithContext<RouterContext>()({
