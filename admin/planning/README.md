@@ -73,6 +73,11 @@ python admin/planning/create_tasks.py `
 
 ## Supported planning format
 
+Files exported from Google Docs as Markdown can be used as they are. The
+importer handles bold headings (`# **US-34: Title**`), indented headings, `*`
+bullets, escaped checkboxes (`\[ \]`) and `**Story points** 5 SP` written on
+one line.
+
 ### Milestone
 
 The file must declare an existing GitHub milestone:
@@ -167,6 +172,70 @@ Each task becomes a GitHub `Task` issue with:
 
 The importer also supports the fixed-width task tables used by earlier
 iteration files.
+
+### Tasks only (adding tasks to existing User Stories)
+
+Use `--tasks-only` to create Task issues without creating any Epics or
+Features. The User Stories must already exist on GitHub.
+
+The simplest way is to run it on a normal iteration file. Each task goes under
+the existing story named by the `# US-<n>` heading above it. Epics and
+stories in the file are read but not created:
+
+```powershell
+python admin/planning/create_tasks.py `
+  admin/planning/iteration_8.md `
+  --repo WAYWO-capstone/WAYWO `
+  --tasks-only `
+  --dry-run
+```
+
+You can also write a file with only tasks. Start from
+[`tasks_template.md`](./tasks_template.md). Put the tasks under a `# Tasks`
+heading. A task with a `- US:` line is linked under that existing User Story;
+a task without one is created on its own:
+
+```markdown
+# Milestone
+iteration-8
+
+# Tasks
+
+- [ ] Task 1: Add category filter chips
+  - US: 32
+  - Ideal time: 4 hours
+  - Labels: `frontend`
+  - Details: Show category chips above the project grid.
+  - Dependencies: None
+- [ ] Task 2: Update the deployment guide
+  - Ideal time: 2 hours
+  - Labels: `documentation`
+```
+
+```powershell
+python admin/planning/create_tasks.py `
+  admin/planning/iteration_8_tasks.md `
+  --repo WAYWO-capstone/WAYWO `
+  --tasks-only `
+  --dry-run
+```
+
+- `- US: 32`, `- US 32`, `- US-32` and `- US: #32` are all accepted. In an
+  iteration file, a `- US:` line under a task overrides the heading above it.
+- The parent is the existing issue whose title starts with `US 32:`. The script
+  never creates a User Story in this mode.
+- Every parent named by a `- US:` line must exist on GitHub (exactly one issue
+  titled `US <number>: ...`), and a `- US:` line must contain a number. If
+  either check fails, the script stops before creating anything.
+- A standalone task (no `- US:` line) still gets the milestone, labels and
+  project board, but no parent. Only add `- US:` when the task belongs to a story.
+- `# Milestone` is optional here. Without it, tasks are created with no milestone.
+- `--story 32` imports only the tasks whose parent is US 32.
+- Unlike other dry runs, `--tasks-only --dry-run` looks up the parent stories on
+  GitHub (read-only), so the preview shows the real parent issue number.
+- Tasks are created with the same body and marker as tasks in a full iteration
+  file, so running either kind of file again reuses them instead of creating
+  duplicates.
 
 ## Story-point labels
 
