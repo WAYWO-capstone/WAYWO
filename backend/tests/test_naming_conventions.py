@@ -18,13 +18,74 @@ PATH_PARAMETER = re.compile(r"^\{([^}]+)\}$")
 # Plural nouns that don't end in "s".
 IRREGULAR_PLURALS = {"media", "data", "people", "children"}
 
+# Singular nouns that end in "s" (their plurals end in "es": statuses, analyses).
+# Words ending in "ss" (address, access, process) are already treated as singular.
+SINGULARS_ENDING_IN_S = {
+    "alias",
+    "analysis",
+    "atlas",
+    "axis",
+    "basis",
+    "bonus",
+    "bus",
+    "campus",
+    "canvas",
+    "census",
+    "corpus",
+    "focus",
+    "gas",
+    "lens",
+    "status",
+    "synopsis",
+    "thesis",
+    "virus",
+}
+
 TABLES = sorted(Base.metadata.tables.values(), key=lambda table: table.name)
 PATHS = sorted(app.openapi()["paths"])
 
 
 def is_plural(table_name: str) -> bool:
     last_word = table_name.rsplit("_", 1)[-1]
-    return last_word.endswith("s") or last_word in IRREGULAR_PLURALS
+    if last_word in IRREGULAR_PLURALS:
+        return True
+    if last_word in SINGULARS_ENDING_IN_S or last_word.endswith("ss"):
+        return False
+    return last_word.endswith("s")
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "users",
+        "project_tags",
+        "categories",
+        "statuses",
+        "addresses",
+        "analyses",
+        "update_media",
+        "people",
+    ],
+)
+def test_is_plural_accepts_plural_names(name: str) -> None:
+    assert is_plural(name)
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "user",
+        "project_tag",
+        "status",
+        "project_status",
+        "address",
+        "user_access",
+        "analysis",
+        "campus",
+    ],
+)
+def test_is_plural_rejects_singular_names(name: str) -> None:
+    assert not is_plural(name)
 
 
 @pytest.mark.parametrize("table", TABLES, ids=lambda table: table.name)
