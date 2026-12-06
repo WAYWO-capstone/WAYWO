@@ -56,11 +56,11 @@ class FakeXhr {
   }
 }
 
-const signedHeaders = { "Content-Type": "application/octet-stream" };
+const SIGNED_HEADERS = { "Content-Type": "application/octet-stream" };
 
 function start(onProgress?: (sent: number, total: number) => void) {
   const file = new File(["solid bracket"], "Bracket.STL", { type: "model/stl" });
-  const pending = uploadToR2({ url: "https://r2.example/key", headers: signedHeaders, file, onProgress });
+  const pending = uploadToR2({ url: "https://r2.example/key", headers: SIGNED_HEADERS, file, onProgress });
   return { file, pending, xhr: FakeXhr.last };
 }
 
@@ -77,7 +77,7 @@ describe("uploadToR2", () => {
     const { file, pending, xhr } = start();
     expect(xhr.method).toBe("PUT");
     expect(xhr.url).toBe("https://r2.example/key");
-    expect(xhr.headers).toEqual(signedHeaders);
+    expect(xhr.headers).toEqual(SIGNED_HEADERS);
 
     const body = xhr.body as Blob;
     expect(body.type).toBe("");

@@ -10,7 +10,8 @@ from app.core.config import settings
 
 engine = create_engine(settings.database_url)
 
-SessionLocal = sessionmaker(
+# sessionmaker() builds a Session class, so it is named like a class (SQLAlchemy convention).
+SessionLocal = sessionmaker(  # pylint: disable=invalid-name
     autocommit=False,
     autoflush=False,
     expire_on_commit=False,

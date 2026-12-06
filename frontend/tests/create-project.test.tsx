@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { CreateProjectForm } from "../src/components/projects/create-project-form";
+import { CreateProjectForm } from "../src/components/projects/CreateProjectForm";
 import { clearTokens, saveTokens } from "../src/lib/token-store";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -26,16 +26,16 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
 }));
 
-const userId = "00000000-0000-4000-8000-000000000001";
-const category = { id: "00000000-0000-4000-8000-000000000002", name: "Woodworking", description: "Wood projects." };
-const categories = [category];
-const createdProject = {
+const USER_ID = "00000000-0000-4000-8000-000000000001";
+const CATEGORY = { id: "00000000-0000-4000-8000-000000000002", name: "Woodworking", description: "Wood projects." };
+const CATEGORIES = [CATEGORY];
+const CREATED_PROJECT = {
   id: "00000000-0000-4000-8000-000000000003",
-  author_id: userId,
+  author_id: USER_ID,
   title: "Oak stool",
   summary: "A small stool for the workshop.",
   description: "Built from reclaimed oak.",
-  category,
+  category: CATEGORY,
   tags: [],
   status: "DRAFT",
   public: false,
@@ -80,13 +80,13 @@ beforeEach(() => {
   blocker.reset.mockReset();
   localStorage.clear();
   sessionStorage.clear();
-  accessToken = jwt(userId);
-  saveTokens({ accessToken, refreshToken: jwt(userId) }, true);
+  accessToken = jwt(USER_ID);
+  saveTokens({ accessToken, refreshToken: jwt(USER_ID) }, true);
   fetchMock = vi.fn<typeof fetch>(async (input) => {
     const request = input as Request;
-    if (new URL(request.url).pathname === "/api/projects/categories") return json(categories);
-    if (request.method === "POST" && new URL(request.url).pathname === "/api/projects") return json(createdProject);
-    if (request.method === "DELETE" && new URL(request.url).pathname === "/api/projects/" + createdProject.id) return new Response(null, { status: 204 });
+    if (new URL(request.url).pathname === "/api/projects/categories") return json(CATEGORIES);
+    if (request.method === "POST" && new URL(request.url).pathname === "/api/projects") return json(CREATED_PROJECT);
+    if (request.method === "DELETE" && new URL(request.url).pathname === "/api/projects/" + CREATED_PROJECT.id) return new Response(null, { status: 204 });
     return json({ detail: "Unexpected request" }, 500);
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -113,7 +113,7 @@ describe("creating a project", () => {
       title: "Oak stool",
       summary: "A small stool for the workshop.",
       description: "Built from reclaimed oak.",
-      category_id: category.id,
+      category_id: CATEGORY.id,
       tags: [],
     });
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/projects" }));
@@ -154,14 +154,14 @@ describe("creating a project", () => {
     const request = fetchMock.mock.calls.map(([input]) => input as Request).find((item) => item.method === "POST")!;
     expect(request.headers.get("Authorization")).toBe(`Bearer ${accessToken}`);
     expect(await request.clone().json()).not.toHaveProperty("author_id");
-    expect(createdProject.author_id).toBe(userId);
+    expect(CREATED_PROJECT.author_id).toBe(USER_ID);
   });
 
   test("shows an authentication error when an unauthenticated create is rejected", async () => {
     clearTokens();
     fetchMock.mockImplementation(async (input) => {
       const request = input as Request;
-      if (new URL(request.url).pathname === "/api/projects/categories") return json(categories);
+      if (new URL(request.url).pathname === "/api/projects/categories") return json(CATEGORIES);
       if (request.method === "POST" && new URL(request.url).pathname === "/api/projects") return json({ detail: "Not authenticated" }, 401);
       return json({ detail: "Unexpected request" }, 500);
     });
@@ -186,8 +186,8 @@ describe("creating a project", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save as draft" }));
 
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/projects" }));
-    expect(createdProject.status).toBe("DRAFT");
-    expect(createdProject.public).toBe(false);
+    expect(CREATED_PROJECT.status).toBe("DRAFT");
+    expect(CREATED_PROJECT.public).toBe(false);
     expect(fetchMock.mock.calls.map(([input]) => (input as Request).url).filter((url) => url.includes("/publish"))).toEqual([]);
   });
 
@@ -236,7 +236,7 @@ describe("creating a project", () => {
 
     await waitFor(() => expect(fetchMock.mock.calls.some(([input]) => (input as Request).method === "DELETE")).toBe(true));
     const deletion = fetchMock.mock.calls.map(([input]) => input as Request).find((item) => item.method === "DELETE")!;
-    expect(new URL(deletion.url).pathname).toBe("/api/projects/" + createdProject.id);
+    expect(new URL(deletion.url).pathname).toBe("/api/projects/" + CREATED_PROJECT.id);
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/projects" }));
   });
 });

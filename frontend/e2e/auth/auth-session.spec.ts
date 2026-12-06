@@ -2,9 +2,9 @@
 
 import { expect, test } from "@playwright/test";
 
-import { authFiles } from "./auth-files.ts";
+import { AUTH_FILES } from "./auth-files.ts";
 
-test.use({ storageState: authFiles.maker });
+test.use({ storageState: AUTH_FILES.maker });
 
 test("maker is already logged in", async ({ page }) => {
   await page.goto("/home");

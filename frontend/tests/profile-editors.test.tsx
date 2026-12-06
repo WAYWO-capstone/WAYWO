@@ -3,8 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test } from "vitest";
-import { BioEditor } from "@/components/profile/bio-editor";
-import { EmailEditor } from "@/components/profile/email-editor";
+import { BioEditor } from "@/components/profile/BioEditor";
+import { EmailEditor } from "@/components/profile/EmailEditor";
 
 function renderWithQueries(ui: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });

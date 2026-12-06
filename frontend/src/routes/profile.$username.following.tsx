@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { FollowingPage } from "@/components/profile/following-page";
+import { FollowingPage } from "@/components/profile/FollowingPage";
 
 export const Route = createFileRoute("/profile/$username/following")({
   component: PublicFollowingRoute,

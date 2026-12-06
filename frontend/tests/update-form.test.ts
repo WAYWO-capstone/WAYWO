@@ -4,17 +4,17 @@ import { ApiError } from "../src/api/client";
 import { getAllProjectUpdates, getProjectUpdate } from "../src/api/updates";
 import { createUpdateRequestError, updateChanges, updateRequestError, validateUpdate, wasEdited } from "../src/lib/update-form";
 
-const saved = { title: "Base finished", body: "Finished the base.", type: "PROGRESS" as const, references: [] };
+const SAVED = { title: "Base finished", body: "Finished the base.", type: "PROGRESS" as const, references: [] };
 
 describe("updateChanges", () => {
   test("is empty when nothing meaningful changed", () => {
-    expect(updateChanges(saved, saved)).toEqual({});
-    expect(updateChanges(saved, { ...saved, title: "  Base finished  " })).toEqual({});
+    expect(updateChanges(SAVED, SAVED)).toEqual({});
+    expect(updateChanges(SAVED, { ...SAVED, title: "  Base finished  " })).toEqual({});
   });
 
   test("contains only the changed fields, trimmed", () => {
-    expect(updateChanges(saved, { ...saved, title: " New title " })).toEqual({ title: "New title" });
-    expect(updateChanges(saved, { ...saved, type: "DECISION" })).toEqual({ type: "DECISION" });
+    expect(updateChanges(SAVED, { ...SAVED, title: " New title " })).toEqual({ title: "New title" });
+    expect(updateChanges(SAVED, { ...SAVED, type: "DECISION" })).toEqual({ type: "DECISION" });
   });
 
   test("sends changed references but ignores their display order", () => {
@@ -23,11 +23,11 @@ describe("updateChanges", () => {
       { target_update_id: "u1", reason: "SOLVES" as const },
     ];
     expect(updateChanges(
-      { ...saved, references: references.slice().reverse() },
-      { ...saved, references },
+      { ...SAVED, references: references.slice().reverse() },
+      { ...SAVED, references },
     )).toEqual({});
-    expect(updateChanges(saved, { ...saved, references })).toEqual({ references });
-    expect(updateChanges({ ...saved, references }, saved)).toEqual({ references: [] });
+    expect(updateChanges(SAVED, { ...SAVED, references })).toEqual({ references });
+    expect(updateChanges({ ...SAVED, references }, SAVED)).toEqual({ references: [] });
   });
 });
 

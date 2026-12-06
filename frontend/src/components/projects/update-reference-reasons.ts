@@ -3,7 +3,7 @@ import type {
   UpdateReferenceReason,
 } from "@/api/models";
 
-export const updateReferenceReasonLabels: Record<
+export const UPDATE_REFERENCE_REASON_LABELS: Record<
   UpdateReferenceRead["reason"],
   string
 > = {
@@ -14,15 +14,15 @@ export const updateReferenceReasonLabels: Record<
   PARTIALLY_SOLVED_BY: "Partially solved by",
 };
 
-const editableReasons: Record<UpdateReferenceReason, true> = {
+const EDITABLE_REASONS: Record<UpdateReferenceReason, true> = {
   RELATED_TO: true,
   SOLVES: true,
   PARTIALLY_SOLVES: true,
 };
 
 export const updateReferenceReasonOptions = (
-  Object.keys(editableReasons) as UpdateReferenceReason[]
+  Object.keys(EDITABLE_REASONS) as UpdateReferenceReason[]
 ).map((value) => ({
   value,
-  label: updateReferenceReasonLabels[value],
+  label: UPDATE_REFERENCE_REASON_LABELS[value],
 }));

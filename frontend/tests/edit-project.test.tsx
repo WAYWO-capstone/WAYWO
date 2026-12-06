@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { ProjectView } from "../src/api/models";
-import { EditProjectForm } from "../src/components/projects/edit-project-form";
+import { EditProjectForm } from "../src/components/projects/EditProjectForm";
 import { clearTokens, saveTokens } from "../src/lib/token-store";
 
 const navigate = vi.hoisted(() => vi.fn());
@@ -15,7 +15,7 @@ vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
 }));
 
-const project: ProjectView = {
+const PROJECT: ProjectView = {
   id: "00000000-0000-4000-8000-000000000003",
   author_id: "00000000-0000-4000-8000-000000000001",
   title: "Oak stool",
@@ -32,7 +32,7 @@ const project: ProjectView = {
   is_owner: true,
   author: { username: "maker", profile_picture_link: null },
 };
-const draftProject: ProjectView = { ...project, status: "DRAFT", public: false };
+const DRAFT_PROJECT: ProjectView = { ...PROJECT, status: "DRAFT", public: false };
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
 let savedProject: ProjectView;
@@ -47,7 +47,7 @@ function jwt(sub: string) {
   return `header.${payload}.signature`;
 }
 
-async function renderForm(value = project) {
+async function renderForm(value = PROJECT) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<QueryClientProvider client={client}><EditProjectForm project={value} /></QueryClientProvider>);
   await screen.findByRole("combobox", { name: "Search categories" });
@@ -55,25 +55,25 @@ async function renderForm(value = project) {
 
 beforeEach(() => {
   navigate.mockReset();
-  savedProject = { ...project };
-  accessToken = jwt(project.author_id);
+  savedProject = { ...PROJECT };
+  accessToken = jwt(PROJECT.author_id);
   localStorage.clear();
   sessionStorage.clear();
-  saveTokens({ accessToken, refreshToken: jwt(project.author_id) }, true);
+  saveTokens({ accessToken, refreshToken: jwt(PROJECT.author_id) }, true);
   fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const request = input as Request;
     if (new URL(request.url).pathname === "/api/projects/categories") {
-      return json([project.category]);
+      return json([PROJECT.category]);
     }
     if (request.method === "PATCH" && (
-      new URL(request.url).pathname === "/api/projects/" + project.id
-      || new URL(request.url).pathname === "/api/projects/" + project.id + "/autosave"
+      new URL(request.url).pathname === "/api/projects/" + PROJECT.id
+      || new URL(request.url).pathname === "/api/projects/" + PROJECT.id + "/autosave"
     )) {
       const changes = await request.clone().json() as Partial<ProjectView>;
       savedProject = { ...savedProject, ...changes };
       return json(savedProject);
     }
-    if (request.method === "POST" && new URL(request.url).pathname === "/api/projects/" + project.id + "/publish") {
+    if (request.method === "POST" && new URL(request.url).pathname === "/api/projects/" + PROJECT.id + "/publish") {
       savedProject = { ...savedProject, status: "ACTIVE", public: true };
       return json(savedProject);
     }
@@ -102,7 +102,7 @@ describe("editing a project", () => {
     expect((screen.getByLabelText(/Summary/) as HTMLInputElement).value).toBe("A sturdier workshop stool.");
     const request = fetchMock.mock.calls.map(([input]) => input as Request).find((item) => item.method === "PATCH");
     expect(request).toBeDefined();
-    expect(new URL(request!.url).pathname).toBe("/api/projects/" + project.id);
+    expect(new URL(request!.url).pathname).toBe("/api/projects/" + PROJECT.id);
     expect(await request!.clone().json()).toMatchObject({ title: "Changed stool", summary: "A sturdier workshop stool." });
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -119,7 +119,7 @@ describe("editing a project", () => {
   test("shows an ownership error when the server refuses another user's edit", async () => {
     fetchMock.mockImplementation(async (input) => {
       const request = input as Request;
-      if (new URL(request.url).pathname === "/api/projects/categories") return json([project.category]);
+      if (new URL(request.url).pathname === "/api/projects/categories") return json([PROJECT.category]);
       return json({ detail: "You do not own this project" }, 403);
     });
     await renderForm();
@@ -134,7 +134,7 @@ describe("editing a project", () => {
     clearTokens();
     fetchMock.mockImplementation(async (input) => {
       const request = input as Request;
-      if (new URL(request.url).pathname === "/api/projects/categories") return json([project.category]);
+      if (new URL(request.url).pathname === "/api/projects/categories") return json([PROJECT.category]);
       return json({ detail: "Not authenticated" }, 401);
     });
     await renderForm();
@@ -173,23 +173,23 @@ describe("editing a project", () => {
   });
 
   test("Cancel reverts autosaved edits without deleting the draft project", async () => {
-    await renderForm(draftProject);
+    await renderForm(DRAFT_PROJECT);
     fireEvent.change(screen.getByLabelText(/Project title/), { target: { value: "Changed stool" } });
     await waitFor(() => expect(savedProject.title).toBe("Changed stool"));
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(await screen.findByRole("button", { name: "Discard changes" }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: project.id } }));
-    expect(savedProject.title).toBe(project.title);
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: PROJECT.id } }));
+    expect(savedProject.title).toBe(PROJECT.title);
     expect(fetchMock.mock.calls.some(([input]) => (input as Request).method === "DELETE")).toBe(false);
     const patches = fetchMock.mock.calls
       .map(([input]) => input as Request)
       .filter((item) => item.method === "PATCH");
-    expect(await patches.at(-1)!.clone().json()).toMatchObject({ title: project.title });
+    expect(await patches.at(-1)!.clone().json()).toMatchObject({ title: PROJECT.title });
   });
 
   test("publishes a draft after saving its latest edits", async () => {
-    await renderForm(draftProject);
+    await renderForm(DRAFT_PROJECT);
     const visibilityNote = screen.getByText(/Only you can see this project while it is a draft\. Publishing makes it public\./i);
     expect(visibilityNote.closest("aside")).toBeNull();
     expect(
@@ -199,11 +199,11 @@ describe("editing a project", () => {
     fireEvent.change(screen.getByLabelText(/Project title/), { target: { value: "Published stool" } });
     fireEvent.click(screen.getByRole("button", { name: "Publish" }));
 
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: project.id } }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/view-project", search: { projectId: PROJECT.id } }));
     expect(savedProject).toMatchObject({ title: "Published stool", status: "ACTIVE", public: true });
     const requests = fetchMock.mock.calls.map(([input]) => input as Request);
-    const autosaveIndex = requests.findIndex((request) => new URL(request.url).pathname === "/api/projects/" + project.id + "/autosave");
-    const publishIndex = requests.findIndex((request) => new URL(request.url).pathname === "/api/projects/" + project.id + "/publish");
+    const autosaveIndex = requests.findIndex((request) => new URL(request.url).pathname === "/api/projects/" + PROJECT.id + "/autosave");
+    const publishIndex = requests.findIndex((request) => new URL(request.url).pathname === "/api/projects/" + PROJECT.id + "/publish");
     expect(autosaveIndex).toBeGreaterThanOrEqual(0);
     expect(publishIndex).toBeGreaterThan(autosaveIndex);
   });
