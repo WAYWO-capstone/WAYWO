@@ -315,6 +315,17 @@ def test_description_at_the_limit_is_accepted(
     assert response.json()["description"] == description
 
 
+def test_newlines_and_tabs_are_allowed(
+    client: TestClient, project: Project, owner: User, make_asset
+):
+    description = "Step 1:\tsand\r\nStep 2:\tprime"
+
+    response = attach(client, project.id, make_asset(owner).id, description=description)
+
+    assert response.status_code == 201
+    assert response.json()["description"] == description
+
+
 def test_surrounding_whitespace_does_not_count_toward_the_limit(
     client: TestClient, project: Project, owner: User, make_asset
 ):
@@ -331,6 +342,13 @@ def test_surrounding_whitespace_does_not_count_toward_the_limit(
         "a" * (MAX_RESOURCE_DESCRIPTION_LENGTH + 1),
         "Null\x00byte",
         "Bell\x07character",
+        "Delete\x7fcharacter",
+        # C1 controls, e.g. pasted from legacy text.
+        "Next\x85line",
+        "Application\x9fcommand",
+        # Rejected at the edges too, rather than silently trimmed.
+        "\x85Leading control",
+        "Trailing control\x1f",
         123,
     ],
 )
@@ -421,6 +439,7 @@ def test_empty_edit_keeps_the_description(
     [
         {"description": "a" * (MAX_RESOURCE_DESCRIPTION_LENGTH + 1)},
         {"description": "Null\x00byte"},
+        {"description": "Next\x85line"},
         {"description": ["not", "text"]},
         # Unknown fields are refused rather than silently ignored.
         {"filename": "renamed.stl"},

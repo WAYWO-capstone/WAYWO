@@ -1,3 +1,4 @@
+import unicodedata
 import uuid
 from datetime import datetime
 
@@ -5,8 +6,9 @@ from pydantic import BaseModel, ConfigDict, Field, HttpUrl, field_validator
 
 MAX_RESOURCE_DESCRIPTION_LENGTH = 1000
 
-# Newlines and tabs are allowed so makers can format a description;
-# other control characters (e.g. NUL, which PostgreSQL rejects) are not.
+# Newlines and tabs are allowed so makers can format a description; every
+# other control character (Unicode category Cc: C0 like NUL, which PostgreSQL
+# rejects, DEL, and C1 like U+0085 NEXT LINE) is not.
 _ALLOWED_CONTROL_CHARACTERS = frozenset("\n\r\t")
 
 
@@ -14,18 +16,20 @@ def normalize_description(value: str | None) -> str:
     """Trim a resource description and check it; missing or blank becomes ""."""
     if value is None:
         return ""
+    # Checked before strip(), which would otherwise silently drop controls it
+    # counts as whitespace (U+0085, U+001C-U+001F) from the edges.
+    if any(
+        unicodedata.category(char) == "Cc"
+        and char not in _ALLOWED_CONTROL_CHARACTERS
+        for char in value
+    ):
+        raise ValueError("The description contains characters that aren't allowed.")
     description = value.strip()
     if len(description) > MAX_RESOURCE_DESCRIPTION_LENGTH:
         raise ValueError(
             "Keep the description to "
             f"{MAX_RESOURCE_DESCRIPTION_LENGTH} characters or fewer."
         )
-    if any(
-        (ord(char) < 32 or ord(char) == 127)
-        and char not in _ALLOWED_CONTROL_CHARACTERS
-        for char in description
-    ):
-        raise ValueError("The description contains characters that aren't allowed.")
     return description
 
 
