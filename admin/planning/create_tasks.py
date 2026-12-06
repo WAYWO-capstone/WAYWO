@@ -15,7 +15,7 @@ import json
 import re
 import subprocess
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Sequence
 
@@ -32,7 +32,26 @@ TASK_LINE = re.compile(
 )
 ESTIMATE_LINE = re.compile(r"^\s*-\s+Ideal time:\s*(.+?)\s*$", re.IGNORECASE)
 SECTION_HEADING = re.compile(r"^(#{1,6})\s+(.+?)\s*$")
-BOLD_FIELD = re.compile(r"^\*\*(.+?)\*\*\s*$")
+BOLD_FIELD = re.compile(r"^\*\*(.+?)\*\*\s*(.*)$")
+# "- US: 12", "- US 12", "- US-12" or "- US: #12" under a task names its parent story.
+PARENT_STORY_LINE = re.compile(r"^\s*-\s*US\b\s*[:\-]?\s*#?(\d+)\s*$")
+
+
+def _read_markdown(path: Path) -> list[str]:
+    """Read a planning file, undoing the formatting Google Docs adds on Markdown export.
+
+    Google Docs writes headings as ``# **Title**`` (sometimes indented), bullets as
+    ``*``, checkboxes as ``\\[ \\]`` and ends lines with two spaces.
+    """
+    lines = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.rstrip()
+        line = re.sub(r"^\s+(#{1,6}\s)", r"\1", line)
+        line = re.sub(r"^(#{1,6})\s+\*\*(.+?)\*\*$", r"\1 \2", line)
+        line = re.sub(r"^(\s*)\*\s+", r"\1- ", line)
+        line = re.sub(r"\\\[([ xX]?)\\\]", r"[\1]", line)
+        lines.append(line)
+    return lines
 
 
 @dataclass
@@ -43,6 +62,7 @@ class Task:
     description: str = ""
     labels: list[str] = field(default_factory=list)
     dependencies: str = ""
+    parent_story: int | None = None
 
 
 @dataclass
@@ -72,6 +92,14 @@ class IterationPlan:
     milestone: str
     epics: list[Epic] = field(default_factory=list)
     stories: list[UserStory] = field(default_factory=list)
+
+
+@dataclass
+class TaskList:
+    """Tasks imported on their own, each attached to an existing user story."""
+
+    milestone: str | None
+    tasks: list[Task] = field(default_factory=list)
 
 
 def _section_text(
@@ -113,7 +141,8 @@ def _parse_details(text: str) -> dict[str, str]:
             if current is not None:
                 fields[current] = " ".join(values).strip()
             current = field_match.group(1).strip().lower()
-            values = []
+            # The value may follow on the same line: "**Story points** 5 SP".
+            values = [field_match.group(2)] if field_match.group(2) else []
         elif current is not None and line.strip():
             values.append(line.strip())
     if current is not None:
@@ -144,7 +173,7 @@ def _parse_tasks(text: str) -> list[Task]:
 
 
 def parse_user_stories(path: Path) -> list[UserStory]:
-    lines = path.read_text(encoding="utf-8").splitlines()
+    lines = _read_markdown(path)
     starts = [
         (index, match)
         for index, line in enumerate(lines)
@@ -284,6 +313,15 @@ def _parse_bulleted_tasks(text: str) -> list[Task]:
             continue
         if not current:
             continue
+        parent_match = PARENT_STORY_LINE.match(line)
+        if parent_match:
+            current.parent_story = int(parent_match.group(1))
+            continue
+        if re.match(r"^\s*-\s*US\b", line):
+            raise ValueError(
+                f"Task {current.title!r} has a parent line that is not a story number: "
+                f"{line.strip()!r}. Write it as '- US: 12', or remove it for a standalone task."
+            )
         field_match = re.match(r"^\s*-\s*(Ideal time|Labels|Details|Dependencies)\s*:\s*(.+)$", line, re.I)
         if not field_match:
             continue
@@ -301,21 +339,58 @@ def _parse_bulleted_tasks(text: str) -> list[Task]:
     return tasks
 
 
-def parse_iteration_plan(path: Path) -> IterationPlan:
-    """Parse the milestone/epic/user-story format used by iteration plans."""
-    lines = path.read_text(encoding="utf-8").splitlines()
+def _parse_milestone(lines: Sequence[str]) -> str | None:
+    """Return the value under '# Milestone', or None when there is no declaration."""
     milestone_index = next(
         (index for index, line in enumerate(lines) if line.strip().lower() == "# milestone"),
         None,
     )
     if milestone_index is None:
-        raise ValueError(f"No '# Milestone' declaration found in {path}")
+        return None
     milestone = next(
         (line.strip() for line in lines[milestone_index + 1 :] if line.strip()),
         "",
     )
     if not milestone:
         raise ValueError("The milestone declaration has no value")
+    return milestone
+
+
+def parse_task_list(path: Path) -> TaskList:
+    """Parse the tasks to import without creating user stories.
+
+    In an iteration plan, a task's parent is the '# US-<n>' heading it sits under.
+    Otherwise the file has a 'Tasks' checklist where a task may have a '- US: <n>'
+    line naming its parent; a task without one is a standalone task.
+    A '- US:' line always wins over the heading.
+    """
+    lines = _read_markdown(path)
+    if any(ITERATION_STORY_HEADING.match(line) for line in lines):
+        plan = parse_iteration_plan(path)
+        tasks = [
+            replace(task, parent_story=task.parent_story or story.number)
+            for story in plan.stories
+            for task in story.tasks
+        ]
+        if not tasks:
+            raise ValueError(f"No tasks found under any user story in {path}")
+        return TaskList(milestone=plan.milestone, tasks=tasks)
+
+    tasks_text = _section_text(lines, "Tasks", stop_at_nested=True)
+    if not tasks_text:
+        raise ValueError(f"No 'Tasks' heading with tasks under it found in {path}")
+    tasks = _parse_bulleted_tasks(tasks_text)
+    if not tasks:
+        raise ValueError(f"No '- [ ] <title>' tasks found under the Tasks heading in {path}")
+    return TaskList(milestone=_parse_milestone(lines), tasks=tasks)
+
+
+def parse_iteration_plan(path: Path) -> IterationPlan:
+    """Parse the milestone/epic/user-story format used by iteration plans."""
+    lines = _read_markdown(path)
+    milestone = _parse_milestone(lines)
+    if milestone is None:
+        raise ValueError(f"No '# Milestone' declaration found in {path}")
 
     starts = [
         (index, "epic", match)
@@ -493,10 +568,17 @@ def iteration_feature_body(story: UserStory) -> str:
 """
 
 
-def iteration_task_body(story: UserStory, task: Task, feature_title: str) -> str:
-    return f"""<!-- waywo-import:task:{story.number}:{task.title} -->
-Parent feature: {feature_title}
+def _task_marker(story_number: int | None, task: Task) -> str:
+    return f"<!-- waywo-import:task:{story_number or 'standalone'}:{task.title} -->"
 
+
+def iteration_task_body(
+    story_number: int | None, task: Task, feature_title: str | None
+) -> str:
+    """Body of a Task issue; a standalone task (no story) has no 'Parent feature' line."""
+    parent_line = f"Parent feature: {feature_title}\n" if feature_title else ""
+    return f"""{_task_marker(story_number, task)}
+{parent_line}
 ## Description
 
 {task.description or "No description provided."}
@@ -856,15 +938,11 @@ def process_iteration_plan(
                 project=project_number,
             )
             for task in story.tasks:
-                sp_label = STORY_POINTS_BY_HOURS.get(_hours_from_estimate(task.estimate) or "")
-                labels = list(
-                    dict.fromkeys(task.labels + ([sp_label] if sp_label else []))
-                )
                 _print_issue_preview(
                     issue_type="Task",
                     title=task.title,
-                    body=iteration_task_body(story, task, title),
-                    labels=labels,
+                    body=iteration_task_body(story.number, task, title),
+                    labels=_task_labels(task),
                     milestone=milestone,
                     parent=title,
                     project=project_number,
@@ -879,28 +957,137 @@ def process_iteration_plan(
             repo, feature, project_number, project_owner, "Feature"
         )
         for task in story.tasks:
-            sp_label = STORY_POINTS_BY_HOURS.get(_hours_from_estimate(task.estimate) or "")
-            labels = list(dict.fromkeys(task.labels + ([sp_label] if sp_label else [])))
-            task_body_text = iteration_task_body(story, task, title)
-            task_issue = find_existing_issue(
+            _import_task(
                 repo,
-                title=task.title,
-                marker=f"<!-- waywo-import:task:{story.number}:{task.title} -->",
-                parent_title=title,
-            ) or create_issue(
-                repo,
-                task.title,
-                task_body_text,
-                "Task",
-                labels=labels,
+                task,
+                story_number=story.number,
+                feature=feature,
                 milestone=milestone,
+                project_number=project_number,
+                project_owner=project_owner,
             )
-            if not is_sub_issue(repo, feature["id"], task_issue["id"]):
-                add_sub_issue(repo, feature["id"], task_issue["id"])
-            ensure_issue_on_project(
-                repo, task_issue, project_number, project_owner, "Task"
+
+
+def _task_labels(task: Task) -> list[str]:
+    sp_label = STORY_POINTS_BY_HOURS.get(_hours_from_estimate(task.estimate) or "")
+    return list(dict.fromkeys(task.labels + ([sp_label] if sp_label else [])))
+
+
+def _import_task(
+    repo: str | None,
+    task: Task,
+    *,
+    story_number: int | None,
+    feature: dict | None,
+    milestone: str | None,
+    project_number: str | None,
+    project_owner: str | None,
+) -> None:
+    """Create or reuse one task issue, link it under its feature (if any) and add it to the project."""
+    feature_title = feature["title"] if feature else None
+    task_issue = find_existing_issue(
+        repo,
+        title=task.title,
+        marker=_task_marker(story_number, task),
+        parent_title=feature_title,
+    ) or create_issue(
+        repo,
+        task.title,
+        iteration_task_body(story_number, task, feature_title),
+        "Task",
+        labels=_task_labels(task),
+        milestone=milestone,
+    )
+    if feature and not is_sub_issue(repo, feature["id"], task_issue["id"]):
+        add_sub_issue(repo, feature["id"], task_issue["id"])
+    ensure_issue_on_project(repo, task_issue, project_number, project_owner, "Task")
+    print(f"  Processed task #{task_issue['number']}: {task_issue['title']}")
+
+
+def find_story_issue(repo: str | None, number: int) -> dict:
+    """Return the existing Feature issue titled 'US <number>: ...'."""
+    output = run_gh(
+        [
+            "issue",
+            "list",
+            "--state",
+            "all",
+            "--limit",
+            "100",
+            "--search",
+            f'in:title "US {number}"',
+            "--json",
+            "number,title,url,id",
+        ],
+        repo=repo,
+    )
+    title_pattern = re.compile(rf"^US\s+{number}\s*:")
+    matches = [
+        issue for issue in json.loads(output or "[]") if title_pattern.match(issue["title"])
+    ]
+    if not matches:
+        raise ValueError(
+            f"No existing user story issue titled 'US {number}: ...' was found. "
+            "Create the story first, or fix the '- US:' line."
+        )
+    if len(matches) > 1:
+        found = "\n".join(f"  #{issue['number']}: {issue['title']}" for issue in matches)
+        raise ValueError(f"More than one issue is titled 'US {number}: ...':\n{found}")
+    return matches[0]
+
+
+def process_task_list(
+    task_list: TaskList,
+    repo: str | None,
+    *,
+    project_number: str | None,
+    project_owner: str | None,
+    dry_run: bool,
+) -> None:
+    """Import tasks without creating any stories.
+
+    A task with a parent story is linked under that existing story; a task without one
+    is created on its own.
+    """
+    repo_owner = repo.split("/", 1)[0] if repo and "/" in repo else None
+    project_owner = project_owner or repo_owner
+
+    # Resolve every parent before creating anything, so a missing story stops the run early.
+    story_numbers = list(
+        dict.fromkeys(
+            task.parent_story for task in task_list.tasks if task.parent_story is not None
+        )
+    )
+    features = {number: find_story_issue(repo, number) for number in story_numbers}
+
+    for task in task_list.tasks:
+        feature = features.get(task.parent_story) if task.parent_story is not None else None
+        if dry_run:
+            _print_issue_preview(
+                issue_type="Task",
+                title=task.title,
+                body=iteration_task_body(
+                    task.parent_story, task, feature["title"] if feature else None
+                ),
+                labels=_task_labels(task),
+                milestone=task_list.milestone or "(none)",
+                parent=(
+                    f"#{feature['number']} {feature['title']}"
+                    if feature
+                    else "(none - standalone task)"
+                ),
+                project=project_number,
             )
-            print(f"  Processed task #{task_issue['number']}: {task_issue['title']}")
+            continue
+        _import_task(
+            repo,
+            task,
+            story_number=task.parent_story,
+            feature=feature,
+            milestone=task_list.milestone,
+            project_number=project_number,
+            project_owner=project_owner,
+        )
 
 
 def process(stories: Sequence[UserStory], repo: str | None, dry_run: bool) -> None:
@@ -988,10 +1175,38 @@ def main() -> int:
         default="WAYWO-capstone",
         help="GitHub user or organization that owns --project. Defaults to WAYWO-capstone.",
     )
+    parser.add_argument(
+        "--tasks-only",
+        action="store_true",
+        help=(
+            "Only create Task issues; never create user stories. "
+            "In an iteration file the parent is the '# US-<n>' heading above the task; "
+            "otherwise a task names an existing parent story with a '- US: <number>' line, "
+            "and a task without one is created on its own. "
+            "Looks up the parent stories on GitHub even with --dry-run."
+        ),
+    )
     args = parser.parse_args()
 
     try:
-        if re.search(r"^#\s+Milestone\b", args.markdown.read_text(encoding="utf-8"), re.I | re.M):
+        if args.tasks_only:
+            task_list = parse_task_list(args.markdown)
+            if args.story:
+                task_list.tasks = [
+                    task for task in task_list.tasks if task.parent_story in args.story
+                ]
+                if not task_list.tasks:
+                    raise ValueError(f"No tasks found for the requested story: {args.story}")
+            process_task_list(
+                task_list,
+                args.repo,
+                project_number=args.project,
+                project_owner=args.project_owner,
+                dry_run=args.dry_run,
+            )
+        elif any(
+            re.match(r"^#\s+Milestone\b", line, re.I) for line in _read_markdown(args.markdown)
+        ):
             plan = parse_iteration_plan(args.markdown)
             if args.story:
                 plan.stories = [
