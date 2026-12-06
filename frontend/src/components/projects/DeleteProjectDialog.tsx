@@ -46,6 +46,7 @@ export function DeleteProjectDialog({ project, onDeleted }: DeleteProjectDialogP
           render={
             <button
               type="button"
+              aria-label="Delete project"
               className="inline-flex h-11 items-center gap-2 rounded-md border border-[#ead7c7] bg-[#fbf0e4] px-4 text-sm font-semibold text-brand-garnet hover:bg-[#f6e4d2] focus-visible:ring-3 focus-visible:ring-ring/50"
             />
           }
