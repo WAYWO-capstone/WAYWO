@@ -37,7 +37,7 @@ Tool-generated files have no declaration: Alembic migrations, shadcn/ui primitiv
 
 The same checks apply to every PR, whoever wrote the code:
 
-1. **Declaration.** The author fills in the AI Declaration in the PR template.
+1. **Declaration.** The author fills in the AI Declaration in the PR template: one of the three levels for the whole PR, and an "AI-assisted files" list giving each file's level (or "None"). The [PR AI declaration](.github/workflows/pr-ai-declaration.yml) check fails the PR if either part is missing. It also warns when a listed file isn't changed in the PR, or its header doesn't match the level given. Before this check (PRs up to [#432](https://github.com/WAYWO-capstone/WAYWO/pull/432)), the template only asked "AI used: yes/no", with the tool and how it was used.
 2. **Peer review.** At least one teammate reviews and approves the PR before merge. Many reviewers also run the feature locally and attach screenshots.
 3. **CI.** [ci-tests.yml](.github/workflows/ci-tests.yml) runs the backend tests (pytest) and Pylint, plus the frontend tests (Vitest), build and lint (oxlint). The Playwright E2E job was added in [#372](https://github.com/WAYWO-capstone/WAYWO/pull/372). [naming-conventions.yml](.github/workflows/naming-conventions.yml) enforces naming rules ([#429](https://github.com/WAYWO-capstone/WAYWO/pull/429)).
 4. **Author review.** Several declarations say the author directed the work and reviewed or edited the output (e.g. [#286](https://github.com/WAYWO-capstone/WAYWO/pull/286), [#326](https://github.com/WAYWO-capstone/WAYWO/pull/326), [#362](https://github.com/WAYWO-capstone/WAYWO/pull/362), [#365](https://github.com/WAYWO-capstone/WAYWO/pull/365), [#429](https://github.com/WAYWO-capstone/WAYWO/pull/429)).
