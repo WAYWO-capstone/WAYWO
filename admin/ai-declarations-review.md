@@ -26,60 +26,60 @@ Special cases:
 - Files whose *Pre-template* column is high: these lines come from PRs merged before declarations were required, so they count as no AI by default.
 - Any file where you know AI wrote more or less than its declaration says.
 
-Totals: 295 files. 26 at 50% or more, 118 below 50%, 151 with no substantial AI code.
+Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI code.
 
 ## amal-sabs (48 files)
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [.github/workflows/naming-conventions.yml](../.github/workflows/naming-conventions.yml) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (64 lines) |
-| [ ] | [backend/tests/test_naming_conventions.py](../backend/tests/test_naming_conventions.py) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (95 lines) |
-| [ ] | [frontend/lint/naming-plugin.js](../frontend/lint/naming-plugin.js) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (128 lines) |
-| [ ] | [.github/scripts/board.js](../.github/scripts/board.js) | Below 50% | 0.40 |  | #346 Claude: helped write board script (365 lines) |
-| [ ] | [.github/workflows/board-pr.yml](../.github/workflows/board-pr.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (34 lines) |
-| [ ] | [.github/workflows/board-sync.yml](../.github/workflows/board-sync.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (45 lines) |
-| [ ] | [.github/workflows/pr-links-issue.yml](../.github/workflows/pr-links-issue.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (21 lines) |
-| [ ] | [.github/workflows/iteration-lock.yml](../.github/workflows/iteration-lock.yml) | Below 50% | 0.37 |  | #292 Microsoft Copilot: comments and run command (56 lines) |
-| [ ] | [backend/app/social/router.py](../backend/app/social/router.py) | Below 50% | 0.19 | 53% | #315 Copilot: assisted implementation, debugging, tests (71 lines) |
-| [ ] | [frontend/src/components/profile/AccountProfilePage.tsx](../frontend/src/components/profile/AccountProfilePage.tsx) | Below 50% | 0.18 | 55% | #315 Copilot: assisted implementation, debugging, tests (68 lines); #294 Copilot: helped design placeholder sections (22 lines) |
-| [ ] | [backend/app/social/service.py](../backend/app/social/service.py) | Below 50% | 0.16 | 59% | #315 Copilot: assisted implementation, debugging, tests (24 lines) |
-| [ ] | [backend/app/social/schemas.py](../backend/app/social/schemas.py) | Below 50% | 0.12 | 70% | #315 Copilot: assisted implementation, debugging, tests (6 lines) |
-| [ ] | [frontend/src/components/profile/PublicProfilePage.tsx](../frontend/src/components/profile/PublicProfilePage.tsx) | Below 50% | 0.11 | 69% | #315 Copilot: assisted implementation, debugging, tests (26 lines) |
-| [ ] | [frontend/src/routes/profile.$username.tsx](../frontend/src/routes/profile.$username.tsx) | Below 50% | 0.09 | 77% | #315 Copilot: assisted implementation, debugging, tests (17 lines) |
-| [ ] | [admin/planning/create_tasks.py](../admin/planning/create_tasks.py) | Below 50% | 0.08 | 80% | #432 Claude Code: helped debug/generalise script (219 lines) |
-| [ ] | [backend/app/core/config.py](../backend/app/core/config.py) | Below 50% | 0.08 | 81% | #286 Claude Code: some plumbing; wrote tests (3 lines) |
-| [ ] | [backend/app/core/database.py](../backend/app/core/database.py) | Below 50% | 0.08 | 92% | #429 Claude Code: wrote naming checks (2 lines) |
-| [ ] | [frontend/src/routes/profile.index.tsx](../frontend/src/routes/profile.index.tsx) | Below 50% | 0.07 | 83% | #294 Copilot: helped design placeholder sections (9 lines); #315 Copilot: assisted implementation, debugging, tests (1 lines) |
-| [ ] | [backend/tests/accounts/users/test_profile.py](../backend/tests/accounts/users/test_profile.py) | No substantial | 0.04 | 90% | #315 Copilot: assisted implementation, debugging, tests (29 lines) |
-| [ ] | [backend/tests/social/test_follows.py](../backend/tests/social/test_follows.py) | No substantial | 0.04 | 89% | #315 Copilot: assisted implementation, debugging, tests (17 lines) |
-| [ ] | [backend/app/accounts/users/schemas.py](../backend/app/accounts/users/schemas.py) | No substantial | 0.03 | 91% | #315 Copilot: assisted implementation, debugging, tests (4 lines) |
-| [ ] | [.github/workflows/ci-tests.yml](../.github/workflows/ci-tests.yml) | No substantial | 0.01 | 61% | #286 Claude Code: some plumbing; wrote tests (2 lines); #429 Claude Code: wrote naming checks (1 lines) |
-| [ ] | [.github/workflows/check-pr-title.yml](../.github/workflows/check-pr-title.yml) | No substantial | 0.00 | 86% | - |
-| [ ] | [.github/workflows/create-acceptance-test-existing.yml](../.github/workflows/create-acceptance-test-existing.yml) | No substantial | 0.00 | 100% | - |
-| [ ] | [.github/workflows/create-acceptance-test.yml](../.github/workflows/create-acceptance-test.yml) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/auth/exceptions.py](../backend/app/accounts/auth/exceptions.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/auth/models.py](../backend/app/accounts/auth/models.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/auth/repository.py](../backend/app/accounts/auth/repository.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/auth/security.py](../backend/app/accounts/auth/security.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/dependencies.py](../backend/app/accounts/users/dependencies.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/exceptions.py](../backend/app/accounts/users/exceptions.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/models.py](../backend/app/accounts/users/models.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/repository.py](../backend/app/accounts/users/repository.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/router.py](../backend/app/accounts/users/router.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/accounts/users/service.py](../backend/app/accounts/users/service.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/core/base.py](../backend/app/core/base.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/social/exceptions.py](../backend/app/social/exceptions.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/social/models.py](../backend/app/social/models.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/tests/test_user_schemas.py](../backend/tests/test_user_schemas.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/components/profile/ProfileAvatar.tsx](../frontend/src/components/profile/ProfileAvatar.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/components/profile/ProfileProjects.tsx](../frontend/src/components/profile/ProfileProjects.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/components/ui/PasswordInput.tsx](../frontend/src/components/ui/PasswordInput.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/lib/auth.ts](../frontend/src/lib/auth.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/lib/profile-editing.ts](../frontend/src/lib/profile-editing.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/lib/profiles.ts](../frontend/src/lib/profiles.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/lib/token-store.ts](../frontend/src/lib/token-store.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/routes/login.tsx](../frontend/src/routes/login.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/tests/sample.test.ts](../frontend/tests/sample.test.ts) | No substantial | 0.00 | 100% | - |
+| [x] | [.github/workflows/naming-conventions.yml](../.github/workflows/naming-conventions.yml) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (64 lines) |
+| [x] | [backend/tests/test_naming_conventions.py](../backend/tests/test_naming_conventions.py) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (95 lines) |
+| [x] | [frontend/lint/naming-plugin.js](../frontend/lint/naming-plugin.js) | 50% or more | 1.00 |  | #429 Claude Code: wrote naming checks (128 lines) |
+| [x] | [.github/scripts/board.js](../.github/scripts/board.js) | Below 50% | 0.40 |  | #346 Claude: helped write board script (365 lines) |
+| [x] | [.github/workflows/board-pr.yml](../.github/workflows/board-pr.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (34 lines) |
+| [x] | [.github/workflows/board-sync.yml](../.github/workflows/board-sync.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (45 lines) |
+| [x] | [.github/workflows/pr-links-issue.yml](../.github/workflows/pr-links-issue.yml) | Below 50% | 0.40 |  | #346 Claude: helped write board script (21 lines) |
+| [x] | [.github/workflows/iteration-lock.yml](../.github/workflows/iteration-lock.yml) | Below 50% | 0.37 |  | #292 Microsoft Copilot: comments and run command (56 lines) |
+| [x] | [backend/app/social/router.py](../backend/app/social/router.py) | Below 50% | 0.19 | 53% | #315 Copilot: assisted implementation, debugging, tests (71 lines) |
+| [x] | [frontend/src/components/profile/AccountProfilePage.tsx](../frontend/src/components/profile/AccountProfilePage.tsx) | Below 50% | 0.18 | 55% | #315 Copilot: assisted implementation, debugging, tests (68 lines); #294 Copilot: helped design placeholder sections (22 lines) |
+| [x] | [backend/app/social/service.py](../backend/app/social/service.py) | Below 50% | 0.16 | 59% | #315 Copilot: assisted implementation, debugging, tests (24 lines) |
+| [x] | [backend/app/social/schemas.py](../backend/app/social/schemas.py) | Below 50% | 0.12 | 70% | #315 Copilot: assisted implementation, debugging, tests (6 lines) |
+| [x] | [frontend/src/components/profile/PublicProfilePage.tsx](../frontend/src/components/profile/PublicProfilePage.tsx) | Below 50% | 0.11 | 69% | #315 Copilot: assisted implementation, debugging, tests (26 lines) |
+| [x] | [frontend/src/routes/profile.$username.tsx](../frontend/src/routes/profile.$username.tsx) | Below 50% | 0.09 | 77% | #315 Copilot: assisted implementation, debugging, tests (17 lines) |
+| [x] | [admin/planning/create_tasks.py](../admin/planning/create_tasks.py) | Below 50% | 0.08 | 80% | #432 Claude Code: helped debug/generalise script (219 lines) |
+| [x] | [backend/app/core/config.py](../backend/app/core/config.py) | Below 50% | 0.08 | 81% | #286 Claude Code: some plumbing; wrote tests (3 lines) |
+| [x] | [backend/app/core/database.py](../backend/app/core/database.py) | Below 50% | 0.08 | 92% | #429 Claude Code: wrote naming checks (2 lines) |
+| [x] | [frontend/src/routes/profile.index.tsx](../frontend/src/routes/profile.index.tsx) | Below 50% | 0.07 | 83% | #294 Copilot: helped design placeholder sections (9 lines); #315 Copilot: assisted implementation, debugging, tests (1 lines) |
+| [x] | [backend/tests/accounts/users/test_profile.py](../backend/tests/accounts/users/test_profile.py) | 50% or more | 0.04 | 90% | #315 Copilot: assisted implementation, debugging, tests (29 lines); corrected by amal-sabs: AI wrote most of these tests |
+| [x] | [backend/tests/social/test_follows.py](../backend/tests/social/test_follows.py) | 50% or more | 0.04 | 89% | #315 Copilot: assisted implementation, debugging, tests (17 lines); corrected by amal-sabs: AI wrote most of these tests |
+| [x] | [backend/app/accounts/users/schemas.py](../backend/app/accounts/users/schemas.py) | No substantial | 0.03 | 91% | #315 Copilot: assisted implementation, debugging, tests (4 lines) |
+| [x] | [.github/workflows/ci-tests.yml](../.github/workflows/ci-tests.yml) | No substantial | 0.01 | 61% | #286 Claude Code: some plumbing; wrote tests (2 lines); #429 Claude Code: wrote naming checks (1 lines) |
+| [x] | [.github/workflows/check-pr-title.yml](../.github/workflows/check-pr-title.yml) | No substantial | 0.00 | 86% | - |
+| [x] | [.github/workflows/create-acceptance-test-existing.yml](../.github/workflows/create-acceptance-test-existing.yml) | No substantial | 0.00 | 100% | - |
+| [x] | [.github/workflows/create-acceptance-test.yml](../.github/workflows/create-acceptance-test.yml) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/auth/exceptions.py](../backend/app/accounts/auth/exceptions.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/auth/models.py](../backend/app/accounts/auth/models.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/auth/repository.py](../backend/app/accounts/auth/repository.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/auth/security.py](../backend/app/accounts/auth/security.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/dependencies.py](../backend/app/accounts/users/dependencies.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/exceptions.py](../backend/app/accounts/users/exceptions.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/models.py](../backend/app/accounts/users/models.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/repository.py](../backend/app/accounts/users/repository.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/router.py](../backend/app/accounts/users/router.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/accounts/users/service.py](../backend/app/accounts/users/service.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/core/base.py](../backend/app/core/base.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/social/exceptions.py](../backend/app/social/exceptions.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/app/social/models.py](../backend/app/social/models.py) | No substantial | 0.00 | 100% | - |
+| [x] | [backend/tests/test_user_schemas.py](../backend/tests/test_user_schemas.py) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/components/profile/ProfileAvatar.tsx](../frontend/src/components/profile/ProfileAvatar.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/components/profile/ProfileProjects.tsx](../frontend/src/components/profile/ProfileProjects.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/components/ui/PasswordInput.tsx](../frontend/src/components/ui/PasswordInput.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/lib/auth.ts](../frontend/src/lib/auth.ts) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/lib/profile-editing.ts](../frontend/src/lib/profile-editing.ts) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/lib/profiles.ts](../frontend/src/lib/profiles.ts) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/lib/token-store.ts](../frontend/src/lib/token-store.ts) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/routes/login.tsx](../frontend/src/routes/login.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/tests/sample.test.ts](../frontend/tests/sample.test.ts) | No substantial | 0.00 | 100% | - |
 
 ## bypameladaniel (12 files)
 
