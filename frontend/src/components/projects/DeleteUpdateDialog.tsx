@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { ProjectUpdate } from "@/api/models";

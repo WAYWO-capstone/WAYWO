@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 /**
  * Password field with a show/hide toggle, built on the Input file.
  * Use it anywhere a form asks for a password 

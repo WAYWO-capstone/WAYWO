@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 from app.core.models_registry import Base
 from app.main import app
 

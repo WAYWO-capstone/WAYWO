@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { Archive, FolderOpen, Globe2 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 

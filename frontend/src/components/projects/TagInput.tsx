@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { X } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { Input } from "@/components/ui/Input";

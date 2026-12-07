@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { ApiError } from "@/api/client";

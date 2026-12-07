@@ -10,6 +10,16 @@ This file records how the WAYWO team used AI tools during the project: which too
 
 PRs merged before 2026-11-08 had no required declaration. A few authors wrote one anyway, and those are included. Other AI use from that period is not recorded here.
 
+## Per-file declarations
+
+Every source file the team wrote starts with a comment that gives one of the three course levels:
+
+- `AI declaration: No substantial AI-generated code`
+- `AI declaration: Below 50% AI-generated`
+- `AI declaration: 50% or more AI-generated`
+
+Tool-generated files have no declaration: Alembic migrations, shadcn/ui primitives and `*.gen.ts`. [admin/ai-declarations-review.md](admin/ai-declarations-review.md) explains how each level was estimated from the PR history, lists the evidence for every file, and records each author's confirmation.
+
 ## Tools used
 
 | Tool | Type | Used in (examples) |

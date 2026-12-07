@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 from typing import Annotated
 
 from fastapi import Depends

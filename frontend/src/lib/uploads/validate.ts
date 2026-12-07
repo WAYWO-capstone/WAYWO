@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { UploadKindConfig } from "@/lib/uploads/api-types";
 
 export const MAX_FILES_PER_SELECTION = 10;

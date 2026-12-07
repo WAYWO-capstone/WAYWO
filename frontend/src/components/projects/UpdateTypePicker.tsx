@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
 import { UPDATE_TYPE_STYLES } from "@/components/projects/update-types";

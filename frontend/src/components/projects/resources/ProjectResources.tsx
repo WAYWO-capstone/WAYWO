@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
 import { useState, type ReactNode, type SubmitEvent } from "react";

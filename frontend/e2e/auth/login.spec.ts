@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // E2E tests for the /login page.
 
 import { expect, test } from "@playwright/test";

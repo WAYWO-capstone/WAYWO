@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Upload rules per kind. This is the only place to change what can be uploaded."""
 
 from dataclasses import dataclass

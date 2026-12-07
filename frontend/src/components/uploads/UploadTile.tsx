@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { FileText, Image as ImageIcon, Minus, RotateCw, X } from "lucide-react";
 import { formatFileSize } from "@/lib/uploads/format";
 import { progressPercent } from "@/lib/uploads/progress";

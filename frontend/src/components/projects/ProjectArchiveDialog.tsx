@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import {

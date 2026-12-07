@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { attachResource, getProjectResources } from "../src/api/resources";

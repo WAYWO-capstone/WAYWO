@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 import uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace

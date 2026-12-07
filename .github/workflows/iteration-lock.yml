@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 # .github/workflows/iteration-lock.yml
 #
 # Blocks merges/pushes to every "iteration-*" branch for the whole day

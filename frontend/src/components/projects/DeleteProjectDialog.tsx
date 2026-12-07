@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useMutation } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";

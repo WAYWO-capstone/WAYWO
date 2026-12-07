@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 # Moves pull requests across the project board.
 #  - PR opened                           -> PR in In progress, and the issues it closes -> In review
 #  - review requested / review submitted -> PR in In review

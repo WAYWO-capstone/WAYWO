@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { expect, test } from "@playwright/test";
 
 import { AUTH_FILES } from "../auth/auth-files.ts";

@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { expect, test } from "@playwright/test";
 
 const PROJECT = {

@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { ApiError } from "@/api/client";

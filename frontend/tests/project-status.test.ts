@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { describe, expect, test } from "vitest";
 import { ApiError } from "../src/api/client";
 import {

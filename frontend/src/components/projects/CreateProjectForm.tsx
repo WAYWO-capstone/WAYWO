@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useQueryClient } from "@tanstack/react-query";
 import { useBlocker, useNavigate } from "@tanstack/react-router";
 import { CircleAlert, Eye, LoaderCircle } from "lucide-react";

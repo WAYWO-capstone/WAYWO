@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";

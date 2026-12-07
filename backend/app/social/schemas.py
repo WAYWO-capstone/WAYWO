@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Request and response schemas for social features."""
 
 import uuid

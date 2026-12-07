@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Project banner persistence and presigned URLs."""
 
 import uuid

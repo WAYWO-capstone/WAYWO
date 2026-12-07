@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 from collections.abc import Iterator
 import uuid
 

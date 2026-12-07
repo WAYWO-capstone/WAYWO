@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 from __future__ import annotations
 
 import uuid
