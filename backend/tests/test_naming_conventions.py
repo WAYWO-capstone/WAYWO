@@ -1,3 +1,4 @@
+# AI declaration: 50% or more AI-generated
 """Checks the project's naming conventions for database tables, columns and endpoints.
 
 Python identifiers (files, functions, classes, constants) are checked by Pylint's

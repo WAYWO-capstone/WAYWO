@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Data access for authentication credentials and refresh sessions."""
 
 import uuid

@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 /**
  * Search for the top navigation bar.
  * HeaderSearch is the full search box; HeaderSearchButton stands in for it on

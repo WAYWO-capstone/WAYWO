@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Business logic for follows, bookmarks, and folders."""
 
 from app.accounts.users.models import Profile, User

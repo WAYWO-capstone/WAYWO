@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 import uuid
 from collections.abc import Iterator
 from datetime import timedelta

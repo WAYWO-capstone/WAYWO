@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import type { ReactNode } from "react";
 import { CategorySelector } from "@/components/projects/CategorySelector";
 import { TagInput } from "@/components/projects/TagInput";

@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, CircleAlert } from "lucide-react";
 import type { ReactNode, SubmitEvent } from "react";

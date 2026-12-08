@@ -1,3 +1,4 @@
+# AI declaration: 50% or more AI-generated
 from collections.abc import Iterator
 import uuid
 

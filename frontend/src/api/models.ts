@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Backend API models, taken from the types generated from the OpenAPI schema.
 // Regenerate them after changing a backend schema (see README, "API types").
 import type { components } from "@/api/schema.gen";

@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 // To check parallel runs don't clash run:
     // bun run test:e2e e2e/fixtures.spec.ts --repeat-each=2 --workers=2
 

@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // /users: public profiles and the signed-in user's own profile.
 import { ApiError, api, publicApi, unwrap } from "@/api/client";
 import type { ProfilePictureUpload, ProfileUpdate } from "@/api/models";

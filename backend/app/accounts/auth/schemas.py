@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Request and response schemas for authentication."""
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator

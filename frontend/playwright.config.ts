@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Playwright configuration for E2E tests
 
 import { defineConfig, devices } from "@playwright/test";

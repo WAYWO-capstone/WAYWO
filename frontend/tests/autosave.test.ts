@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "../src/api/client";
 import type { ProjectInput } from "../src/api/models";

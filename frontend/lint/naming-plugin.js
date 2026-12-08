@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 // Custom oxlint rules for the project's TypeScript naming conventions.
 // See the "TypeScript and React" section of the naming conventions.
 //   - Types, interfaces and enums: PascalCase

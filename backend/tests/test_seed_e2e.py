@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 from scripts.seed_e2e import is_test_database
 
 

@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Turns an uploaded image into the WebP versions shown on the site.
 
 Pure functions: no database or storage, so they are easy to test.

@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { Link } from "@tanstack/react-router";
 import { Check, LoaderCircle, Plus } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/Button";

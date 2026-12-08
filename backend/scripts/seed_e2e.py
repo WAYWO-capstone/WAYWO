@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Wipes the E2E test database and puts the categories back.
 
 Run it from backend/ once the migrations are applied ("alembic upgrade head"):

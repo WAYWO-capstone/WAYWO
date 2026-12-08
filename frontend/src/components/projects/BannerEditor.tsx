@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useEffect, useState } from "react";
 import { Button } from "../ui/Button";
 import { Pencil, ImagePlus, Trash } from "lucide-react";

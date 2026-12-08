@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";

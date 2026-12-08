@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { getPublicProfile } from "@/api/users";
 

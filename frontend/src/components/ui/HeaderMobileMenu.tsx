@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 /**
  * Hamburger menu that replaces the main nav links on small screens.
  * On phones it also holds Log in and Sign up, which are hidden from the header there.

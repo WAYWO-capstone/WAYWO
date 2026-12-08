@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { createRootRouteWithContext, Outlet } from "@tanstack/react-router";
 import { SiteHeader } from "@/components/ui/SiteHeader";
 import type { RouterContext } from "../router";

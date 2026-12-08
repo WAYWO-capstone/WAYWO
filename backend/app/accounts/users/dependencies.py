@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """User identity dependencies used by other modules."""
 
 from fastapi import Depends, HTTPException, status

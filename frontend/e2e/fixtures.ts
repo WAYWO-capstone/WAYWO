@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 // Shared E2E fixtures. Import `test` and `expect` from here instead of "@playwright/test".
 // Users and projects are created through the API with unique names, so tests can run in parallel.
 

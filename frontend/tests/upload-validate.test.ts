@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { describe, expect, test } from "vitest";
 import type { UploadKindConfig } from "../src/lib/uploads/api-types";
 import {

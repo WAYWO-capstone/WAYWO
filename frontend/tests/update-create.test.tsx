@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";

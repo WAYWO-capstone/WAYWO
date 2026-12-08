@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """API tests for changing a project's status (US 11).
 
 Requests share one database session that is rolled back after each test,

@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // Typed clients for the WAYWO backend. Paths, parameters, bodies and responses
 // are checked against the generated OpenAPI types (`schema.gen.ts`).
 import createClient from "openapi-fetch";
