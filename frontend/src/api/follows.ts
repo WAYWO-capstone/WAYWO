@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // /follows: following and unfollowing creators.
 import { api, unwrap } from "@/api/client";
 

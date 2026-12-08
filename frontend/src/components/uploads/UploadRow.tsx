@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { RotateCw, X } from "lucide-react";
 import { formatFileSize } from "@/lib/uploads/format";
 import { progressPercent } from "@/lib/uploads/progress";

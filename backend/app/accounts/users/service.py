@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Business logic for users and profiles."""
 
 from app.accounts.users.exceptions import ProfilePictureNotFoundError

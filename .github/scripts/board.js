@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Project board automation for WAYWO.
 // Used by .github/workflows/board-sync.yml and .github/workflows/board-pr.yml.
 //

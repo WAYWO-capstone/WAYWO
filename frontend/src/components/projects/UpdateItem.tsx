@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { ProjectUpdate } from "@/api/models";
 import { DeleteUpdateDialog } from "@/components/projects/DeleteUpdateDialog";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";

@@ -21,11 +21,29 @@
 
 ## AI Declaration
 
-<!-- Check one, and describe how AI was used if applicable. -->
+<!--
+  Check the ONE level that describes the PR as a whole. These are the same three
+  levels as the "AI declaration:" header at the top of each source file (see AI_USAGE.md).
+  Count code that AI wrote, not code it only reviewed, explained or debugged.
+-->
 
-- [ ] No AI tools were used in this PR
-- [ ] AI tools were used in this PR
+- [ ] No substantial AI-generated code
+- [ ] Below 50% AI-generated
+- [ ] 50% or more AI-generated
 
 **Tool(s) used:**
 
 **How it was used:**
+
+### AI-assisted files
+
+<!--
+  List every file that AI helped write or change in this PR, with that file's level.
+  Update the "AI declaration:" header at the top of each listed file so it matches.
+  Write "None" if no AI-generated code is in this PR.
+  Example:
+  - `backend/app/media/service.py`: Below 50% AI-generated
+  - `backend/tests/media/test_uploads.py`: 50% or more AI-generated
+-->
+
+-

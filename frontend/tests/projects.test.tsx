@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {

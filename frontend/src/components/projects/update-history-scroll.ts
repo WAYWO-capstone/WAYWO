@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 export function scrollToUpdateInHistory(
   updateId: string,
 ): (() => void) | undefined {

@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { UploadKind } from "@/lib/uploads/api-types";
 
 // Where a file is in the upload flow on this page.

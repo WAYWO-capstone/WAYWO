@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Upload API types, taken from the generated backend schema.
 import type { components } from "@/api/schema.gen";
 

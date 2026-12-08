@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { R2UploadError, uploadToR2 } from "../src/lib/uploads/r2-upload";
 

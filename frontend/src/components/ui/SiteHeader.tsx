@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 /**
  * Top navigation bar shown on every page
  * Holds the logo; home, my projects and explore links; search; Log in and Sign up buttons or the profile menu.

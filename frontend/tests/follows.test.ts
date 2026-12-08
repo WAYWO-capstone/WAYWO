@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { describe, expect, test } from "vitest";
 import { ApiError } from "../src/api/client";
 import { followingStatusKey, isAlreadySettled } from "../src/lib/follows";

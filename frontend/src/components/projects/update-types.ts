@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import type { UpdateType } from "@/api/models";
 
 // Badge for update type (colors in index.css).

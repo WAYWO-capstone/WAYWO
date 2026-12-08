@@ -1,3 +1,4 @@
+# AI declaration: 50% or more AI-generated
 import pytest
 
 from app.media.enums import UploadKind

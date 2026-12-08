@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 const SIZE_UNITS = ["B", "KB", "MB", "GB"];
 
 export function formatFileSize(bytes: number): string {

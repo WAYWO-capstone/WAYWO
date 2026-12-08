@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Persistence models for users and profiles."""
 
 from datetime import datetime

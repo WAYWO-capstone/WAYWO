@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { api, unwrap } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 

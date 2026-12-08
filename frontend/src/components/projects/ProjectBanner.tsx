@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { ProjectBanner as ProjectBannerData } from "@/api/models";
 import { cn } from "cn";
 

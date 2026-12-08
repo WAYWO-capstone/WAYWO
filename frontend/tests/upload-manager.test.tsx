@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // @vitest-environment jsdom
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";

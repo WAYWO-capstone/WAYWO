@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Database engine and session management."""
 
 from collections.abc import Iterator

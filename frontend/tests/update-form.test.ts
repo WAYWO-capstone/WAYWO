@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { ApiError } from "../src/api/client";
