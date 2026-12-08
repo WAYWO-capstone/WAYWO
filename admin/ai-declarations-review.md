@@ -158,16 +158,16 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [frontend/e2e/fixtures.spec.ts](../frontend/e2e/fixtures.spec.ts) | 50% or more | 1.00 |  | #367 Claude: refined fixtures; drafted example test (25 lines) |
-| [ ] | [frontend/e2e/fixtures.ts](../frontend/e2e/fixtures.ts) | 50% or more | 1.00 |  | #367 Claude: refined fixtures; drafted example test (109 lines) |
-| [ ] | [frontend/tests/follows.test.ts](../frontend/tests/follows.test.ts) | 50% or more | 0.96 |  | #198 Claude: wrote unit tests; cleaned up code (22 lines) |
-| [ ] | [backend/scripts/seed_e2e.py](../backend/scripts/seed_e2e.py) | Below 50% | 0.40 |  | #365 Claude: simplified script and tests (37 lines) |
-| [ ] | [backend/tests/test_seed_e2e.py](../backend/tests/test_seed_e2e.py) | Below 50% | 0.40 |  | #365 Claude: simplified script and tests (7 lines) |
-| [ ] | [frontend/e2e/auth/signup-login-logout.spec.ts](../frontend/e2e/auth/signup-login-logout.spec.ts) | Below 50% | 0.40 |  | #389 Claude: corrected/improved test (47 lines) |
-| [ ] | [frontend/src/components/profile/FollowButton.tsx](../frontend/src/components/profile/FollowButton.tsx) | Below 50% | 0.34 |  | #198 Claude: wrote unit tests; cleaned up code (56 lines) |
-| [ ] | [frontend/playwright.config.ts](../frontend/playwright.config.ts) | Below 50% | 0.12 |  | #375 Claude/Cursor: helped set up saved sessions (18 lines) |
-| [ ] | [frontend/e2e/auth/login.spec.ts](../frontend/e2e/auth/login.spec.ts) | No substantial | 0.00 |  | - |
-| [ ] | [frontend/e2e/smoke.spec.ts](../frontend/e2e/smoke.spec.ts) | No substantial | 0.00 |  | - |
+| [x] | [frontend/e2e/fixtures.spec.ts](../frontend/e2e/fixtures.spec.ts) | 50% or more | 1.00 |  | #367 Claude: refined fixtures; drafted example test (25 lines) |
+| [x] | [frontend/e2e/fixtures.ts](../frontend/e2e/fixtures.ts) | 50% or more | 1.00 |  | #367 Claude: refined fixtures; drafted example test (109 lines) |
+| [x] | [frontend/tests/follows.test.ts](../frontend/tests/follows.test.ts) | 50% or more | 0.96 |  | #198 Claude: wrote unit tests; cleaned up code (22 lines) |
+| [x] | [backend/scripts/seed_e2e.py](../backend/scripts/seed_e2e.py) | Below 50% | 0.40 |  | #365 Claude: simplified script and tests (37 lines) |
+| [x] | [backend/tests/test_seed_e2e.py](../backend/tests/test_seed_e2e.py) | Below 50% | 0.40 |  | #365 Claude: simplified script and tests (7 lines) |
+| [x] | [frontend/e2e/auth/signup-login-logout.spec.ts](../frontend/e2e/auth/signup-login-logout.spec.ts) | Below 50% | 0.40 |  | #389 Claude: corrected/improved test (47 lines) |
+| [x] | [frontend/src/components/profile/FollowButton.tsx](../frontend/src/components/profile/FollowButton.tsx) | Below 50% | 0.34 |  | #198 Claude: wrote unit tests; cleaned up code (56 lines) |
+| [x] | [frontend/playwright.config.ts](../frontend/playwright.config.ts) | Below 50% | 0.12 |  | #375 Claude/Cursor: helped set up saved sessions (18 lines) |
+| [x] | [frontend/e2e/auth/login.spec.ts](../frontend/e2e/auth/login.spec.ts) | Below 50% | 0.00 |  | #266 Claude helped correct and improve the code |
+| [x] | [frontend/e2e/smoke.spec.ts](../frontend/e2e/smoke.spec.ts) | Below 50% | 0.00 |  | #266 Claude helped correct and improve the code |
 
 ## Lilloush (10 files)
 

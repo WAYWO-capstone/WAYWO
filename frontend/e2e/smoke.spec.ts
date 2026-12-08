@@ -1,4 +1,4 @@
-// AI declaration: No substantial AI-generated code
+// AI declaration: Below 50% AI-generated
 import { expect, signIn, test } from "./fixtures.ts";
 
 test.describe("Smoke", () => {
