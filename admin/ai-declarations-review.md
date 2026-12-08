@@ -196,10 +196,10 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 | [ ] | [frontend/e2e/projects/edit-update.spec.ts](../frontend/e2e/projects/edit-update.spec.ts) | Below 50% | 0.40 |  | #387 Claude: helped write tests (56 lines) |
 | [ ] | [backend/app/accounts/auth/router.py](../backend/app/accounts/auth/router.py) | No substantial | 0.00 | 100% | - |
 | [ ] | [backend/app/accounts/auth/service.py](../backend/app/accounts/auth/service.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/tests/accounts/auth/test_login.py](../backend/tests/accounts/auth/test_login.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/tests/accounts/auth/test_registration.py](../backend/tests/accounts/auth/test_registration.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/tests/accounts/auth/test_router.py](../backend/tests/accounts/auth/test_router.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/tests/accounts/auth/test_tokens.py](../backend/tests/accounts/auth/test_tokens.py) | No substantial | 0.00 | 100% | - |
+| [ ] | [backend/tests/accounts/auth/test_login.py](../backend/tests/accounts/auth/test_login.py) | 50% or more | 0.00 | 100% | - |
+| [ ] | [backend/tests/accounts/auth/test_registration.py](../backend/tests/accounts/auth/test_registration.py) | 50% or more | 0.00 | 100% | - |
+| [ ] | [backend/tests/accounts/auth/test_router.py](../backend/tests/accounts/auth/test_router.py) | 50% or more | 0.00 | 100% | - |
+| [ ] | [backend/tests/accounts/auth/test_tokens.py](../backend/tests/accounts/auth/test_tokens.py) | 50% or more | 0.00 | 100% | - |
 
 ## mia-moreau (7 files)
 
