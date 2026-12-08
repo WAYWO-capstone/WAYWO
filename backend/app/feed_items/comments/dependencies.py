@@ -1,4 +1,4 @@
-# AI declaration: No substantial AI-generated code
+# AI declaration: 50% or more AI-generated
 """Route dependencies for comments."""
 
 from typing import Annotated
