@@ -1,0 +1,111 @@
+# AI declaration: 50% or more AI-generated
+# Fails the PR check unless the description's AI Declaration is filled in:
+# exactly one of the three course levels ticked, and an "AI-assisted files" list
+# (file paths, or "None"). See AI_USAGE.md and .github/pull_request_template.md.
+# Iteration/sprint merge PRs are skipped: the feature PRs inside them were checked.
+name: PR AI declaration
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v8
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            if (/^(iteration-|sprint-|main$|staging$)/.test(pr.head.ref)) {
+              core.info(`Skipping merge PR from ${pr.head.ref}.`);
+              return;
+            }
+
+            const LEVELS = [
+              'No substantial AI-generated code',
+              'Below 50% AI-generated',
+              '50% or more AI-generated',
+            ];
+            const body = (pr.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/\r\n/g, '\n');
+            const errors = [];
+
+            const start = body.search(/^##\s*AI Declaration\s*$/m);
+            if (start < 0) {
+              core.setFailed('Add the "## AI Declaration" section from the PR template to the description.');
+              return;
+            }
+            const section = body.slice(start);
+
+            // Exactly one level must be ticked.
+            const ticked = LEVELS.filter((level) =>
+              new RegExp(`^\\s*[-*]\\s*\\[[xX]\\]\\s*${level.replace(/[%]/g, '\\$&')}\\s*$`, 'm').test(section),
+            );
+            if (ticked.length !== 1) {
+              errors.push(`Tick exactly one AI level (ticked: ${ticked.length}). Options: ${LEVELS.join(' / ')}.`);
+            }
+
+            // The "AI-assisted files" list must have entries, or say "None".
+            const filesStart = section.search(/^###\s*AI-assisted files\s*$/mi);
+            const entries = [];
+            if (filesStart < 0) {
+              errors.push('Add the "### AI-assisted files" list from the PR template.');
+            } else {
+              const rest = section.slice(filesStart).split('\n').slice(1);
+              for (const line of rest) {
+                if (/^#{1,6}\s/.test(line)) break; // next heading ends the list
+                const m = line.match(/^\s*[-*]\s+(.+?)\s*$/);
+                if (m) entries.push(m[1]);
+                else if (/^\s*none\.?\s*$/i.test(line)) entries.push('None');
+              }
+              const isNone = entries.length === 1 && /^none\.?$/i.test(entries[0]);
+              if (entries.length === 0) {
+                errors.push('Fill in "AI-assisted files": list each file AI helped write, or write "None".');
+              } else if (isNone && ticked.length === 1 && ticked[0] !== LEVELS[0]) {
+                errors.push(`You ticked "${ticked[0]}", so list the AI-assisted files instead of "None".`);
+              }
+            }
+
+            if (errors.length) {
+              core.setFailed(errors.join('\n'));
+              return;
+            }
+
+            // Non-blocking: listed files should be in this PR and their header should match.
+            const paths = entries
+              .map((e) => {
+                const m = e.match(/^`?([^`:\s]+\.[\w]+)`?\s*(?::\s*(.+))?$/);
+                return m ? { path: m[1], level: (m[2] || '').trim() } : null;
+              })
+              .filter(Boolean);
+            if (paths.length === 0) return;
+
+            const changed = new Set(
+              (await github.paginate(github.rest.pulls.listFiles, {
+                ...context.repo,
+                pull_number: pr.number,
+                per_page: 100,
+              })).map((f) => f.filename),
+            );
+            for (const { path, level } of paths) {
+              if (!changed.has(path)) {
+                core.warning(`"${path}" is listed as AI-assisted but isn't changed in this PR.`);
+                continue;
+              }
+              try {
+                const { data } = await github.rest.repos.getContent({ ...context.repo, path, ref: pr.head.sha });
+                const head = Buffer.from(data.content, 'base64').toString('utf8').split('\n').slice(0, 5).join('\n');
+                const header = LEVELS.find((l) => head.includes(`AI declaration: ${l}`));
+                if (!header) {
+                  core.warning(`"${path}" has no "AI declaration:" header at the top.`);
+                } else if (level && !header.toLowerCase().startsWith(level.toLowerCase().replace(/ ai-generated.*$/, ''))) {
+                  core.warning(`"${path}" is listed as "${level}" but its header says "${header}".`);
+                }
+              } catch (e) {
+                core.warning(`Couldn't read "${path}": ${e.message}`);
+              }
+            }

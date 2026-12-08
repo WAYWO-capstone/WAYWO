@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Logs in once per role and saves the browser session under playwright/.auth/.
 // Later tests reuse a file with test.use({ storageState }) instead of the login form.
 

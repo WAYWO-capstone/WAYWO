@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // File uploads: the browser sends the file straight to R2 with a signed URL.
 import { api, publicApi, unwrap } from "@/api/client";
 import type {

@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Abstract FeedItem base.
 
 Per the domain model, Project (and later Update, Tutorial) are FeedItems.

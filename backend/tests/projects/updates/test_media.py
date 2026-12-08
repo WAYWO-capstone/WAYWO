@@ -1,3 +1,4 @@
+# AI declaration: 50% or more AI-generated
 import uuid
 from urllib.parse import parse_qs, urlparse
 

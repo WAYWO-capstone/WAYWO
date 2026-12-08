@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { ArrowRight, Check, FolderOpen, ImageOff } from "lucide-react";
 import { useId, useState } from "react";
 import { cn } from "@/lib/utils";

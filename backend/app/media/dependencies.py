@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 from typing import Annotated
 
 from fastapi import Depends

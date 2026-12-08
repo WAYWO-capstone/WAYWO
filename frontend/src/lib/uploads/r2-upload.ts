@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Sends a file straight to R2 with the signed URL.
 // Uses XHR because fetch can't report upload progress.
 // skips `api` because R2 rejects the Authorization header.

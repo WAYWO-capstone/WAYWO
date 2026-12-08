@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // Autosave for project drafts, shared by the create and edit pages.
 import type { QueryClient } from "@tanstack/react-query";
 import { ApiError } from "@/api/client";

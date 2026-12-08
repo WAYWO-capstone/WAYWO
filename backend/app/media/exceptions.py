@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Domain exceptions for media assets."""
 
 import uuid

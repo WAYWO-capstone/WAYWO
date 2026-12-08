@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { FileText, Trash2 } from "lucide-react";
 import { formatFileSize } from "@/lib/uploads/format";
 import { fileExtension } from "@/lib/uploads/validate";

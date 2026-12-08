@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Authentication business logic."""
 
 import uuid

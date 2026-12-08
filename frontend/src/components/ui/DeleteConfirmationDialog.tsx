@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { Button } from "@/components/ui/Button";

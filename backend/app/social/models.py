@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Persistence models for follows, bookmarks, and folders."""
 
 import uuid

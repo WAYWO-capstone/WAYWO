@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // React hooks for login state
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";

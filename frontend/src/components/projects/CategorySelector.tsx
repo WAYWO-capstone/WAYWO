@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { useState } from "react";
 import type { ProjectCategory } from "@/api/models";
 import {

@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // A saved session opens the app already logged in. The test never opens the login form.
 
 import { expect, test } from "@playwright/test";

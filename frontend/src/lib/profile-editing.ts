@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { updateEmail, updatePassword } from "@/api/auth";

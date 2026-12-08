@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
 import { CircleAlert, LoaderCircle } from "lucide-react";
 import { FollowButton } from "@/components/profile/FollowButton";

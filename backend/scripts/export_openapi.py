@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Write the FastAPI OpenAPI schema to a JSON file for the frontend.
 
 Run from the backend directory:

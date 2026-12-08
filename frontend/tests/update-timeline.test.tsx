@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vitest";

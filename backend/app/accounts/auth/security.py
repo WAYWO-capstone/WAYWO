@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Password hashing and token helpers; this module has no FastAPI dependencies."""
 
 from datetime import datetime, timedelta, timezone

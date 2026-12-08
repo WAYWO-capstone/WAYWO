@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { Pencil } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 

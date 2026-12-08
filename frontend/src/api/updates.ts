@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Project updates: the history timeline on a project.
 import { api, ApiError, unwrap } from "@/api/client";
 import type {

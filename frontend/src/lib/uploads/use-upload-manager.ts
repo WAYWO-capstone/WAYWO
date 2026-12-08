@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError } from "@/api/client";
 import { completeUpload, createUpload, getUpload } from "@/api/uploads";

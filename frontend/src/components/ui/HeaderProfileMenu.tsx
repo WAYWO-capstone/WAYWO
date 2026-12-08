@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { Link } from "@tanstack/react-router";
 import { Bookmark, LogOut, Settings, UserRound } from "lucide-react";
 

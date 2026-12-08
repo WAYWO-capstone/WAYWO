@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { describe, expect, test } from 'vitest'
 
 describe('Sample Tests - Math.sqrt', () => {

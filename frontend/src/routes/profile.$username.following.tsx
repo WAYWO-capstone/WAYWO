@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { createFileRoute } from "@tanstack/react-router";
 
 import { FollowingPage } from "@/components/profile/FollowingPage";

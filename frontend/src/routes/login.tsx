@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // The /login page: validates the form, logs the user in, and redirects them afterwards.
 
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
