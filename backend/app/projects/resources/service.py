@@ -9,6 +9,7 @@ from app.projects.resources.models import ProjectResource, ProjectResourceLink
 from app.projects.resources.repository import ResourceLinkRepository, ResourceRepository
 from app.projects.resources.schemas import (
     ResourceCreate,
+    ResourceDownload,
     ResourceEdit,
     ResourceLinkCreate,
     ResourceLinkRead,
@@ -83,18 +84,34 @@ class ResourceService:
     def list(
         self, project_id: uuid.UUID, viewer_id: uuid.UUID | None
     ) -> list[ResourceRead]:
-        """A project's resources, with the same visibility rule as its updates.
-
-        A project the viewer may not see is reported as not found, so its
-        existence isn't leaked.
-        """
-        project = self._project_repo.get(project_id)
-        if project is None or not (project.public or project.author_id == viewer_id):
-            raise ProjectNotFoundError(project_id)
+        """A project's resources, with the same visibility rule as its updates."""
+        self._require_visible_project(project_id, viewer_id)
         return [
             self._to_read(resource)
             for resource in self._repo.list_for_project(project_id)
         ]
+
+    def download(
+        self,
+        project_id: uuid.UUID,
+        resource_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
+    ) -> ResourceDownload:
+        self._require_visible_project(project_id, viewer_id)
+        resource = self._repo.get_for_project(project_id, resource_id)
+        if resource is None:
+            raise ResourceNotFoundError(resource_id)
+
+        return ResourceDownload(
+            download_url=self._upload_service.original_download_url(resource.file_asset)
+        )
+
+    def _require_visible_project(
+        self, project_id: uuid.UUID, viewer_id: uuid.UUID | None
+    ) -> None:
+        project = self._project_repo.get(project_id)
+        if project is None or not (project.public or project.author_id == viewer_id):
+            raise ProjectNotFoundError(project_id)
 
     @staticmethod
     def _to_read(resource: ProjectResource) -> ResourceRead:

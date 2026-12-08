@@ -77,6 +77,8 @@ class ResourceRead(BaseModel):
     mime_type: str
     size: int
 
+class ResourceDownload(BaseModel):
+    download_url: str
 
 class ResourceLinkCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)

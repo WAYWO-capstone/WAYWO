@@ -423,6 +423,23 @@ export interface paths {
         patch: operations["edit_project_resource_projects__project_id__resources__resource_id__patch"];
         trace?: never;
     };
+    "/projects/{project_id}/resources/{resource_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Project Resource */
+        get: operations["download_project_resource_projects__project_id__resources__resource_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/restore": {
         parameters: {
             query?: never;
@@ -1001,6 +1018,11 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
+        };
+        /** ResourceDownload */
+        ResourceDownload: {
+            /** Download Url */
+            download_url: string;
         };
         /**
          * ResourceEdit
@@ -2257,6 +2279,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ResourceRead"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_project_resource_projects__project_id__resources__resource_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDownload"];
                 };
             };
             /** @description Validation Error */

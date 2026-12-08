@@ -1,6 +1,7 @@
 import uuid
 from collections.abc import Callable, Iterator
 from typing import Any
+from urllib.parse import parse_qs, urlparse
 
 import pytest
 from fastapi import FastAPI
@@ -545,6 +546,75 @@ def test_private_project_is_hidden_from_others(
     authenticate_as(api, make_user("intruder"))
     with TestClient(api) as intruder:
         assert intruder.get(f"/projects/{project.id}/resources").status_code == 404
+
+@pytest.fixture
+def attached_resource_id(
+    client: TestClient, project: Project, owner: User, make_asset
+) -> str:
+    return attach(client, project.id, make_asset(owner).id).json()["id"]
+
+
+def test_owner_downloads_the_original_file_with_its_name_and_type(
+    client: TestClient, db: Session, project: Project, owner: User, make_asset
+):
+    asset = make_asset(owner, filename="Guide été.pdf")
+    asset.mime_type = "application/pdf"
+    db.commit()
+    resource = attach(client, project.id, asset.id, title="Assembly guide").json()
+
+    response = client.get(f"/projects/{project.id}/resources/{resource['id']}/download")
+
+    assert response.status_code == 200
+    assert response.headers["Cache-Control"] == "no-store"
+    url = urlparse(response.json()["download_url"])
+    assert url.path.endswith(f"/{asset.storage_key}")
+    query = parse_qs(url.query)
+    assert query["response-content-disposition"] == [
+        "attachment; filename*=UTF-8''Guide%20%C3%A9t%C3%A9.pdf"
+    ]
+    assert query["response-content-type"] == ["application/pdf"]
+
+
+def test_anonymous_viewer_can_download_a_public_projects_resource(
+    api: FastAPI, client: TestClient, make_project, owner: User, make_asset
+):
+    project = make_project(owner, public=True)
+    resource = attach(client, project.id, make_asset(owner).id).json()
+    api.dependency_overrides[get_optional_current_user_id] = lambda: None
+
+    response = client.get(f"/projects/{project.id}/resources/{resource['id']}/download")
+
+    assert response.status_code == 200
+    assert response.json()["download_url"]
+
+
+def test_private_project_resources_are_hidden_from_other_viewers(
+    api: FastAPI, client: TestClient, project: Project, attached_resource_id: str, make_user
+):
+    path = f"/projects/{project.id}/resources/{attached_resource_id}/download"
+    api.dependency_overrides[get_optional_current_user_id] = lambda: None
+
+    anonymous = client.get(path)
+    assert anonymous.status_code == 404
+    assert anonymous.json() == {"detail": "Project not found"}
+
+    authenticate_as(api, make_user("other-viewer"))
+    other_viewer = client.get(path)
+    assert other_viewer.status_code == 404
+    assert other_viewer.json() == {"detail": "Project not found"}
+
+
+def test_resource_cannot_be_downloaded_through_another_project(
+    client: TestClient, attached_resource_id: str, make_project, owner: User
+):
+    other_project = make_project(owner, public=True)
+
+    response = client.get(
+        f"/projects/{other_project.id}/resources/{attached_resource_id}/download"
+    )
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Resource not found"}
 
 
 # --------------------------------------------------------------------------
