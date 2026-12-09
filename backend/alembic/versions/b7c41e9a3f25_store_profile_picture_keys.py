@@ -23,30 +23,9 @@ def upgrade() -> None:
         "profile_picture_link",
         new_column_name="profile_picture_key",
     )
-    # {base}/profile-pictures/{user_id}.{ext}?v={timestamp}
-    #   -> profile-pictures/{user_id}.{ext}
-    op.execute(
-        """
-        UPDATE profiles
-        SET profile_picture_key = split_part(
-            substring(
-                profile_picture_key
-                FROM position('profile-pictures/' IN profile_picture_key)
-            ),
-            '?',
-            1
-        )
-        WHERE position('profile-pictures/' IN profile_picture_key) > 0
-        """
-    )
-    # A link that isn't to our bucket has no key to keep.
-    op.execute(
-        """
-        UPDATE profiles
-        SET profile_picture_key = NULL
-        WHERE position('profile-pictures/' IN profile_picture_key) = 0
-        """
-    )
+    # Every saved link points at the old public bucket, which has been deleted
+    # along with its pictures, so no saved link has an object to keep a key for.
+    op.execute("UPDATE profiles SET profile_picture_key = NULL")
 
 
 def downgrade() -> None:
