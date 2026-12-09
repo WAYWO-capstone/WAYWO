@@ -8,7 +8,9 @@ from sqlalchemy import select
 from app.accounts.auth.security import create_access_token
 from app.core.config import settings
 from app.feed_items.comments.models import COMMENT_BODY_MAX_LENGTH, Comment
+from app.feed_items.comments.repository import CommentRepository
 from app.feed_items.comments.router import router as comments_router
+from app.feed_items.comments.service import CommentService
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.router import router as project_router
 from app.projects.updates.models import Update
@@ -76,8 +78,7 @@ def post_comment(client, update, user, body="Great progress!"):
 
 def add_reply(db, comment, author):
     reply = Comment(
-        update_id=comment.update_id,
-        project_id=comment.project_id,
+        feed_item_id=comment.feed_item_id,
         parent_id=comment.id,
         author_id=author.id,
         body="A reply",
@@ -92,14 +93,15 @@ def stored_comment(db, response):
     return db.get(Comment, uuid.UUID(response.json()["id"]))
 
 
-def test_post_comment_persists_project_update_and_author(
+def test_post_comment_persists_feed_item_and_returns_update_context(
     comments_client, db, published_update, project, commenter
 ):
     response = post_comment(comments_client, published_update, commenter)
     comment = stored_comment(db, response)
 
-    assert comment.update_id == published_update.id
-    assert comment.project_id == project.id
+    assert comment.feed_item_id == published_update.id
+    assert response.json()["update_id"] == str(published_update.id)
+    assert response.json()["project_id"] == str(project.id)
     assert comment.author_id == commenter.id
     assert comment.parent_id is None
     assert comment.body == response.json()["body"] == "Great progress!"
@@ -117,7 +119,7 @@ def test_draft_comments_are_visible_only_to_owner(
 ):
     update = make_update(public=False)
     comment = Comment(
-        update_id=update.id, project_id=update.project_id, author_id=owner.id, body="Draft note"
+        feed_item_id=update.id, author_id=owner.id, body="Draft note"
     )
     db.add(comment)
     db.commit()
@@ -229,3 +231,17 @@ def test_deleting_parent_cascades_to_responses(
     db.delete(comment)
     db.commit()
     assert db.scalars(select(Comment.id)).first() is None
+
+
+def test_shared_comments_support_project_without_exposing_update_route(
+    comments_client, db, published_project, commenter
+):
+    db.commit()
+    service = CommentService(CommentRepository(db))
+    comment, _, _ = service.create_comment(published_project.id, commenter.id, "Project note")
+    db.commit()
+
+    assert comment.feed_item_id == published_project.id
+    assert [row[0].id for row in service.list_comments(published_project.id)] == [comment.id]
+    assert comments_client.get(comments_url(published_project)).status_code == 404
+    assert post_comment(comments_client, published_project, commenter).status_code == 404

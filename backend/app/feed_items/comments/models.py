@@ -16,15 +16,18 @@ COMMENT_BODY_MAX_LENGTH = 2000
 class Comment(Base):
     __tablename__ = "comments"
     __table_args__ = (
-        Index("ix_comments_update_parent_created", "update_id", "parent_id", "created_at", "id"),
+        Index(
+            "ix_comments_feed_item_parent_created",
+            "feed_item_id",
+            "parent_id",
+            "created_at",
+            "id",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
-    update_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("updates.id", ondelete="CASCADE")
-    )
-    project_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("projects.id", ondelete="CASCADE"), index=True
+    feed_item_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("feed_items.id", ondelete="CASCADE")
     )
     parent_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("comments.id", ondelete="CASCADE"), index=True

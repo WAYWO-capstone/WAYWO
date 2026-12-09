@@ -4,15 +4,15 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from app.feed_items.comments.dependencies import get_comment_service
 from app.feed_items.comments.exceptions import (
     InvalidCommentBodyError,
     ProjectCommentsClosedError,
 )
 from app.feed_items.comments.schemas import CommentCreate, CommentRead
-from app.feed_items.comments.service import CommentService
 from app.projects.project.dependencies import get_current_user_id, get_optional_current_user_id
+from app.projects.updates.dependencies import get_update_service
 from app.projects.updates.exceptions import UpdateNotFoundError
+from app.projects.updates.service import UpdateService
 
 router = APIRouter(prefix="/updates", tags=["comments"])
 
@@ -24,7 +24,7 @@ router = APIRouter(prefix="/updates", tags=["comments"])
 def list_update_comments(
     update_id: uuid.UUID,
     viewer_id: Annotated[uuid.UUID | None, Depends(get_optional_current_user_id)],
-    service: Annotated[CommentService, Depends(get_comment_service)],
+    service: Annotated[UpdateService, Depends(get_update_service)],
 ) -> list[CommentRead]:
     try:
         return service.list_comments(update_id, viewer_id)
@@ -46,7 +46,7 @@ def create_update_comment(
     update_id: uuid.UUID,
     payload: CommentCreate,
     author_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
-    service: Annotated[CommentService, Depends(get_comment_service)],
+    service: Annotated[UpdateService, Depends(get_update_service)],
 ) -> CommentRead:
     try:
         return service.create_comment(update_id, author_id, payload.body)

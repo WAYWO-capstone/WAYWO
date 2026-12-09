@@ -1,4 +1,4 @@
-"""Create comments for project updates.
+"""Create comments for feed items.
 
 Revision ID: 2d8c4f6b7a91
 Revises: f3a8b2d91c64
@@ -19,12 +19,8 @@ def upgrade() -> None:
         "comments",
         sa.Column("id", sa.Uuid(), primary_key=True),
         sa.Column(
-            "update_id", sa.Uuid(),
-            sa.ForeignKey("updates.id", ondelete="CASCADE"), nullable=False,
-        ),
-        sa.Column(
-            "project_id", sa.Uuid(),
-            sa.ForeignKey("projects.id", ondelete="CASCADE"), nullable=False,
+            "feed_item_id", sa.Uuid(),
+            sa.ForeignKey("feed_items.id", ondelete="CASCADE"), nullable=False,
         ),
         sa.Column("parent_id", sa.Uuid(), sa.ForeignKey("comments.id", ondelete="CASCADE")),
         sa.Column(
@@ -37,9 +33,10 @@ def upgrade() -> None:
         ),
     )
     op.create_index(
-        "ix_comments_update_parent_created", "comments", ["update_id", "parent_id", "created_at", "id"]
+        "ix_comments_feed_item_parent_created",
+        "comments",
+        ["feed_item_id", "parent_id", "created_at", "id"],
     )
-    op.create_index("ix_comments_project_id", "comments", ["project_id"])
     op.create_index("ix_comments_parent_id", "comments", ["parent_id"])
     op.create_index("ix_comments_author_id", "comments", ["author_id"])
 

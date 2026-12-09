@@ -25,10 +25,10 @@ class CommentRepository:
         ).one()
         return cast(CommentRow, row)
 
-    def list_top_level(self, update_id: uuid.UUID) -> list[CommentRow]:
+    def list_top_level(self, feed_item_id: uuid.UUID) -> list[CommentRow]:
         rows = self._session.execute(
             self._with_author()
-            .where(Comment.update_id == update_id, Comment.parent_id.is_(None))
+            .where(Comment.feed_item_id == feed_item_id, Comment.parent_id.is_(None))
             .order_by(Comment.created_at, Comment.id)
         ).all()
         return cast(list[CommentRow], list(rows))

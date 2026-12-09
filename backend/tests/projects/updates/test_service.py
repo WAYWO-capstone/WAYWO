@@ -1,4 +1,4 @@
-# AI declaration: No substantial AI-generated code
+# AI declaration: Below 50% AI-generated
 import uuid
 from datetime import datetime, timezone
 from types import SimpleNamespace
@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.feed_items.comments.service import CommentService
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.models import Project
 from app.projects.project.repository import ProjectRepository
@@ -38,7 +39,8 @@ def service(
     repository: MagicMock, project_repository: MagicMock
 ) -> UpdateService:
     media_service = MagicMock(spec=UpdateMediaService)
-    return UpdateService(repository, project_repository, media_service)
+    comment_service = MagicMock(spec=CommentService)
+    return UpdateService(repository, project_repository, media_service, comment_service)
 
 
 @pytest.fixture
