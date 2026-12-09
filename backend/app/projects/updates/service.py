@@ -4,7 +4,7 @@ import uuid
 from fastapi import BackgroundTasks
 
 from app.core.common import utcnow
-from app.media.service import StoredObjectLocation
+from app.media.service import StoredObjectLocation, profile_picture_url
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.repository import ProjectRepository
@@ -280,7 +280,7 @@ class UpdateService:
         row: tuple[Update, str | None, str | None],
         viewer_id: uuid.UUID,
     ) -> UpdateRead:
-        update, username, profile_picture_link = row
+        update, username, profile_picture_key = row
         outgoing_reads = [
             UpdateReferenceRead(
                 linked_update_id=reference.target.id,
@@ -321,7 +321,7 @@ class UpdateService:
             updated_at=update.updated_at,
             author=ProjectAuthorRead(
                 username=username or "Unknown creator",
-                profile_picture_link=profile_picture_link,
+                profile_picture_link=profile_picture_url(profile_picture_key),
             ),
         )
 

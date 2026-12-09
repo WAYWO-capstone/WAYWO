@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 from app.accounts.users.service import MAX_PROFILE_PICTURE_BYTES
 from app.core.database import SessionLocal, get_session
 from app.main import app
-from app.media.service import get_object_storage
+from app.media.service import get_object_storage, profile_picture_url
 from app.social.router import get_public_profile
 
 
@@ -190,7 +190,7 @@ def test_upload_profile_picture_saves_the_public_link(
     def fake_upload(
         _self, _user_id: uuid.UUID, _content: bytes, _content_type: str
     ) -> str:
-        return "https://photos.example/me.png"
+        return "profile-pictures/me.png"
 
     monkeypatch.setattr(
         "app.accounts.users.router.ObjectStorage.upload_profile_picture",
@@ -204,12 +204,40 @@ def test_upload_profile_picture_saves_the_public_link(
     )
     public_response = client.get(f"/users/{account['username']}")
 
+    expected = profile_picture_url("profile-pictures/me.png")
     assert response.status_code == 200
-    assert response.json()["profile_picture_link"] == "https://photos.example/me.png"
-    assert (
-        public_response.json()["profile_picture_link"]
-        == "https://photos.example/me.png"
+    assert response.json()["profile_picture_link"] == expected
+    assert public_response.json()["profile_picture_link"] == expected
+
+
+def test_upload_profile_picture_deletes_the_previous_picture(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _, token = _register_and_login(client)
+    headers = {"Authorization": f"Bearer {token}"}
+    _block_r2(monkeypatch)
+    keys = iter(["profile-pictures/first.png", "profile-pictures/second.png"])
+    deleted: list[str] = []
+    monkeypatch.setattr(
+        "app.accounts.users.router.ObjectStorage.upload_profile_picture",
+        lambda self, user_id, content, content_type: next(keys),
     )
+    monkeypatch.setattr(
+        "app.accounts.users.router.ObjectStorage.delete_profile_picture",
+        lambda self, key: deleted.append(key),
+    )
+
+    for _ in range(2):
+        response = client.post(
+            "/users/me/picture",
+            headers=headers,
+            files={"file": ("me.png", b"image-bytes", "image/png")},
+        )
+
+    assert response.json()["profile_picture_link"] == profile_picture_url(
+        "profile-pictures/second.png"
+    )
+    assert deleted == ["profile-pictures/first.png"]
 
 
 def test_upload_profile_picture_requires_a_token(client: TestClient) -> None:
@@ -283,8 +311,10 @@ def test_upload_profile_picture_accepts_a_real_png(
     )
     public_response = client.get(f"/users/{account['username']}")
 
+    link = response.json()["profile_picture_link"]
     assert response.status_code == 200
-    assert "profile-pictures/" in response.json()["profile_picture_link"]
+    assert link.startswith(profile_picture_url("profile-pictures/"))
+    assert "?" not in link
     assert (
         public_response.json()["profile_picture_link"]
         == response.json()["profile_picture_link"]
@@ -326,16 +356,17 @@ def test_delete_profile_picture_clears_the_link(
     _block_r2(monkeypatch)
     monkeypatch.setattr(
         "app.accounts.users.router.ObjectStorage.upload_profile_picture",
-        lambda self, user_id, content, content_type: "https://photos.example/me.png",
+        lambda self, user_id, content, content_type: "profile-pictures/me.png",
     )
     client.post(
         "/users/me/picture",
         headers=headers,
         files={"file": ("me.png", b"image-bytes", "image/png")},
     )
+    deleted: list[str] = []
     monkeypatch.setattr(
         "app.accounts.users.router.ObjectStorage.delete_profile_picture",
-        lambda self, user_id: None,
+        lambda self, key: deleted.append(key),
     )
 
     response = client.delete("/users/me/picture", headers=headers)
@@ -345,6 +376,7 @@ def test_delete_profile_picture_clears_the_link(
     assert response.content == b""
     assert public_response.json()["profile_picture_link"] is None
     assert public_response.json()["bio"] == "Making a table"
+    assert deleted == ["profile-pictures/me.png"]
 
 
 def test_delete_profile_picture_requires_a_token(client: TestClient) -> None:

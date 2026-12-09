@@ -23,7 +23,7 @@ class UpdateRepository:
         self._session.flush()
 
         row = self._session.execute(
-            select(Update, User.username, Profile.profile_picture_link)
+            select(Update, User.username, Profile.profile_picture_key)
             .outerjoin(User, User.id == Update.author_id)
             .outerjoin(Profile, Profile.user_id == User.id)
             .where(Update.id == update.id)
@@ -61,7 +61,7 @@ class UpdateRepository:
     def update(self, update: Update) -> UpdateRow:
         self._session.flush()
         row = self._session.execute(
-            select(Update, User.username, Profile.profile_picture_link)
+            select(Update, User.username, Profile.profile_picture_key)
             .outerjoin(User, User.id == Update.author_id)
             .outerjoin(Profile, Profile.user_id == User.id)
             .where(Update.id == update.id)
@@ -95,7 +95,7 @@ class UpdateRepository:
         ) or 0
 
         rows = self._session.execute(
-            select(Update, User.username, Profile.profile_picture_link)
+            select(Update, User.username, Profile.profile_picture_key)
             .options(
                 selectinload(Update.media).joinedload(UpdateMedia.file_asset),
                 selectinload(Update.outgoing_references).joinedload(

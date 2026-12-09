@@ -191,7 +191,7 @@ def test_email_change_keeps_password_and_profile(db: Session) -> None:
         Profile(
             user_id=user.id,
             bio="My original bio",
-            profile_picture_link="https://example.com/avatar.png",
+            profile_picture_key="profile-pictures/avatar.png",
         )
     )
     db.flush()
@@ -207,7 +207,7 @@ def test_email_change_keeps_password_and_profile(db: Session) -> None:
 
     assert profile is not None
     assert profile.bio == "My original bio"
-    assert profile.profile_picture_link == "https://example.com/avatar.png"
+    assert profile.profile_picture_key == "profile-pictures/avatar.png"
     assert stored_credentials is not None
     assert stored_credentials.password_hash == original_hash
 

@@ -6,6 +6,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.media.service import profile_picture_url
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.models import Project
 from app.projects.project.repository import ProjectRepository
@@ -85,7 +86,7 @@ class TestCreateProjectUpdate:
             project_id, public=True, author_id=viewer_id
         )
         update = make_update(project_id)
-        repository.add.return_value = (update, "anna", "https://pics/anna.png")
+        repository.add.return_value = (update, "anna", "profile-pictures/anna.png")
 
         result = service.create_project_update(
             project_id,
@@ -107,7 +108,9 @@ class TestCreateProjectUpdate:
         assert created.public is True
         assert result.id == update.id
         assert result.author.username == "anna"
-        assert result.author.profile_picture_link == "https://pics/anna.png"
+        assert result.author.profile_picture_link == profile_picture_url(
+            "profile-pictures/anna.png"
+        )
 
     def test_private_project_cannot_have_public_update(
         self, service, repository, project_repository, project_id, viewer_id
@@ -256,7 +259,7 @@ class TestListProjectUpdates:
         )
         first, second = make_update(project_id, "A"), make_update(project_id, "B")
         repository.list_for_project.return_value = (
-            [(first, "anna", "https://pics/anna.png"), (second, "ben", None)],
+            [(first, "anna", "profile-pictures/anna.png"), (second, "ben", None)],
             45,
         )
 
@@ -270,7 +273,9 @@ class TestListProjectUpdates:
         assert [item.id for item in result] == [first.id, second.id]
         assert result[0].type == UpdateType.PROGRESS
         assert result[0].author.username == "anna"
-        assert result[0].author.profile_picture_link == "https://pics/anna.png"
+        assert result[0].author.profile_picture_link == profile_picture_url(
+            "profile-pictures/anna.png"
+        )
         assert result[1].author.username == "ben"
         assert result[1].author.profile_picture_link is None
 

@@ -7,6 +7,7 @@ from app.media.service import (
     StoredObjectLocation,
     UploadService,
     get_object_storage,
+    profile_picture_url,
 )
 from app.projects.project.banner_service import project_banner_read
 from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
@@ -43,7 +44,7 @@ class ProjectService:
         if result is None:
             raise ProjectNotFoundError(project_id)
 
-        project, username, profile_picture_link = result
+        project, username, profile_picture_key = result
         is_owner = viewer_id is not None and project.author_id == viewer_id
         if not project.public and not is_owner:
             raise ProjectNotFoundError(project_id)
@@ -51,7 +52,7 @@ class ProjectService:
         project_data = ProjectRead.model_validate(project).model_dump()
         project_data["author"] = {
             "username": username or "Unknown creator",
-            "profile_picture_link": profile_picture_link,
+            "profile_picture_link": profile_picture_url(profile_picture_key),
         }
         project_data["is_owner"] = is_owner
         if project.banner_file_asset_id is not None:
