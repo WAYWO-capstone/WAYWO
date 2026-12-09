@@ -2,7 +2,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 
 from app.media.exceptions import MediaAttachmentUnavailableError
 from app.projects.project.dependencies import (
@@ -17,6 +17,7 @@ from app.projects.resources.dependencies import (
 from app.projects.resources.exceptions import ResourceNotFoundError
 from app.projects.resources.schemas import (
     ResourceCreate,
+    ResourceDownload,
     ResourceEdit,
     ResourceLinkCreate,
     ResourceLinkRead,
@@ -87,6 +88,26 @@ def list_project_resources(
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
 
+@router.get(
+    "/{project_id}/resources/{resource_id}/download",
+    response_model=ResourceDownload,
+)
+def download_project_resource(
+    project_id: uuid.UUID,
+    resource_id: uuid.UUID,
+    response: Response,
+    viewer_id: Annotated[uuid.UUID | None, Depends(get_optional_current_user_id)],
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+) -> ResourceDownload:
+    try:
+        download = service.download(project_id, resource_id, viewer_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ResourceNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found") from exc
+
+    response.headers["Cache-Control"] = "no-store"
+    return download
 
 @router.post(
     "/{project_id}/resources/links",

@@ -401,6 +401,19 @@ class UploadService:
         self._repo.delete(asset)
         return locations
 
+    def original_download_url(self, asset: FileAsset) -> str:
+        """Sign a download link for a file kept in its original form."""
+        if variants_for(asset.kind, asset.mime_type):
+            raise ValueError(
+                f"{asset.kind.value} image {asset.id} has no original to download"
+            )
+        return self._storage.presign_get(
+            UPLOAD_KINDS[asset.kind].bucket,
+            asset.storage_key,
+            asset.filename,
+            content_type=asset.mime_type,
+        )
+
     def media_urls(self, asset: FileAsset) -> dict[str, str | None]:
         """Create short-lived display/download URLs for an attached asset."""
         rules = UPLOAD_KINDS[asset.kind]

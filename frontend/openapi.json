@@ -948,6 +948,19 @@
         "title": "ResourceCreate",
         "type": "object"
       },
+      "ResourceDownload": {
+        "properties": {
+          "download_url": {
+            "title": "Download Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "download_url"
+        ],
+        "title": "ResourceDownload",
+        "type": "object"
+      },
       "ResourceEdit": {
         "additionalProperties": false,
         "description": "Changes to a resource. A field left out is kept as it is.",
@@ -3121,6 +3134,64 @@
           }
         ],
         "summary": "Edit Project Resource",
+        "tags": [
+          "project resources"
+        ]
+      }
+    },
+    "/projects/{project_id}/resources/{resource_id}/download": {
+      "get": {
+        "operationId": "download_project_resource_projects__project_id__resources__resource_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Resource Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResourceDownload"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Download Project Resource",
         "tags": [
           "project resources"
         ]
