@@ -1,4 +1,4 @@
-# AI declaration: Below 50% AI-generated 
+# AI declaration: Below 50% AI-generated
 import unicodedata
 import uuid
 from datetime import datetime

@@ -1,4 +1,4 @@
-# AI declaration: 50% or more AI-generated 
+# AI declaration: 50% or more AI-generated
 import uuid
 from collections.abc import Callable, Iterator
 from typing import Any
