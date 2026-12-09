@@ -1,4 +1,4 @@
-# AI declaration: No substantial AI-generated code
+# AI declaration: Below 50% AI-generated
 """Business logic for users and profiles."""
 
 from fastapi import BackgroundTasks
