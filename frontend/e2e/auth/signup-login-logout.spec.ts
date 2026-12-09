@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // Sign up, log in, log out and log back in through the UI
 
 import type { Page } from "@playwright/test";

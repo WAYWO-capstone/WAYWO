@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { ProjectUpdate, UpdateType } from "@/api/models";
 import { getProjectHistory } from "@/api/updates";
 import { UpdateTimeline } from "@/components/projects/UpdateItem";

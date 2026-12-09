@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 # Fails the PR check if the description doesn't say which issue it closes.
 # Without "Closes #12", the board automation can't move the task, and the task
 # won't close itself when the PR merges.

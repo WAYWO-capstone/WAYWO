@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Create GitHub Feature and Task issues from the user-stories markdown file.
 
 Requirements:

@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { ApiError } from "@/api/client";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";

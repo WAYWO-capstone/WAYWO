@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { LoaderCircle, Pencil } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 

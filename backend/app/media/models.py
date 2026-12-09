@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Persistence models for media assets."""
 
 import uuid

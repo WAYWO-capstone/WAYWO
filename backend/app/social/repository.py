@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Data access for follows, bookmarks, and folders."""
 
 import uuid

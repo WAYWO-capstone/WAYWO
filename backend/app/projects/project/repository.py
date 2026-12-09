@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 import uuid
 
 from sqlalchemy import delete, select

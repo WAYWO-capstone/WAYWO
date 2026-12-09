@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 // /projects: creating, editing and publishing projects.
 import { api, unwrap } from "@/api/client";
 import type { DraftProject, ProjectInput, ProjectStatus } from "@/api/models";

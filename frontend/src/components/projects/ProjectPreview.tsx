@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { Check, Circle, Eye, Pencil } from "lucide-react";
 import type { ProjectInput, ProjectView } from "@/api/models";
 import { Button } from "@/components/ui/Button";

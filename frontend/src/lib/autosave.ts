@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // Saves form values in the background, one request at a time.
 import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 

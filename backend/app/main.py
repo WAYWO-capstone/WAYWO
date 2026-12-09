@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """FastAPI application entrypoint and health-check routes."""
 
 import logging

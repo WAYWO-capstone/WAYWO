@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Import all SQLAlchemy models for Alembic metadata discovery."""
 
 from importlib import import_module

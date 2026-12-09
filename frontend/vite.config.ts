@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 /// <reference types="vitest/config" />
 
 import tailwindcss from "@tailwindcss/vite";

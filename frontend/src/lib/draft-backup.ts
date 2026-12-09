@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // Keeps unsaved project changes in the browser so they survive a closed tab,
 // a failed save or an expired session.
 import type { ProjectInput } from "@/api/models";

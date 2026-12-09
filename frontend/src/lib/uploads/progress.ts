@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import type { UploadItem } from "@/lib/uploads/types";
 
 // Sending the bytes fills the bar to 95%, last 5% is waiting for "done"

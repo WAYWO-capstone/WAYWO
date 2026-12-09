@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { useRef, useState, type DragEvent, type ReactNode } from "react";
 import { LoaderCircle, Upload } from "lucide-react";
 import { cn } from "@/lib/utils";

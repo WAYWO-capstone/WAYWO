@@ -1,3 +1,4 @@
+# AI declaration: Below 50% AI-generated
 """Background processing of uploaded images, after /complete has verified them.
 
 The job runs in the API process (FastAPI background tasks), so it is lost if

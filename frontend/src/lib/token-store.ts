@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 // Saves, reads and removes the login tokens in the browser.
 
 const ACCESS_TOKEN_KEY = "waywo.access_token";

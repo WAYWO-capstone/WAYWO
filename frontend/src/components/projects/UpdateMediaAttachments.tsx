@@ -1,3 +1,4 @@
+// AI declaration: Below 50% AI-generated
 import { useQuery } from "@tanstack/react-query";
 import { CircleAlert, Images, LoaderCircle } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";

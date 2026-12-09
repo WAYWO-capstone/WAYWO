@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { CircleAlert, History, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { AutosaveState } from "@/lib/autosave";

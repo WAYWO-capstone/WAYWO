@@ -1,3 +1,4 @@
+// AI declaration: No substantial AI-generated code
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, CircleAlert, FolderOpen, LoaderCircle, Plus } from "lucide-react";

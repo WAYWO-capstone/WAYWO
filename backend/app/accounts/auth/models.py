@@ -1,3 +1,4 @@
+# AI declaration: No substantial AI-generated code
 """Persistence models for credentials and refresh sessions."""
 
 import uuid
