@@ -110,6 +110,11 @@ class ResourceService:
     def _require_visible_project(
         self, project_id: uuid.UUID, viewer_id: uuid.UUID | None
     ) -> None:
+        """Require a project that the viewer can see.
+
+        A project the viewer may not see is reported as not found, so its
+        existence isn't leaked.
+        """
         project = self._project_repo.get(project_id)
         if project is None or not (project.public or project.author_id == viewer_id):
             raise ProjectNotFoundError(project_id)
