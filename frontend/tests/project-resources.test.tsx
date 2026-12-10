@@ -341,7 +341,7 @@ describe("ProjectResources", () => {
       expect.objectContaining({ url: "https://r2.example/signed", headers: { "Content-Type": "application/octet-stream" } }),
     );
     expect(completeUpload).toHaveBeenCalledWith("u1");
-    expect(attachResource).toHaveBeenCalledWith("p1", "u1");
+    expect(attachResource).toHaveBeenCalledWith("p1", "u1", { description: undefined });
     // The finished upload row is replaced by the saved file.
     expect(screen.queryByRole("list", { name: "Uploads in progress" })).toBeNull();
   });
