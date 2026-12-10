@@ -1,4 +1,4 @@
-# AI declaration: Below 50% AI-generated
+# AI declaration: 50% or more AI-generated
 import enum
 
 
