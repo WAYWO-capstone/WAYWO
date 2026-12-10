@@ -75,7 +75,7 @@ class UpdateRepository:
     def list_for_project(
         self,
         project_id: uuid.UUID,
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
         *,
         options: UpdateListOptions,
     ) -> tuple[list[UpdateRow], int]:
