@@ -189,7 +189,7 @@ class UpdateService:
     def list_project_updates(
         self,
         project_id: uuid.UUID,
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
         *,
         options: UpdateListOptions,
     ) -> tuple[list[UpdateRead], int]:
@@ -342,7 +342,7 @@ class UpdateService:
     def _to_read(
         self,
         row: tuple[Update, str | None, str | None],
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
     ) -> UpdateRead:
         update, username, profile_picture_link = row
         outgoing_reads = [
