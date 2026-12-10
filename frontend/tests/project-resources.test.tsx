@@ -10,6 +10,7 @@ import {
   createProjectResourceLink,
   getProjectResourceLinks,
   getProjectResources,
+  updateResourceDescription,
 } from "@/api/resources";
 import { completeUpload, createUpload, getUploadConfig } from "@/api/uploads";
 import { ProjectResources } from "@/components/projects/resources/ProjectResources";
@@ -28,6 +29,7 @@ vi.mock("@/api/resources", () => ({
   attachResource: vi.fn(),
   getProjectResourceLinks: vi.fn(),
   createProjectResourceLink: vi.fn(),
+  updateResourceDescription: vi.fn(),
 }));
 
 vi.mock("@/lib/uploads/r2-upload", async (importOriginal) => ({
@@ -360,5 +362,75 @@ describe("ProjectResources", () => {
       await screen.findByText("This file can't be added to the project. Try uploading it again."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: /retry/i })).toBeTruthy();
+  });
+
+  describe("descriptions", () => {
+    test("shows a file's description without an edit button for other users", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource({ description: "Motor mount" })]);
+      renderPanel({ projectId: "p1", isOwner: false });
+
+      expect(await screen.findByText("Motor mount")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: /Edit description/ })).toBeNull();
+    });
+
+    test("sends the description typed before choosing a file", async () => {
+      uploadsSucceed();
+      vi.mocked(attachResource).mockResolvedValue(resource());
+      const view = renderPanel({ projectId: "p1", isOwner: true });
+      await waitForEnabledDropzone();
+
+      fireEvent.change(screen.getByLabelText("Description (optional)"), {
+        target: { value: "  Motor mount  " },
+      });
+      chooseFiles(view.container, [new File(["x"], "Bracket.STL")]);
+
+      await waitFor(() =>
+        expect(attachResource).toHaveBeenCalledWith("p1", "u1", { description: "Motor mount" }),
+      );
+      expect(screen.getByLabelText("Description (optional)")).toHaveProperty("value", "");
+    });
+
+    test("owner edits and saves a description", async () => {
+      vi.mocked(getProjectResources)
+        .mockResolvedValueOnce([resource({ description: "Old text" })])
+        .mockResolvedValue([resource({ description: "New text" })]);
+      vi.mocked(updateResourceDescription).mockResolvedValue(resource({ description: "New text" }));
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: /Edit description/ }));
+      const field = screen.getByLabelText(/^Description for/);
+      expect(field).toHaveProperty("value", "Old text");
+      fireEvent.change(field, { target: { value: " New text " } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect(await screen.findByText("New text")).toBeTruthy();
+      expect(updateResourceDescription).toHaveBeenCalledWith("p1", "r1", "New text");
+      expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+    });
+
+    test("cancel keeps the saved description", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource({ description: "Old text" })]);
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: /Edit description/ }));
+      fireEvent.change(screen.getByLabelText(/^Description for/), { target: { value: "Draft" } });
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+      expect(screen.getByText("Old text")).toBeTruthy();
+      expect(updateResourceDescription).not.toHaveBeenCalled();
+    });
+
+    test("shows an error and keeps the form open when saving fails", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource()]);
+      vi.mocked(updateResourceDescription).mockRejectedValue(new ApiError(500, "Failed"));
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: /Edit description/ }));
+      fireEvent.change(screen.getByLabelText(/^Description for/), { target: { value: "Text" } });
+      fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain("Could not save the description");
+      expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    });
   });
 });
