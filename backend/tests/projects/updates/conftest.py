@@ -169,7 +169,7 @@ def make_user(db: Session) -> Callable[[str], User]:
         db.add(
             Profile(
                 user_id=user.id,
-                profile_picture_link=f"https://example.com/{username}.png",
+                profile_picture_key=f"profile-pictures/{username}.png",
             )
         )
         db.commit()
