@@ -201,6 +201,8 @@ function ProjectDetailContent({
           previewUpdates={previewUpdates}
           emptyState={updatesEmptyState}
           canManage={isOwner}
+          showComments={!isPreview}
+          projectMakerUsername={project.author.username}
         />
 
         <ProjectResources
