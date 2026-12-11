@@ -9,7 +9,6 @@ from app.feed_items.comments.exceptions import ProjectCommentsClosedError
 from app.feed_items.comments.repository import CommentRow
 from app.feed_items.comments.schemas import CommentAuthorRead, CommentRead
 from app.feed_items.comments.service import CommentService
-from app.media.service import StoredObjectLocation
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.project.models import Project
@@ -254,7 +253,7 @@ class UpdateService:
     def _to_comment_read(
         row: CommentRow, project_id: uuid.UUID, viewer_id: uuid.UUID | None
     ) -> CommentRead:
-        comment, username, profile_picture_link = row
+        comment, username, profile_picture_key = row
         return CommentRead(
             id=comment.id,
             update_id=comment.feed_item_id,
@@ -266,7 +265,7 @@ class UpdateService:
             author=CommentAuthorRead(
                 id=comment.author_id,
                 username=username,
-                profile_picture_link=profile_picture_link,
+                profile_picture_link=profile_picture_url(profile_picture_key),
             ),
         )
 
