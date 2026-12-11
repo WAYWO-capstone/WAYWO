@@ -1,7 +1,7 @@
 """store profile picture keys instead of links
 
 Revision ID: b7c41e9a3f25
-Revises: f3a8b2d91c64
+Revises: 2d8c4f6b7a91
 """
 
 import os
@@ -12,7 +12,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b7c41e9a3f25"
-down_revision: str | Sequence[str] | None = "f3a8b2d91c64"
+down_revision: str | Sequence[str] | None = "2d8c4f6b7a91"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
