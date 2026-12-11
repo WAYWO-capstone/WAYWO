@@ -11,12 +11,25 @@ export function getProjectResources(projectId: string): Promise<ProjectResource[
 export function attachResource(
   projectId: string,
   uploadId: string,
-  title?: string,
+  { title, description }: { title?: string; description?: string } = {},
 ): Promise<ProjectResource> {
   return unwrap(
     api.POST("/projects/{project_id}/resources", {
       params: projectPath(projectId),
-      body: { upload_id: uploadId, title },
+      body: { upload_id: uploadId, title, description },
+    }),
+  );
+}
+
+export function updateResourceDescription(
+  projectId: string,
+  resourceId: string,
+  description: string,
+): Promise<ProjectResource> {
+  return unwrap(
+    api.PATCH("/projects/{project_id}/resources/{resource_id}", {
+      params: { path: { project_id: projectId, resource_id: resourceId } },
+      body: { description },
     }),
   );
 }

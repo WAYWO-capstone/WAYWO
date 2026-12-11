@@ -1,7 +1,7 @@
 // AI declaration: Below 50% AI-generated
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { CircleAlert, FileText, Link2, LoaderCircle, Pencil, Plus, X } from "lucide-react";
+import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
@@ -9,10 +9,12 @@ import {
   createProjectResourceLink,
   getProjectResourceLinks,
   getProjectResources,
+  updateResourceDescription,
 } from "@/api/resources";
-import { FileRow } from "@/components/uploads/FileRow";
+import { Textarea } from "@/components/ui/Textarea";
 import { UploadDropzone } from "@/components/uploads/UploadDropzone";
 import { UploadRow } from "@/components/uploads/UploadRow";
+import { formatFileSize } from "@/lib/uploads/format";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
 import { acceptFor, splitFiles } from "@/lib/uploads/validate";
@@ -27,6 +29,8 @@ interface ProjectResourcesProps {
 const LIST_CLASSES =
   "mt-4 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring";
 
+// Same limit as the backend.
+const MAX_DESCRIPTION_LENGTH = 1000;
 const resourcesKey = (projectId: string) => ["project-resources", projectId];
 const resourceLinksKey = (projectId: string) => [
   "project-resource-links",
@@ -37,13 +41,94 @@ function EmptyList() {
   return <p className="py-5 text-sm text-muted-foreground">No files yet.</p>;
 }
 
-function ResourceRow({ resource }: { resource: ProjectResource }) {
+function ResourceRow({
+  resource,
+  isOwner,
+}: {
+  resource: ProjectResource;
+  isOwner: boolean;
+}) {
+  const queryClient = useQueryClient();
+  // null when not editing
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      await updateResourceDescription(resource.project_id, resource.id, draft!.trim());
+      await queryClient.invalidateQueries({ queryKey: resourcesKey(resource.project_id) });
+      setDraft(null);
+    } catch {
+      setError("Could not save the description. Try again.");
+    }
+  };
+
   return (
-    <FileRow
-      filename={resource.filename}
-      label={resource.title}
-      size={resource.size}
-    />
+    <li className="rounded-md border border-brand-clay bg-white px-3 py-2">
+      <div className="flex items-center gap-2">
+        <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
+        <p
+          className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+          title={resource.filename}
+        >
+          {resource.title}
+        </p>
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {formatFileSize(resource.size)}
+        </span>
+        {isOwner && draft === null && (
+          <button
+            type="button"
+            aria-label={`Edit description for ${resource.title}`}
+            onClick={() => {
+              setError("");
+              setDraft(resource.description);
+            }}
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand-garnet hover:bg-brand-garnet/10 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Pencil className="size-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
+      {draft !== null ? (
+        <form onSubmit={(event) => void save(event)} className="mt-2">
+          <Textarea
+            aria-label={`Description for ${resource.title}`}
+            value={draft}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            onChange={(event) => setDraft(event.target.value)}
+            className="bg-background"
+          />
+          {error && (
+            <p role="alert" className="mt-1 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="inline-flex h-8 items-center rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/80"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft(null)}
+              className="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-semibold text-brand-garnet hover:bg-brand-garnet/10"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        resource.description && (
+          <p className="mt-1 pl-6 text-sm break-words whitespace-pre-line text-muted-foreground">
+            {resource.description}
+          </p>
+        )
+      )}
+    </li>
   );
 }
 
@@ -234,7 +319,7 @@ function ResourceList({
       ) : saved.length > 0 ? (
         <ul aria-label="Saved files" className="mt-3 space-y-2">
           {saved.map((resource) => (
-            <ResourceRow key={resource.id} resource={resource} />
+            <ResourceRow key={resource.id} resource={resource} isOwner={isOwner} />
           ))}
         </ul>
       ) : (
@@ -372,9 +457,14 @@ function AddResourceLinkForm({
 function OwnerResources({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const config = useUploadConfig();
+  // Description typed before choosing files, kept per file until it is attached
+  const descriptions = useRef(new WeakMap<File, string>());
+  const [description, setDescription] = useState("");
   const uploads = useUploadManager({
     onUploaded: async (item) => {
-      await attachResource(projectId, item.uploadId!);
+      await attachResource(projectId, item.uploadId!, {
+        description: descriptions.current.get(item.file),
+      });
       await queryClient.invalidateQueries({
         queryKey: resourcesKey(projectId),
       });
@@ -388,7 +478,11 @@ function OwnerResources({ projectId }: { projectId: string }) {
     if (!rules) return;
     const { valid, errors: rejected } = splitFiles(files, rules);
     setErrors(rejected);
-    if (valid.length > 0) uploads.add("RESOURCE", valid);
+    if (valid.length === 0) return;
+    const trimmed = description.trim();
+    if (trimmed) valid.forEach((file) => descriptions.current.set(file, trimmed));
+    setDescription("");
+    uploads.add("RESOURCE", valid);
   };
 
   const inProgress = uploads.items.filter((item) => item.status !== "done");
@@ -415,6 +509,16 @@ function OwnerResources({ projectId }: { projectId: string }) {
       )}
       {isAddingFile && (
         <div id="resource-upload-area">
+          <label htmlFor="resource-description" className="mt-3 block text-sm font-medium">
+            Description (optional)
+          </label>
+          <Textarea
+            id="resource-description"
+            value={description}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            onChange={(event) => setDescription(event.target.value)}
+            className="mt-1 bg-background"
+          />
           <UploadDropzone
             className="mt-3"
             label="Drag and drop files here"

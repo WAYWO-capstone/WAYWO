@@ -1,7 +1,11 @@
 // AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { attachResource, getProjectResources } from "../src/api/resources";
+import {
+  attachResource,
+  getProjectResources,
+  updateResourceDescription,
+} from "../src/api/resources";
 import { completeUpload, createUpload, getUploadConfig } from "../src/api/uploads";
 
 let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
@@ -60,5 +64,21 @@ describe("upload API calls", () => {
     expect(await attach.json()).toEqual({ upload_id: "u1" });
     expect(list.method).toBe("GET");
     expect(new URL(list.url).pathname).toBe("/api/projects/p1/resources");
+  });
+
+  test("sends the description when attaching an upload", async () => {
+    await attachResource("p1", "u1", { description: "Motor mount" });
+
+    const [attach] = requests();
+    expect(await attach.json()).toEqual({ upload_id: "u1", description: "Motor mount" });
+  });
+
+  test("edits a resource description with PATCH", async () => {
+    await updateResourceDescription("p1", "r1", "New text");
+
+    const [edit] = requests();
+    expect(edit.method).toBe("PATCH");
+    expect(new URL(edit.url).pathname).toBe("/api/projects/p1/resources/r1");
+    expect(await edit.json()).toEqual({ description: "New text" });
   });
 });
