@@ -1,12 +1,22 @@
 // AI declaration: Below 50% AI-generated
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, FileText, Link2, LoaderCircle, Pencil, Plus, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CircleAlert,
+  Download,
+  FileText,
+  Link2,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  X,
+} from "lucide-react";
 import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
   attachResource,
   createProjectResourceLink,
+  getProjectResourceFile,
   getProjectResourceLinks,
   getProjectResources,
   updateResourceDescription,
@@ -53,11 +63,38 @@ function ResourceRow({
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState("");
 
+  const download = useMutation({
+    networkMode: "always",
+    mutationFn: async () => {
+      const file = await getProjectResourceFile(
+        resource.project_id,
+        resource.id,
+      );
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = resource.filename;
+      document.body.append(link);
+
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    },
+  });
   const save = async (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     try {
-      await updateResourceDescription(resource.project_id, resource.id, draft!.trim());
-      await queryClient.invalidateQueries({ queryKey: resourcesKey(resource.project_id) });
+      await updateResourceDescription(
+        resource.project_id,
+        resource.id,
+        draft!.trim(),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: resourcesKey(resource.project_id),
+      });
       setDraft(null);
     } catch {
       setError("Could not save the description. Try again.");
@@ -67,7 +104,10 @@ function ResourceRow({
   return (
     <li className="rounded-md border border-brand-clay bg-white px-3 py-2">
       <div className="flex items-center gap-2">
-        <FileText className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
+        <FileText
+          className="size-4 shrink-0 text-brand-garnet"
+          aria-hidden="true"
+        />
         <p
           className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
           title={resource.filename}
@@ -77,6 +117,22 @@ function ResourceRow({
         <span className="shrink-0 text-xs text-muted-foreground">
           {formatFileSize(resource.size)}
         </span>
+        <button
+          type="button"
+          onClick={() => download.mutate()}
+          disabled={download.isPending}
+          aria-busy={download.isPending}
+          aria-label={`Download ${resource.title}`}
+          title="Download file"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+        >
+          {download.isPending ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="size-4" aria-hidden="true" />
+          )}
+        </button>
+
         {isOwner && draft === null && (
           <button
             type="button"
@@ -91,6 +147,12 @@ function ResourceRow({
           </button>
         )}
       </div>
+
+      {download.isError && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          Could not download this file. Try again.
+        </p>
+      )}
       {draft !== null ? (
         <form onSubmit={(event) => void save(event)} className="mt-2">
           <Textarea
@@ -319,7 +381,11 @@ function ResourceList({
       ) : saved.length > 0 ? (
         <ul aria-label="Saved files" className="mt-3 space-y-2">
           {saved.map((resource) => (
-            <ResourceRow key={resource.id} resource={resource} isOwner={isOwner} />
+            <ResourceRow
+              key={resource.id}
+              resource={resource}
+              isOwner={isOwner}
+            />
           ))}
         </ul>
       ) : (
@@ -480,7 +546,8 @@ function OwnerResources({ projectId }: { projectId: string }) {
     setErrors(rejected);
     if (valid.length === 0) return;
     const trimmed = description.trim();
-    if (trimmed) valid.forEach((file) => descriptions.current.set(file, trimmed));
+    if (trimmed)
+      valid.forEach((file) => descriptions.current.set(file, trimmed));
     setDescription("");
     uploads.add("RESOURCE", valid);
   };
@@ -509,7 +576,10 @@ function OwnerResources({ projectId }: { projectId: string }) {
       )}
       {isAddingFile && (
         <div id="resource-upload-area">
-          <label htmlFor="resource-description" className="mt-3 block text-sm font-medium">
+          <label
+            htmlFor="resource-description"
+            className="mt-3 block text-sm font-medium"
+          >
             Description (optional)
           </label>
           <Textarea
