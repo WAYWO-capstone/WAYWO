@@ -26,7 +26,7 @@ Special cases:
 - Files whose *Pre-template* column is high: these lines come from PRs merged before declarations were required, so they count as no AI by default.
 - Any file where you know AI wrote more or less than its declaration says.
 
-Totals: 295 files. 42 at 50% or more, 107 below 50%, 146 with no substantial AI code.
+Totals: 295 files. 43 at 50% or more, 109 below 50%, 143 with no substantial AI code.
 
 ## amal-sabs (48 files)
 
@@ -142,17 +142,17 @@ Totals: 295 files. 42 at 50% or more, 107 below 50%, 146 with no substantial AI 
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [frontend/src/components/projects/UpdateHistory.tsx](../frontend/src/components/projects/UpdateHistory.tsx) | Below 50% | 0.14 |  | #314 Copilot: assisted implementation; wrote tests (130 lines) |
-| [ ] | [frontend/src/components/projects/EditProjectForm.tsx](../frontend/src/components/projects/EditProjectForm.tsx) | No substantial | 0.04 | 36% | #278 Copilot: helped with cancel flow; generated tests (33 lines) |
-| [ ] | [frontend/src/index.css](../frontend/src/index.css) | No substantial | 0.01 | 99% | #320 Claude Code: reproduced Figma UI (1 lines) |
-| [ ] | [frontend/src/App.css](../frontend/src/App.css) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/components/ui/HeaderProfileMenu.tsx](../frontend/src/components/ui/HeaderProfileMenu.tsx) | No substantial | 0.00 |  | - |
-| [ ] | [frontend/src/lib/utils/string-utils.ts](../frontend/src/lib/utils/string-utils.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/main.tsx](../frontend/src/main.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/router.tsx](../frontend/src/router.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/routes/__root.tsx](../frontend/src/routes/__root.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | No substantial | 0.00 | 82% | - |
-| [ ] | [frontend/vite.config.ts](../frontend/vite.config.ts) | No substantial | 0.00 | 86% | - |
+| [x] | [frontend/src/components/projects/UpdateHistory.tsx](../frontend/src/components/projects/UpdateHistory.tsx) | Below 50% | 0.14 |  | #314 Copilot: assisted implementation; wrote tests (130 lines) |
+| [x] | [frontend/src/components/projects/EditProjectForm.tsx](../frontend/src/components/projects/EditProjectForm.tsx) | Below 50% | 0.04 | 36% | #278 Copilot: helped with cancel flow; generated tests (33 lines) |
+| [x] | [frontend/src/index.css](../frontend/src/index.css) | No substantial | 0.01 | 99% | #320 Claude Code: reproduced Figma UI (1 lines) |
+| [x] | [frontend/src/App.css](../frontend/src/App.css) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/components/ui/HeaderProfileMenu.tsx](../frontend/src/components/ui/HeaderProfileMenu.tsx) | No substantial | 0.00 |  | - |
+| [x] | [frontend/src/lib/utils/string-utils.ts](../frontend/src/lib/utils/string-utils.ts) | 50% or more | 0.00 | 100% | Copilot generated the email validation regex (only method in file) |
+| [x] | [frontend/src/main.tsx](../frontend/src/main.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/router.tsx](../frontend/src/router.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/routes/__root.tsx](../frontend/src/routes/__root.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | Below 50% | 0.00 | 82% | Generated `RegistrationCompletedMessage()` |
+| [x] | [frontend/vite.config.ts](../frontend/vite.config.ts) | No substantial | 0.00 | 86% | - |
 
 ## houda-filali (10 files)
 
@@ -372,4 +372,3 @@ Totals: 295 files. 42 at 50% or more, 107 below 50%, 146 with no substantial AI 
 | [ ] | [frontend/tests/autosave.test.ts](../frontend/tests/autosave.test.ts) | No substantial | 0.00 | 100% | - |
 | [ ] | [frontend/tests/project-autosave.test.ts](../frontend/tests/project-autosave.test.ts) | No substantial | 0.00 | 100% | - |
 | [ ] | [frontend/tests/project-status.test.ts](../frontend/tests/project-status.test.ts) | No substantial | 0.00 | 100% | - |
-

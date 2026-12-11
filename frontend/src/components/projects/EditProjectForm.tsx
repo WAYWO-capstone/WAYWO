@@ -1,4 +1,4 @@
-// AI declaration: No substantial AI-generated code
+// AI declaration: Below 50% AI-generated
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, useBlocker, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, CircleAlert, LoaderCircle } from "lucide-react";
