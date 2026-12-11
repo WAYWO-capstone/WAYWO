@@ -1,3 +1,5 @@
+// AI declaration: No substantial AI-generated code
+
 import type { ProjectView } from "@/api/models";
 import {
   statusBackgroundSelected,

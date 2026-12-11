@@ -1,3 +1,6 @@
+// AI declaration: No substantial AI-generated code
+// shadcn generated
+
 "use client"
 
 import * as React from "react"
