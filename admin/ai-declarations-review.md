@@ -26,7 +26,7 @@ Special cases:
 - Files whose *Pre-template* column is high: these lines come from PRs merged before declarations were required, so they count as no AI by default.
 - Any file where you know AI wrote more or less than its declaration says.
 
-Totals: 295 files. 43 at 50% or more, 108 below 50%, 144 with no substantial AI code.
+Totals: 295 files. 43 at 50% or more, 109 below 50%, 143 with no substantial AI code.
 
 ## amal-sabs (48 files)
 
