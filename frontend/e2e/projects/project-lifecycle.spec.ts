@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated code
 import { expect, test } from "@playwright/test";
 
 import { AUTH_FILES } from "../auth/auth-files.ts";
@@ -33,19 +34,19 @@ test("a maker can edit, change status, and delete a project", async ({
   await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
   await expect(page.getByText(description, { exact: true })).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Change project status from Active" })
-    .click();
-  await page.getByRole("combobox", { name: "Project status" }).selectOption("COMPLETED");
+  await page.getByRole("button", { name: "Active", exact: true }).click();
+  let statusDialog = page.getByRole("dialog");
+  await statusDialog.getByRole("button", { name: /Completed/ }).click();
+  await statusDialog.getByRole("button", { name: "Update" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Completed" }),
+    page.getByRole("button", { name: "Completed", exact: true }),
   ).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("heading", { name: editedTitle })).toBeVisible();
   await expect(page.getByText(description, { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Change project status from Completed" }),
+    page.getByRole("button", { name: "Completed", exact: true }),
   ).toBeVisible();
 
   const guestContext = await browser.newContext({
@@ -59,16 +60,16 @@ test("a maker can edit, change status, and delete a project", async ({
     guestPage.getByRole("link", { name: "Edit project" }),
   ).toHaveCount(0);
 
-  await page
-    .getByRole("button", { name: "Change project status from Completed" })
-    .click();
-  await page.getByRole("combobox", { name: "Project status" }).selectOption("ARCHIVED");
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  statusDialog = page.getByRole("dialog");
+  await statusDialog.getByRole("button", { name: /Archived/ }).click();
+  await statusDialog.getByRole("button", { name: "Update" }).click();
   await expect(
     page.getByRole("heading", { name: "Archive this project?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Archive project" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Archived" }),
+    page.getByRole("button", { name: "Archived", exact: true }),
   ).toBeVisible();
   await guestPage.goto(projectUrl);
   await expect(guestPage.getByRole("alert")).toContainText(
@@ -76,37 +77,39 @@ test("a maker can edit, change status, and delete a project", async ({
   );
 
   await page.reload();
-  await page
-    .getByRole("button", { name: "Change project status from Archived" })
-    .click();
-  await page.getByText("Restore project", { exact: true }).click();
+  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  statusDialog = page.getByRole("dialog");
+  await expect(statusDialog.getByText("Restore Project", { exact: true })).toBeVisible();
+  await statusDialog.getByRole("button", { name: "Restore" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Completed" }),
+    page.getByRole("button", { name: "Completed", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Change project status from Completed" }),
+    page.getByRole("button", { name: "Completed", exact: true }),
   ).toBeVisible();
   await guestPage.goto(projectUrl);
   await expect(guestPage.getByRole("heading", { name: editedTitle })).toBeVisible();
   await expect(guestPage.getByText("Completed", { exact: true })).toBeVisible();
 
-  await page
-    .getByRole("button", { name: "Change project status from Completed" })
-    .click();
-  await page.getByRole("combobox", { name: "Project status" }).selectOption("ACTIVE");
+  await page.getByRole("button", { name: "Completed", exact: true }).click();
+  statusDialog = page.getByRole("dialog");
+  await statusDialog.getByRole("button", { name: /Active/ }).click();
+  await statusDialog.getByRole("button", { name: "Update" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Active" }),
+    page.getByRole("button", { name: "Active", exact: true }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Change project status from Active" }).click();
-  await page.getByRole("combobox", { name: "Project status" }).selectOption("ARCHIVED");
+  await page.getByRole("button", { name: "Active", exact: true }).click();
+  statusDialog = page.getByRole("dialog");
+  await statusDialog.getByRole("button", { name: /Archived/ }).click();
+  await statusDialog.getByRole("button", { name: "Update" }).click();
   await expect(
     page.getByRole("heading", { name: "Archive this project?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Archive project" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Archived" }),
+    page.getByRole("button", { name: "Archived", exact: true }),
   ).toBeVisible();
   await guestPage.goto(projectUrl);
   await expect(guestPage.getByRole("alert")).toContainText(
@@ -114,16 +117,16 @@ test("a maker can edit, change status, and delete a project", async ({
   );
 
   await page.reload();
-  await page
-    .getByRole("button", { name: "Change project status from Archived" })
-    .click();
-  await page.getByText("Restore project", { exact: true }).click();
+  await page.getByRole("button", { name: "Archived", exact: true }).click();
+  statusDialog = page.getByRole("dialog");
+  await expect(statusDialog.getByText("Restore Project", { exact: true })).toBeVisible();
+  await statusDialog.getByRole("button", { name: "Restore" }).click();
   await expect(
-    page.getByRole("button", { name: "Change project status from Active" }),
+    page.getByRole("button", { name: "Active", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Change project status from Active" }),
+    page.getByRole("button", { name: "Active", exact: true }),
   ).toBeVisible();
   await guestPage.goto(projectUrl);
   await expect(guestPage.getByRole("heading", { name: editedTitle })).toBeVisible();
