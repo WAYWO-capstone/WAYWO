@@ -5,6 +5,7 @@ from unittest.mock import MagicMock
 
 import pytest
 
+from app.media.service import profile_picture_url
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.exceptions import (
     CategoryNotFoundError,
@@ -720,12 +721,12 @@ class TestGetProjectForView:
 
     def test_includes_author_details(self, service, repository, project):
         repository.get_with_author.return_value = (
-            project, "anna", "https://example.invalid/anna.png"
+            project, "anna", "profile-pictures/anna.png"
         )
 
         result = service.get_project_for_view(project.id, None)
 
         assert result["author"] == {
             "username": "anna",
-            "profile_picture_link": "https://example.invalid/anna.png",
+            "profile_picture_link": profile_picture_url("profile-pictures/anna.png"),
         }

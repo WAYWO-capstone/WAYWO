@@ -36,7 +36,7 @@ class CommentRepository:
     @staticmethod
     def _with_author():
         return (
-            select(Comment, User.username, Profile.profile_picture_link)
+            select(Comment, User.username, Profile.profile_picture_key)
             .join(User, User.id == Comment.author_id)
             .outerjoin(Profile, Profile.user_id == User.id)
         )

@@ -7,6 +7,7 @@ from app.accounts.users.models import User
 from app.accounts.users.repository import UserRepository
 from app.accounts.users.schemas import PublicProfileResponse
 from app.core.database import get_session
+from app.media.service import profile_picture_url
 from app.social.exceptions import (
     AlreadyFollowingError,
     FollowNotFoundError,
@@ -82,8 +83,8 @@ def get_public_following(
         FollowingCreatorResponse(
             username=followed_user.username,
             bio=None if profile is None else profile.bio,
-            profile_picture_link=(
-                None if profile is None else profile.profile_picture_link
+            profile_picture_link=profile_picture_url(
+                None if profile is None else profile.profile_picture_key
             ),
             followed_at=follow.followed_at,
         )
@@ -105,8 +106,8 @@ def list_followed_creators(
         FollowingCreatorResponse(
             username=user.username,
             bio=None if profile is None else profile.bio,
-            profile_picture_link=(
-                None if profile is None else profile.profile_picture_link
+            profile_picture_link=profile_picture_url(
+                None if profile is None else profile.profile_picture_key
             ),
             followed_at=follow.followed_at,
         )

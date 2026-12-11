@@ -231,7 +231,7 @@ def test_password_change_keeps_account_and_profile_details(
         Profile(
             user_id=user.id,
             bio="My original bio",
-            profile_picture_link="https://example.com/avatar.png",
+            profile_picture_key="profile-pictures/avatar.png",
         )
     )
     db.flush()
@@ -254,7 +254,7 @@ def test_password_change_keeps_account_and_profile_details(
     assert (user.id, user.username, user.email) == original_identity
     assert profile is not None
     assert profile.bio == "My original bio"
-    assert profile.profile_picture_link == "https://example.com/avatar.png"
+    assert profile.profile_picture_key == "profile-pictures/avatar.png"
     assert stored_other_credentials is not None
     assert stored_other_credentials.password_hash == other_hash
 
