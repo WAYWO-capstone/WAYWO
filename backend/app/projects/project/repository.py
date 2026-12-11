@@ -76,7 +76,7 @@ class ProjectRepository:
 
     def get_with_author(self, project_id: uuid.UUID):
         statement = (
-            select(Project, User.username, Profile.profile_picture_link)
+            select(Project, User.username, Profile.profile_picture_key)
             .outerjoin(User, User.id == Project.author_id)
             .outerjoin(Profile, Profile.user_id == User.id)
             .where(Project.id == project_id)

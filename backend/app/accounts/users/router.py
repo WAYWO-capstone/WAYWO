@@ -1,6 +1,7 @@
 # AI declaration: No substantial AI-generated code
 from fastapi import (
     APIRouter,
+    BackgroundTasks,
     Depends,
     File,
     HTTPException,
@@ -50,6 +51,7 @@ def update_my_profile(
 
 @router.post("/me/picture", response_model=ProfileResponse)
 def upload_my_profile_picture(
+    background_tasks: BackgroundTasks,
     file: UploadFile = File(...),
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session, scope="function"),
@@ -64,6 +66,7 @@ def upload_my_profile_picture(
             content,
             file.content_type or "",
             storage,
+            background_tasks,
         )
     except (UnsupportedImageError, ImageTooLargeError) as exc:
         raise HTTPException(
@@ -74,6 +77,7 @@ def upload_my_profile_picture(
 
 @router.delete("/me/picture", status_code=status.HTTP_204_NO_CONTENT)
 def delete_my_profile_picture(
+    background_tasks: BackgroundTasks,
     current_user: User = Depends(get_current_user),
     session: Session = Depends(get_session, scope="function"),
     storage: ObjectStorage = Depends(get_object_storage),
@@ -84,6 +88,7 @@ def delete_my_profile_picture(
         UserService(UserRepository(session)).delete_profile_picture(
             current_user,
             storage,
+            background_tasks,
         )
     except ProfilePictureNotFoundError as exc:
         raise HTTPException(

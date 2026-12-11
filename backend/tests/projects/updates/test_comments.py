@@ -11,6 +11,7 @@ from app.feed_items.comments.models import COMMENT_BODY_MAX_LENGTH, Comment
 from app.feed_items.comments.repository import CommentRepository
 from app.feed_items.comments.router import router as comments_router
 from app.feed_items.comments.service import CommentService
+from app.media.service import profile_picture_url
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.router import router as project_router
 from app.projects.updates.models import Update
@@ -189,7 +190,7 @@ def test_get_comments_orders_top_level_and_marks_ownership(
     assert comments[0]["author"] == {
         "id": str(owner.id),
         "username": owner.username,
-        "profile_picture_link": "https://example.com/owner.png",
+        "profile_picture_link": profile_picture_url(f"profile-pictures/{owner.username}.png"),
     }
 
     guest_response = comments_client.get(comments_url(published_update))
