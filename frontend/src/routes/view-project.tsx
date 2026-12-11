@@ -97,7 +97,7 @@ function ViewProjectPage() {
       isOwner={isOwner}
       isSavingStatus={statusMutation.isPending}
       statusError={statusMutation.error ? statusChangeError(statusMutation.error) : null}
-      onStatusChange={(status) => statusMutation.mutateAsync(status)}
+      onStatusChange={(status) => statusMutation.mutateAsync(status).then(() => { projectQuery.refetch() })}
       onDeleted={async () => {
         await navigate({ to: "/projects" });
         queryClient.removeQueries({ queryKey: ["project", projectId] });

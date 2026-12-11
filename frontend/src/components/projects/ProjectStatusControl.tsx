@@ -1,9 +1,24 @@
-// AI declaration: Below 50% AI-generated
-import { useState } from "react";
-import { LoaderCircle } from "lucide-react";
+// AI declaration: No substantial AI-generated code
+
 import type { ProjectView } from "@/api/models";
-import { ProjectArchiveDialog } from "@/components/projects/ProjectArchiveDialog";
-import { statusClasses, statusLabel } from "@/lib/project-status";
+import {
+  statusBackgroundSelected,
+  statusClasses,
+  statusLabel,
+} from "@/lib/project-status";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTrigger,
+} from "../ui/Dialog";
+import { Button } from "../ui/Button";
+import { Edit, LoaderCircle } from "lucide-react";
+import { ToggleGroup, ToggleGroupItem } from "../ui/ToggleGroup";
+import { useState } from "react";
+import { cn } from "cn";
+import { ProjectArchiveDialog } from "./ProjectArchiveDialog";
 
 interface ProjectStatusControlProps {
   status: ProjectView["status"];
@@ -13,102 +28,199 @@ interface ProjectStatusControlProps {
   onChange: (status: ProjectView["status"]) => Promise<void>;
 }
 
-export function ProjectStatusControl({
-  status,
-  isOwner,
-  isSaving,
-  error,
-  onChange,
-}: ProjectStatusControlProps) {
-  const [editing, setEditing] = useState(false);
-  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
+interface StatusChangerOption {
+  status: ProjectView["status"];
+  description: string;
+  label: string;
+}
 
-  if (!isOwner || !editing) {
-    const pillClass = `rounded-full px-5 py-1.5 text-sm font-medium ${statusClasses(status)}`;
-    return (
-      <div className="ml-2">
-        {isOwner ? (
-          <button
-            type="button"
-            aria-label={`Change project status from ${statusLabel(status)}`}
-            title="Click to change project status"
-            onClick={() => setEditing(true)}
-            className={`${pillClass} outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-          >
-            {statusLabel(status)}
-          </button>
-        ) : (
-          <span className={pillClass}>{statusLabel(status)}</span>
-        )}
-        {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
-        <ProjectArchiveDialog
-          open={archiveDialogOpen}
-          isSaving={isSaving}
-          error={error}
-          onOpenChange={setArchiveDialogOpen}
-          onConfirm={() => onChange("ARCHIVED")}
-        />
+const renderOption = (option: StatusChangerOption) => {
+  const selectedBackgroundColor = statusBackgroundSelected(option.status);
+  const overrideStyles = `data-pressed:${selectedBackgroundColor} data-pressed:border-accent
+    aria-pressed:${selectedBackgroundColor}
+    hover:${selectedBackgroundColor}`;
+  return (
+    <ToggleGroupItem
+      key={option.status}
+      variant="outline"
+      className={cn(
+        "flex py-4 min-h-18 min-w-100",
+        statusClasses(option.status),
+        overrideStyles,
+      )}
+      value={option.status}
+    >
+      <div className="flex flex-col items-start gap-1 w-full">
+        <div className="font-semibold">{option.label}</div>
+        <div className="text-sm text-muted-foreground text-wrap text-left">
+          {option.description}
+        </div>
       </div>
-    );
+    </ToggleGroupItem>
+  );
+};
+
+const getAvailableOptions = (
+  currentStatus: ProjectView["status"],
+): StatusChangerOption[] => {
+  let options: StatusChangerOption[] = [
+    {
+      status: "DRAFT",
+      description: "The project is a draft, and is not visible to the public.",
+      label: "Draft",
+    },
+    {
+      status: "ACTIVE",
+      description:
+        "The project is actively worked on, and is visible to the public.",
+      label: "Active",
+    },
+    {
+      status: "COMPLETED",
+      description: "The project is completed, and is visible to the public.",
+      label: "Completed",
+    },
+    {
+      status: "ARCHIVED",
+      description: "The project is hidden from the public.",
+      label: "Archived",
+    },
+  ];
+
+  if (currentStatus === "DRAFT") {
+    options = options.filter((option) => option.status !== "ARCHIVED");
+  } else {
+    options = options.filter((option) => option.status !== "DRAFT");
   }
 
-  return (
-    <div className="ml-2">
-      <label className="flex items-center gap-2 text-sm font-semibold text-brand-garnet">
-        <span className="sr-only">Project status</span>
-        {status === "ARCHIVED" ? (
-          <button
-            type="button"
-            autoFocus
-            disabled={isSaving}
-            onClick={() => void onChange("ACTIVE").then(() => setEditing(false)).catch(() => undefined)}
-            onBlur={() => {
-              if (!isSaving) setEditing(false);
-            }}
-            className="min-h-9 rounded-full border border-[#ead7c7] bg-white px-4 py-1.5 text-sm font-medium text-brand-mahogany outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-          >
-            Restore project
-          </button>
-        ) : <select
-          aria-label="Project status"
-          autoFocus
-          value={status}
-          disabled={isSaving}
-          onChange={(event) => {
-            const nextStatus = event.target.value as ProjectView["status"];
-            if (nextStatus === "ARCHIVED") {
-              setArchiveDialogOpen(true);
-              return;
-            }
+  return options;
+};
 
-            void onChange(nextStatus)
-              .then(() => setEditing(false))
-              .catch(() => undefined);
-          }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") setEditing(false);
-          }}
-          onBlur={() => {
-            if (!isSaving) setEditing(false);
-          }}
-          className="min-h-9 rounded-full border border-[#ead7c7] bg-white px-4 py-1.5 text-sm font-medium text-brand-mahogany outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-        >
-          <option value="ACTIVE">Active</option>
-          <option value="COMPLETED">Completed</option>
-          {status === "DRAFT" && <option value="DRAFT">Draft</option>}
-          {status !== "DRAFT" && <option value="ARCHIVED">Archive project</option>}
-        </select>
-        }
-        {isSaving && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-      </label>
-      {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+export default function ProjectStatusControl(props: ProjectStatusControlProps) {
+  const currentStatus = props.status;
+  const pillClass = `rounded-full px-5 py-1.5 text-sm font-medium ${statusClasses(currentStatus)} hover:${statusBackgroundSelected(currentStatus)}`;
+
+  const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
+  const [isArchiveDialogOpen, setIsArchiveDialogOpen] =
+    useState<boolean>(false);
+  const [selectedStatus, setSelectedStatus] =
+    useState<ProjectView["status"]>(currentStatus);
+  if (!props.isOwner) {
+    return <span className={pillClass}>{statusLabel(currentStatus)}</span>;
+  }
+
+  const getHeaderText = () => {
+    if (currentStatus === "ARCHIVED") {
+      return "Restore Project";
+    }
+    return "Update Project Status";
+  };
+
+  const getConfirmButtonText = () => {
+    if (currentStatus === "ARCHIVED") {
+      return "Restore";
+    }
+    return "Update";
+  };
+
+  const handleDialogOpenChange = (open: boolean) => {
+    setIsDialogOpen(open);
+    if (!open) {
+      // reset the toggle group's selected status to the current status when the dialog is closed
+      setSelectedStatus(currentStatus);
+    }
+  };
+
+  return (
+    <>
+      <Dialog open={isDialogOpen} onOpenChange={handleDialogOpenChange}>
+        <DialogTrigger
+          render={
+            <Button variant="outline" className={pillClass}>
+              {statusLabel(currentStatus)}
+              <Edit />
+            </Button>
+          }
+        />
+        <DialogContent className={"min-w-md"}>
+          <DialogHeader>{getHeaderText()}</DialogHeader>
+          <div className="border-border border rounded-lg p-2 font-semibold min-h-12 items-center flex">
+            Current status: {statusLabel(currentStatus)}
+          </div>
+          <div>
+            {currentStatus !== "ARCHIVED" && (
+              <ToggleGroup
+                defaultValue={[currentStatus]}
+                onValueChange={(value) => {
+                  if (value.length > 0) {
+                    setSelectedStatus(value[0] as ProjectView["status"]);
+                  }
+                }}
+                value={[selectedStatus]}
+                orientation="vertical"
+              >
+                {getAvailableOptions(currentStatus).map(renderOption)}
+              </ToggleGroup>
+            )}
+            {currentStatus === "ARCHIVED" && (
+              <div className="text-sm text-muted-foreground">
+                Do you wish to restore this project? It will be visible to the
+                public again, and you can then update its status.
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => handleDialogOpenChange(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              className={"min-w-18"}
+              onClick={() => {
+                let nextStatus = selectedStatus as ProjectView["status"];
+                if (currentStatus === "ARCHIVED") {
+                  nextStatus = "ACTIVE"; // doesn't actually set to active, just needs to be non-archived.
+                  // the mutation called calls the /restore endpoint, which sets it back to the status it had
+                  // before archival.
+                }
+
+                if (nextStatus === "ARCHIVED") {
+                  setIsArchiveDialogOpen(true);
+                  return;
+                }
+
+                console.log("setting next status to", nextStatus);
+                props.onChange(nextStatus).then(() => setIsDialogOpen(false));
+              }}
+              disabled={
+                currentStatus !== "ARCHIVED" && selectedStatus === currentStatus
+              }
+            >
+              {props.isSaving ? (
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+              ) : (
+                getConfirmButtonText()
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <ProjectArchiveDialog
-        open={archiveDialogOpen}
-        isSaving={isSaving}
-        error={error}
-        onOpenChange={setArchiveDialogOpen}
-        onConfirm={() => onChange("ARCHIVED").then(() => setEditing(false))}
+        open={isArchiveDialogOpen}
+        isSaving={props.isSaving}
+        error={props.error}
+        onOpenChange={setIsArchiveDialogOpen}
+        onConfirm={() =>
+          props.onChange("ARCHIVED").then(() => {
+            setIsArchiveDialogOpen(false);
+            setIsDialogOpen(false);
+          })
+        }
       />
-    </div>
+    </>
   );
 }
+getAvailableOptions;
