@@ -1,12 +1,20 @@
 // AI declaration: Below 50% AI-generated
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CircleAlert,
+  Download,
+  Link2,
+  LoaderCircle,
+  Plus,
+  X,
+} from "lucide-react";
 import { useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
   attachResource,
   createProjectResourceLink,
+  getProjectResourceFile,
   getProjectResourceLinks,
   getProjectResources,
 } from "@/api/resources";
@@ -38,11 +46,55 @@ function EmptyList() {
 }
 
 function ResourceRow({ resource }: { resource: ProjectResource }) {
+  const download = useMutation({
+    networkMode: "always",
+    mutationFn: async () => {
+      const file = await getProjectResourceFile(
+        resource.project_id,
+        resource.id,
+      );
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = resource.filename;
+      document.body.append(link);
+
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    },
+  });
+
   return (
     <FileRow
       filename={resource.filename}
       label={resource.title}
       size={resource.size}
+      action={
+        <button
+          type="button"
+          onClick={() => download.mutate()}
+          disabled={download.isPending}
+          aria-busy={download.isPending}
+          aria-label={`Download ${resource.title}`}
+          title="Download file"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
+        >
+          {download.isPending ? (
+            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="size-4" aria-hidden="true" />
+          )}
+        </button>
+      }
+      error={
+        download.isError
+          ? "Could not download this file. Try again."
+          : undefined
+      }
     />
   );
 }
