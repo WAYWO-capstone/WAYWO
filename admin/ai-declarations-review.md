@@ -151,7 +151,7 @@ Totals: 295 files. 43 at 50% or more, 109 below 50%, 143 with no substantial AI 
 | [x] | [frontend/src/main.tsx](../frontend/src/main.tsx) | No substantial | 0.00 | 100% | - |
 | [x] | [frontend/src/router.tsx](../frontend/src/router.tsx) | No substantial | 0.00 | 100% | - |
 | [x] | [frontend/src/routes/__root.tsx](../frontend/src/routes/__root.tsx) | No substantial | 0.00 | 100% | - |
-| [x] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | Below 50% | 0.00 | 82% | - |
+| [x] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | Below 50% | 0.00 | 82% | Generated `RegistrationCompletedMessage()` |
 | [x] | [frontend/vite.config.ts](../frontend/vite.config.ts) | No substantial | 0.00 | 86% | - |
 
 ## houda-filali (10 files)
