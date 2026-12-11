@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ProjectListTabs, type ProjectList } from "@/components/projects/ProjectListTabs";
 import { ApiError } from "@/api/client";
 import { getMyArchivedProjects, getMyDrafts, getMyPublishedProjects } from "@/api/projects";
+import { useIsAuthenticated } from "@/lib/auth";
 import { archivedAtLabel } from "@/lib/project-status";
 
 export const Route = createFileRoute("/projects")({
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/projects")({
 
 function ProjectsPage() {
   const [list, setList] = useState<ProjectList>("published");
+  const isLoggedIn = useIsAuthenticated();
   const projectsQuery = useQuery({
     queryKey: ["my-projects", list],
     queryFn: async () =>
@@ -27,12 +29,14 @@ function ProjectsPage() {
     <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
-        <Link
-          to="/create-project"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <Plus aria-hidden="true" className="size-4" /> Create project
-        </Link>
+        {isLoggedIn && (
+          <Link
+            to="/create-project"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Plus aria-hidden="true" className="size-4" /> Create project
+          </Link>
+        )}
       </div>
       <ProjectListTabs list={list} onSelect={setList} />
 

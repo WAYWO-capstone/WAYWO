@@ -57,6 +57,7 @@ Run these from `frontend/`:
 | `bun run test:e2e:ui` | Open the visual mode, great for writing and debugging |
 | `bun run test:e2e:report` | See the report of the last run |
 | `bun run test:e2e e2e/auth/login.spec.ts` | Run one file |
+| `bun run test:e2e --grep "@permission"` | Run the permission E2E tests |
 
 ## Writing a test
 

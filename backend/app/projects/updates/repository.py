@@ -1,4 +1,4 @@
-# AI declaration: Below 50% AI-generated
+# AI declaration: 50% or more AI-generated
 import uuid
 from typing import cast
 
@@ -75,7 +75,7 @@ class UpdateRepository:
     def list_for_project(
         self,
         project_id: uuid.UUID,
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
         *,
         options: UpdateListOptions,
     ) -> tuple[list[UpdateRow], int]:

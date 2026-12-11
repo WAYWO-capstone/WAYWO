@@ -1,12 +1,18 @@
-# AI declaration: Below 50% AI-generated
+# AI declaration: 50% or more AI-generated
 import uuid
 
 from fastapi import BackgroundTasks
 
 from app.core.common import utcnow
 from app.media.service import StoredObjectLocation, profile_picture_url
+from app.feed_items.comments.exceptions import ProjectCommentsClosedError
+from app.feed_items.comments.repository import CommentRow
+from app.feed_items.comments.schemas import CommentAuthorRead, CommentRead
+from app.feed_items.comments.service import CommentService
+from app.media.service import StoredObjectLocation
 from app.projects.project.enums import ProjectStatus
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
+from app.projects.project.models import Project
 from app.projects.project.repository import ProjectRepository
 from app.projects.project.schemas import ProjectAuthorRead
 from app.projects.updates.enums import (
@@ -41,10 +47,12 @@ class UpdateService:
         repository: UpdateRepository,
         project_repository: ProjectRepository,
         media_service: UpdateMediaService,
+        comment_service: CommentService,
     ):
         self._repo = repository
         self._project_repo = project_repository
         self._media_service = media_service
+        self._comments = comment_service
 
     def create_project_update(
         self,
@@ -182,7 +190,7 @@ class UpdateService:
     def list_project_updates(
         self,
         project_id: uuid.UUID,
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
         *,
         options: UpdateListOptions,
     ) -> tuple[list[UpdateRead], int]:
@@ -204,6 +212,63 @@ class UpdateService:
         )
         items = [self._to_read(row, viewer_id) for row in rows]
         return items, total
+
+    def list_comments(
+        self, update_id: uuid.UUID, viewer_id: uuid.UUID | None
+    ) -> list[CommentRead]:
+        project = self._get_project_for_update_comments(update_id, viewer_id)
+        return [
+            self._to_comment_read(row, project.id, viewer_id)
+            for row in self._comments.list_comments(update_id)
+        ]
+
+    def create_comment(
+        self, update_id: uuid.UUID, author_id: uuid.UUID, body: str
+    ) -> CommentRead:
+        project = self._get_project_for_update_comments(update_id, author_id)
+        if not project.accepts_interactions:
+            raise ProjectCommentsClosedError("This project does not accept comments")
+
+        row = self._comments.create_comment(update_id, author_id, body)
+        return self._to_comment_read(row, project.id, author_id)
+
+    def _get_project_for_update_comments(
+        self, update_id: uuid.UUID, viewer_id: uuid.UUID | None
+    ) -> Project:
+        update = self._repo.get(update_id)
+        if update is None:
+            raise UpdateNotFoundError(update_id)
+
+        project = self._project_repo.get(update.project_id)
+        if project is None:
+            raise UpdateNotFoundError(update_id)
+        if viewer_id is not None and project.author_id == viewer_id:
+            return project
+        if not project.accepts_interactions or (
+            not update.public and (viewer_id is None or update.author_id != viewer_id)
+        ):
+            raise UpdateNotFoundError(update_id)
+        return project
+
+    @staticmethod
+    def _to_comment_read(
+        row: CommentRow, project_id: uuid.UUID, viewer_id: uuid.UUID | None
+    ) -> CommentRead:
+        comment, username, profile_picture_link = row
+        return CommentRead(
+            id=comment.id,
+            update_id=comment.feed_item_id,
+            project_id=project_id,
+            author_id=comment.author_id,
+            body=comment.body,
+            created_at=comment.created_at,
+            is_mine=comment.author_id == viewer_id,
+            author=CommentAuthorRead(
+                id=comment.author_id,
+                username=username,
+                profile_picture_link=profile_picture_link,
+            ),
+        )
 
     def _get_owned_update(
         self,
@@ -278,7 +343,7 @@ class UpdateService:
     def _to_read(
         self,
         row: tuple[Update, str | None, str | None],
-        viewer_id: uuid.UUID,
+        viewer_id: uuid.UUID | None,
     ) -> UpdateRead:
         update, username, profile_picture_key = row
         outgoing_reads = [

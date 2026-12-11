@@ -423,6 +423,23 @@ export interface paths {
         patch: operations["edit_project_resource_projects__project_id__resources__resource_id__patch"];
         trace?: never;
     };
+    "/projects/{project_id}/resources/{resource_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Project Resource */
+        get: operations["download_project_resource_projects__project_id__resources__resource_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{project_id}/restore": {
         parameters: {
             query?: never;
@@ -523,6 +540,24 @@ export interface paths {
         post?: never;
         /** Delete Update Media */
         delete: operations["delete_update_media_projects__project_id__updates__update_id__media__media_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/updates/{update_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Update Comments */
+        get: operations["list_update_comments_updates__update_id__comments_get"];
+        put?: never;
+        /** Create Update Comment */
+        post: operations["create_update_comment_updates__update_id__comments_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -724,6 +759,58 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+        };
+        /** CommentAuthorRead */
+        CommentAuthorRead: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Profile Picture Link */
+            profile_picture_link: string | null;
+            /** Username */
+            username: string;
+        };
+        /** CommentCreate */
+        CommentCreate: {
+            /** Body */
+            body: string;
+        };
+        /** CommentRead */
+        CommentRead: {
+            author: components["schemas"]["CommentAuthorRead"];
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /**
+             * Project Id
+             * Format: uuid
+             */
+            project_id: string;
+            /** Responses */
+            responses?: components["schemas"]["CommentRead"][];
+            /**
+             * Update Id
+             * Format: uuid
+             */
+            update_id: string;
         };
         /**
          * CreatorFollowResponse
@@ -1001,6 +1088,11 @@ export interface components {
              * Format: uuid
              */
             upload_id: string;
+        };
+        /** ResourceDownload */
+        ResourceDownload: {
+            /** Download Url */
+            download_url: string;
         };
         /**
          * ResourceEdit
@@ -2270,6 +2362,38 @@ export interface operations {
             };
         };
     };
+    download_project_resource_projects__project_id__resources__resource_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                resource_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourceDownload"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     restore_project_projects__project_id__restore_post: {
         parameters: {
             query?: never;
@@ -2556,6 +2680,107 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_update_comments_updates__update_id__comments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"][];
+                };
+            };
+            /** @description Update does not exist or is not visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_update_comment_updates__update_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                update_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommentRead"];
+                };
+            };
+            /** @description Comment body is blank, too long, or contains a null character */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Project does not accept comments */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Update does not exist or is not visible */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

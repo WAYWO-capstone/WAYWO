@@ -1,4 +1,4 @@
-// AI declaration: No substantial AI-generated code
+// AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";

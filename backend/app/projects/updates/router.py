@@ -14,7 +14,10 @@ from fastapi import (
 )
 
 from app.media.exceptions import MediaAttachmentUnavailableError
-from app.projects.project.dependencies import get_current_user_id
+from app.projects.project.dependencies import (
+    get_current_user_id,
+    get_optional_current_user_id,
+)
 from app.projects.project.exceptions import ProjectNotFoundError, ProjectNotOwnedError
 from app.projects.updates.dependencies import get_update_service
 from app.projects.updates.exceptions import (
@@ -101,7 +104,7 @@ def create_project_update(
 @router.get("/{project_id}/updates", response_model=UpdateHistoryPage)
 def get_project_history(
     project_id: uuid.UUID,
-    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    user_id: Annotated[uuid.UUID | None, Depends(get_optional_current_user_id)],
     service: Annotated[UpdateService, Depends(get_update_service)],
     options: Annotated[UpdateListOptions, Query()],
 ) -> UpdateHistoryPage:
