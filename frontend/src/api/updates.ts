@@ -3,6 +3,8 @@
 import { api, ApiError, unwrap } from "@/api/client";
 import type {
   ProjectUpdate,
+  NewUpdateComment,
+  UpdateComment,
   UpdateMedia,
   UpdateReferenceCreate,
   UpdateSort,
@@ -10,6 +12,7 @@ import type {
 } from "@/api/models";
 
 export const UPDATE_PAGE_SIZE = 20;
+export const COMMENT_BODY_MAX_LENGTH = 2000;
 
 const updatePath = (projectId: string, updateId: string) => ({
   path: { project_id: projectId, update_id: updateId },
@@ -112,6 +115,30 @@ export function getUpdateMedia(projectId: string, updateId: string): Promise<Upd
   return unwrap(
     api.GET("/projects/{project_id}/updates/{update_id}/media", {
       params: updatePath(projectId, updateId),
+    }),
+  );
+}
+
+export function getUpdateComments(
+  updateId: string,
+  signal?: AbortSignal,
+): Promise<UpdateComment[]> {
+  return unwrap(
+    api.GET("/updates/{update_id}/comments", {
+      params: { path: { update_id: updateId } },
+      signal,
+    }),
+  );
+}
+
+export function createUpdateComment(
+  updateId: string,
+  comment: NewUpdateComment,
+): Promise<UpdateComment> {
+  return unwrap(
+    api.POST("/updates/{update_id}/comments", {
+      params: { path: { update_id: updateId } },
+      body: comment,
     }),
   );
 }

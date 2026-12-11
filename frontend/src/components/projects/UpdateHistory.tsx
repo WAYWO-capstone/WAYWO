@@ -34,6 +34,8 @@ interface UpdateHistoryProps {
   targetUpdateId?: string;
   previewUpdates?: ProjectUpdate[];
   canManage?: boolean;
+  showComments?: boolean;
+  projectMakerUsername?: string;
   emptyState?: ReactNode;
 }
 
@@ -42,6 +44,8 @@ export function UpdateHistory({
   targetUpdateId,
   previewUpdates = [],
   canManage = false,
+  showComments = false,
+  projectMakerUsername,
   emptyState,
 }: UpdateHistoryProps) {
   const [sortOption, setSortOption] = useState<UpdateHistorySortOptions>(
@@ -217,6 +221,8 @@ export function UpdateHistory({
             updates={updates}
             projectId={projectId}
             canManage={canManage}
+            commentsEnabled={showComments}
+            projectMakerUsername={projectMakerUsername}
           />
         )}
         {targetUpdateId &&

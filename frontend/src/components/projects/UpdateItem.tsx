@@ -4,6 +4,7 @@ import { DeleteUpdateDialog } from "@/components/projects/DeleteUpdateDialog";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";
 import { UPDATE_REFERENCE_REASON_LABELS } from "@/components/projects/update-reference-reasons";
 import { UPDATE_TYPE_STYLES } from "@/components/projects/update-types";
+import { UpdateComments } from "@/components/projects/UpdateComments";
 import { formatFileSize } from "@/lib/uploads/format";
 import { fileExtension, isImageType } from "@/lib/uploads/validate";
 import {
@@ -18,12 +19,16 @@ interface UpdateItemProps {
   update: ProjectUpdate;
   projectId?: string;
   canManage?: boolean;
+  commentsEnabled?: boolean;
+  projectMakerUsername?: string;
 }
 
 export function UpdateItem({
   update,
   projectId,
   canManage = false,
+  commentsEnabled = false,
+  projectMakerUsername,
 }: UpdateItemProps) {
   const type = UPDATE_TYPE_STYLES[update.type];
   const navigate = useNavigate();
@@ -108,12 +113,33 @@ export function UpdateItem({
             <Heart className="size-[22px] text-brand-garnet" strokeWidth={2.5} aria-hidden="true" />
             Likes
           </span>
-          <span className="flex items-center gap-1.5">
-            <MessageCircle className="size-[22px]" aria-hidden="true" />
-            <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
-            <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
-          </span>
+          {commentsEnabled ? (
+            <a
+              href={`#comments-${update.id}`}
+              aria-label={`View comments on ${update.title}`}
+              className="flex items-center gap-1.5 hover:text-brand-rust"
+            >
+              <MessageCircle className="size-[22px]" aria-hidden="true" />
+              <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
+              <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
+            </a>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <MessageCircle className="size-[22px]" aria-hidden="true" />
+              <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
+              <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
+            </span>
+          )}
         </div>
+
+        {commentsEnabled && (
+          <UpdateComments
+            updateId={update.id}
+            projectId={update.project_id}
+            updateTitle={update.title}
+            projectMakerUsername={projectMakerUsername ?? ""}
+          />
+        )}
 
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-2.5">
           <div className="text-xs leading-5 text-brand-mahogany">
@@ -237,10 +263,14 @@ export function UpdateTimeline({
   updates,
   projectId,
   canManage = false,
+  commentsEnabled = false,
+  projectMakerUsername,
 }: {
   updates: ProjectUpdate[];
   projectId?: string;
   canManage?: boolean;
+  commentsEnabled?: boolean;
+  projectMakerUsername?: string;
 }) {
   return (
     <div className="relative">
@@ -252,6 +282,8 @@ export function UpdateTimeline({
             update={update}
             projectId={projectId}
             canManage={canManage}
+            commentsEnabled={commentsEnabled}
+            projectMakerUsername={projectMakerUsername}
           />
         ))}
       </ol>

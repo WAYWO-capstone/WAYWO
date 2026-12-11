@@ -16,6 +16,13 @@
   --color-brand-rust: #a44200;
   --color-brand-clay: #a77f60;
   --color-brand-bronze: #d58936;
+  --color-comment-border: #ead7c7;
+  --color-comment-surface: #fbf0e4;
+  --color-comment-accent: #f5e7cc;
+  --color-comment-muted: #806b61;
+  --color-comment-skeleton: #f1e4d7;
+  --color-comment-avatar: #5e4b91;
+  --color-comment-disabled: #cda9a4;
 }
 
 :root {
