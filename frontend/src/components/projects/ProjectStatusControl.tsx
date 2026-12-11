@@ -99,15 +99,15 @@ const getAvailableOptions = (
 export default function ProjectStatusControl(props: ProjectStatusControlProps) {
   const currentStatus = props.status;
   const pillClass = `rounded-full px-5 py-1.5 text-sm font-medium ${statusClasses(currentStatus)} hover:${statusBackgroundSelected(currentStatus)}`;
-  if (!props.isOwner) {
-    return <span className={pillClass}>{statusLabel(currentStatus)}</span>;
-  }
 
   const [isDialogOpen, setIsDialogOpen] = useState<boolean>(false);
   const [isArchiveDialogOpen, setIsArchiveDialogOpen] =
     useState<boolean>(false);
   const [selectedStatus, setSelectedStatus] =
     useState<ProjectView["status"]>(currentStatus);
+  if (!props.isOwner) {
+    return <span className={pillClass}>{statusLabel(currentStatus)}</span>;
+  }
 
   const getHeaderText = () => {
     if (currentStatus === "ARCHIVED") {
@@ -171,7 +171,10 @@ export default function ProjectStatusControl(props: ProjectStatusControlProps) {
           </div>
 
           <DialogFooter>
-            <Button variant="outline" onClick={() => handleDialogOpenChange(false)}>
+            <Button
+              variant="outline"
+              onClick={() => handleDialogOpenChange(false)}
+            >
               Cancel
             </Button>
             <Button
