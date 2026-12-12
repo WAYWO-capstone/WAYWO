@@ -18,6 +18,7 @@ interface UpdateCommentThreadProps {
   error: unknown;
   onRetry: () => void;
   projectMakerUsername: string;
+  commentsDisabledMessage: string | null;
 }
 
 function loadErrorMessage(error: unknown): string {
@@ -42,6 +43,7 @@ export function UpdateCommentThread({
   error,
   onRetry,
   projectMakerUsername,
+  commentsDisabledMessage,
 }: UpdateCommentThreadProps) {
   if (!isEnabled && comments === undefined) return null;
 
@@ -119,7 +121,8 @@ export function UpdateCommentThread({
           </span>
           <h4 className="mt-3 font-semibold text-brand-mahogany">No comments yet</h4>
           <p className="mt-1 max-w-md text-sm text-comment-muted">
-            Be the first to ask a question or share a tip about this update.
+            {commentsDisabledMessage ??
+              "Be the first to ask a question or share a tip about this update."}
           </p>
         </div>
       </>

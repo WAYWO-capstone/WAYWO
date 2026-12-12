@@ -4,8 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, act } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import type { UpdateComment } from "@/api/models";
-import type { ProjectUpdate } from "@/api/models";
+import type { ProjectStatus, ProjectUpdate, UpdateComment } from "@/api/models";
 import { UpdateComments } from "@/components/projects/UpdateComments";
 import { UpdateItem } from "@/components/projects/UpdateItem";
 
@@ -86,6 +85,7 @@ function renderComments(
     defaultOptions: { queries: { retry: false } },
   }),
   isOpen = true,
+  projectStatus: ProjectStatus = "ACTIVE",
 ) {
   return render(
     <QueryClientProvider client={queryClient}>
@@ -94,6 +94,7 @@ function renderComments(
         projectId={PROJECT_ID}
         updateTitle="Build progress"
         projectMakerUsername="maker-last"
+        projectStatus={projectStatus}
         isOpen={isOpen}
         onCommentCountChange={vi.fn()}
       />
@@ -189,6 +190,20 @@ describe("update comments", () => {
     expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toContain(
       "/register?redirect=%2Fview-project%3FprojectId%3Dproject-1%26updateId%3Dupdate-1",
     );
+  });
+
+  test("explains that draft projects cannot receive comments", async () => {
+    renderComments(undefined, true, "DRAFT");
+
+    expect(
+      await screen.findByText(
+        "Comments are unavailable because this project is a draft. Publish it to let people comment.",
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByRole("textbox", { name: "Write a comment" })).toBeNull();
+    expect(fetchMock.mock.calls.map(([request]) => (request as Request).method)).toEqual([
+      "GET",
+    ]);
   });
 
   test("toggles the comments thread and shows the count including replies", async () => {

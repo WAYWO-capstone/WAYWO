@@ -1,5 +1,5 @@
 // AI declaration: Below 50% AI-generated
-import type { ProjectUpdate } from "@/api/models";
+import type { ProjectStatus, ProjectUpdate } from "@/api/models";
 import { DeleteUpdateDialog } from "@/components/projects/DeleteUpdateDialog";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";
 import { UPDATE_REFERENCE_REASON_LABELS } from "@/components/projects/update-reference-reasons";
@@ -20,6 +20,7 @@ interface UpdateItemProps {
   update: ProjectUpdate;
   projectId?: string;
   canManage?: boolean;
+  projectStatus?: ProjectStatus;
   commentsEnabled?: boolean;
   projectMakerUsername?: string;
 }
@@ -28,6 +29,7 @@ export function UpdateItem({
   update,
   projectId,
   canManage = false,
+  projectStatus,
   commentsEnabled = false,
   projectMakerUsername,
 }: UpdateItemProps) {
@@ -153,6 +155,7 @@ export function UpdateItem({
             projectId={update.project_id}
             updateTitle={update.title}
             projectMakerUsername={projectMakerUsername ?? ""}
+            projectStatus={projectStatus}
             isOpen={areCommentsOpen}
             onCommentCountChange={setCommentCount}
           />
@@ -280,12 +283,14 @@ export function UpdateTimeline({
   updates,
   projectId,
   canManage = false,
+  projectStatus,
   commentsEnabled = false,
   projectMakerUsername,
 }: {
   updates: ProjectUpdate[];
   projectId?: string;
   canManage?: boolean;
+  projectStatus?: ProjectStatus;
   commentsEnabled?: boolean;
   projectMakerUsername?: string;
 }) {
@@ -299,6 +304,7 @@ export function UpdateTimeline({
             update={update}
             projectId={projectId}
             canManage={canManage}
+            projectStatus={projectStatus}
             commentsEnabled={commentsEnabled}
             projectMakerUsername={projectMakerUsername}
           />

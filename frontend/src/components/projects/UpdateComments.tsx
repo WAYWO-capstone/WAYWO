@@ -2,7 +2,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { getUpdateComments } from "@/api/updates";
-import type { UpdateComment } from "@/api/models";
+import type { ProjectStatus, UpdateComment } from "@/api/models";
 import { UpdateCommentComposer } from "@/components/projects/UpdateCommentComposer";
 import { UpdateCommentThread } from "@/components/projects/UpdateCommentThread";
 
@@ -11,6 +11,7 @@ interface UpdateCommentsProps {
   projectId: string;
   updateTitle: string;
   projectMakerUsername: string;
+  projectStatus?: ProjectStatus;
   isOpen: boolean;
   onCommentCountChange: (count: number) => void;
 }
@@ -28,6 +29,7 @@ export function UpdateComments({
   projectId,
   updateTitle,
   projectMakerUsername,
+  projectStatus,
   isOpen,
   onCommentCountChange,
 }: UpdateCommentsProps) {
@@ -42,6 +44,12 @@ export function UpdateComments({
     queryFn: ({ signal }) => getUpdateComments(updateId, signal),
     enabled: isCommentsEnabled,
   });
+  const commentsDisabledMessage =
+    projectStatus === "DRAFT"
+      ? "Comments are unavailable because this project is a draft. Publish it to let people comment."
+      : projectStatus === "ARCHIVED"
+        ? "Comments are unavailable because this project is archived."
+        : null;
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -98,12 +106,21 @@ export function UpdateComments({
         error={commentsQuery.error}
         onRetry={() => void commentsQuery.refetch()}
         projectMakerUsername={projectMakerUsername}
+        commentsDisabledMessage={commentsDisabledMessage}
       />
-      <UpdateCommentComposer
-        updateId={updateId}
-        projectId={projectId}
-        onCommentCreated={handleCommentCreated}
-      />
+      {commentsDisabledMessage ? (
+        commentsQuery.data?.length || commentsQuery.isError ? (
+          <p role="status" className="rounded-lg border border-comment-border bg-comment-surface px-3 py-2 text-sm text-comment-muted">
+            {commentsDisabledMessage}
+          </p>
+        ) : null
+      ) : (
+        <UpdateCommentComposer
+          updateId={updateId}
+          projectId={projectId}
+          onCommentCreated={handleCommentCreated}
+        />
+      )}
     </section>
   );
 }
