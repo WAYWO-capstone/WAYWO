@@ -12,7 +12,7 @@ vi.mock("@/lib/auth", () => ({
 
 afterEach(cleanup);
 
-const profile = {
+const PROFILE = {
   username: "ada",
   bio: null,
   pictureUrl: null,
@@ -71,7 +71,7 @@ describe("public profile projects", () => {
 
   test("shows the creator's projects and the count", () => {
     render(
-      <PublicProfilePage profile={profile} projects={toProfileProjects([project()])} />,
+      <PublicProfilePage profile={PROFILE} projects={toProfileProjects([project()])} />,
     );
 
     expect(screen.getByRole("heading", { name: "Crochet tote" })).toBeTruthy();
@@ -82,13 +82,13 @@ describe("public profile projects", () => {
 
   test("shows an empty state only after the list has loaded", () => {
     const { rerender } = render(
-      <PublicProfilePage profile={profile} projectsPending />,
+      <PublicProfilePage profile={PROFILE} projectsPending />,
     );
 
     expect(screen.getByRole("status").textContent).toContain("Loading projects");
     expect(screen.queryByText("No projects yet")).toBeNull();
 
-    rerender(<PublicProfilePage profile={profile} projects={[]} />);
+    rerender(<PublicProfilePage profile={PROFILE} projects={[]} />);
 
     expect(screen.getByText("No projects yet")).toBeTruthy();
     expect(screen.getByText("projects").nextElementSibling?.textContent).toBe("0");
