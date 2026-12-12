@@ -10,6 +10,16 @@ interface UpdateCommentsProps {
   projectId: string;
   updateTitle: string;
   projectMakerUsername: string;
+  isOpen: boolean;
+  onCommentCountChange: (count: number) => void;
+}
+
+function countComments(comments: UpdateComment[]): number {
+  return comments.reduce(
+    (total, comment) =>
+      total + 1 + countComments(comment.responses ?? []),
+    0,
+  );
 }
 
 export function UpdateComments({
@@ -17,13 +27,15 @@ export function UpdateComments({
   projectId,
   updateTitle,
   projectMakerUsername,
+  isOpen,
+  onCommentCountChange,
 }: UpdateCommentsProps) {
   const sectionRef = useRef<HTMLElement>(null);
   const [isNearViewport, setIsNearViewport] = useState(false);
   const queryClient = useQueryClient();
   const queryKey = ["update-comments", updateId] as const;
   const isCommentsEnabled =
-    isNearViewport || typeof IntersectionObserver === "undefined";
+    isOpen || isNearViewport || typeof IntersectionObserver === "undefined";
   const commentsQuery = useQuery({
     queryKey,
     queryFn: ({ signal }) => getUpdateComments(updateId, signal),
@@ -35,6 +47,7 @@ export function UpdateComments({
     if (!section || typeof IntersectionObserver === "undefined") return;
 
     const scrollContainer = section.closest("[data-update-history-scroll-container]");
+    const observationTarget = section.closest("article") ?? section;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
@@ -44,9 +57,15 @@ export function UpdateComments({
       },
       { root: scrollContainer, rootMargin: "200px 0px" },
     );
-    observer.observe(section);
+    observer.observe(observationTarget);
     return () => observer.disconnect();
   }, [updateId]);
+
+  useEffect(() => {
+    if (commentsQuery.data) {
+      onCommentCountChange(countComments(commentsQuery.data));
+    }
+  }, [commentsQuery.data, onCommentCountChange]);
 
   async function handleCommentCreated(comment: UpdateComment) {
     await queryClient.cancelQueries({ queryKey, exact: true });
@@ -66,6 +85,7 @@ export function UpdateComments({
       ref={sectionRef}
       id={`comments-${updateId}`}
       aria-label={`Comments for ${updateTitle}`}
+      hidden={!isOpen}
       className="mt-3 scroll-mt-4 space-y-4 border-t border-border pt-4"
     >
       <UpdateCommentThread

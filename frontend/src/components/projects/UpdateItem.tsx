@@ -14,6 +14,7 @@ import {
 } from "@/lib/update-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, FileText, Heart, MessageCircle, Pencil } from "lucide-react";
+import { useState } from "react";
 
 interface UpdateItemProps {
   update: ProjectUpdate;
@@ -30,6 +31,8 @@ export function UpdateItem({
   commentsEnabled = false,
   projectMakerUsername,
 }: UpdateItemProps) {
+  const [commentCount, setCommentCount] = useState<number | null>(null);
+  const [areCommentsOpen, setAreCommentsOpen] = useState(false);
   const type = UPDATE_TYPE_STYLES[update.type];
   const navigate = useNavigate();
   const editSearch = { projectId: update.project_id, updateId: update.id };
@@ -114,15 +117,23 @@ export function UpdateItem({
             Likes
           </span>
           {commentsEnabled ? (
-            <a
-              href={`#comments-${update.id}`}
-              aria-label={`View comments on ${update.title}`}
+            <button
+              type="button"
+              aria-label={`${areCommentsOpen ? "Hide" : "Show"} comments on ${update.title}`}
+              aria-expanded={areCommentsOpen}
+              aria-controls={`comments-${update.id}`}
+              onClick={() => setAreCommentsOpen((isOpen) => !isOpen)}
               className="flex items-center gap-1.5 hover:text-brand-rust"
             >
               <MessageCircle className="size-[22px]" aria-hidden="true" />
-              <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
-              <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
-            </a>
+              <span className="underline decoration-1 underline-offset-[3px]">
+                Comments{commentCount === null ? "" : ` (${commentCount})`}
+              </span>
+              <ChevronRight
+                className={`-ml-1 size-4 transition-transform ${areCommentsOpen ? "rotate-90" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
           ) : (
             <span className="flex items-center gap-1.5">
               <MessageCircle className="size-[22px]" aria-hidden="true" />
@@ -138,6 +149,8 @@ export function UpdateItem({
             projectId={update.project_id}
             updateTitle={update.title}
             projectMakerUsername={projectMakerUsername ?? ""}
+            isOpen={areCommentsOpen}
+            onCommentCountChange={setCommentCount}
           />
         )}
 

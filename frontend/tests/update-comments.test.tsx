@@ -4,7 +4,9 @@ import { cleanup, fireEvent, render, screen, waitFor, act } from "@testing-libra
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { UpdateComment } from "@/api/models";
+import type { ProjectUpdate } from "@/api/models";
 import { UpdateComments } from "@/components/projects/UpdateComments";
+import { UpdateItem } from "@/components/projects/UpdateItem";
 
 const auth = vi.hoisted(() => ({ isAuthenticated: true }));
 
@@ -30,10 +32,26 @@ vi.mock("@tanstack/react-router", () => ({
       {children}
     </a>
   ),
+  useNavigate: () => vi.fn(),
 }));
 
 const UPDATE_ID = "update-1";
 const PROJECT_ID = "project-1";
+
+function makeUpdate(): ProjectUpdate {
+  return {
+    id: UPDATE_ID,
+    project_id: PROJECT_ID,
+    author_id: "project-maker",
+    title: "Build progress",
+    body: "Making progress",
+    type: "PROGRESS",
+    public: true,
+    created_at: "2026-12-10T12:00:00Z",
+    updated_at: "2026-12-10T12:00:00Z",
+    author: { username: "maker-last", profile_picture_link: null },
+  };
+}
 
 function makeComment(
   id: string,
@@ -66,6 +84,7 @@ function renderComments(
   queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   }),
+  isOpen = true,
 ) {
   return render(
     <QueryClientProvider client={queryClient}>
@@ -74,6 +93,8 @@ function renderComments(
         projectId={PROJECT_ID}
         updateTitle="Build progress"
         projectMakerUsername="maker-last"
+        isOpen={isOpen}
+        onCommentCountChange={vi.fn()}
       />
     </QueryClientProvider>,
   );
@@ -167,6 +188,39 @@ describe("update comments", () => {
     expect(screen.getByRole("link", { name: "Sign up" }).getAttribute("href")).toContain(
       "/register?redirect=%2Fview-project%3FprojectId%3Dproject-1%26updateId%3Dupdate-1",
     );
+  });
+
+  test("toggles the comments thread and shows the count including replies", async () => {
+    comments = [
+      makeComment("first", "First comment", {
+        responses: [makeComment("reply", "A reply")],
+      }),
+      makeComment("second", "Second comment"),
+    ];
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <UpdateItem update={makeUpdate()} commentsEnabled />
+      </QueryClientProvider>,
+    );
+
+    const toggle = screen.getByRole("button", {
+      name: "Show comments on Build progress",
+    });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(await screen.findByText("Comments (3)")).toBeTruthy();
+    expect(screen.queryByRole("region", { name: "Comments for Build progress" })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(await screen.findByText("First comment")).toBeTruthy();
+    expect(screen.getByText("A reply")).toBeTruthy();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByRole("region", { name: "Comments for Build progress" })).toBeNull();
   });
 
   test("posts a comment and adds it to the thread without reloading", async () => {
@@ -428,7 +482,7 @@ describe("update comments", () => {
     }
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver);
 
-    renderComments();
+    renderComments(undefined, false);
     expect(fetchMock).not.toHaveBeenCalled();
     expect(screen.queryByText("Loading comments...")).toBeNull();
     expect(screen.queryByText("No comments yet")).toBeNull();
