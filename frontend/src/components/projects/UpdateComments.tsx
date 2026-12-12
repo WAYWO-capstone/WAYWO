@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { getUpdateComments } from "@/api/updates";

@@ -1,3 +1,4 @@
+// AI declaration: 50% or more AI-generated
 import { Button } from "@/components/ui/Button";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ApiError } from "@/api/client";
