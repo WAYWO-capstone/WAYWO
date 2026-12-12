@@ -119,7 +119,11 @@ export function UpdateItem({
           {commentsEnabled ? (
             <button
               type="button"
-              aria-label={`${areCommentsOpen ? "Hide" : "Show"} comments on ${update.title}`}
+              aria-label={`${areCommentsOpen ? "Hide" : "Show"} comments on ${update.title}${
+                commentCount === null
+                  ? ""
+                  : `, ${commentCount} ${commentCount === 1 ? "comment" : "comments"}`
+              }`}
               aria-expanded={areCommentsOpen}
               aria-controls={`comments-${update.id}`}
               onClick={() => setAreCommentsOpen((isOpen) => !isOpen)}

@@ -211,10 +211,16 @@ describe("update comments", () => {
     });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(await screen.findByText("Comments (3)")).toBeTruthy();
+    expect(toggle.getAttribute("aria-label")).toBe(
+      "Show comments on Build progress, 3 comments",
+    );
     expect(screen.queryByRole("region", { name: "Comments for Build progress" })).toBeNull();
 
     fireEvent.click(toggle);
     expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(toggle.getAttribute("aria-label")).toBe(
+      "Hide comments on Build progress, 3 comments",
+    );
     expect(await screen.findByText("First comment")).toBeTruthy();
     expect(screen.getByText("A reply")).toBeTruthy();
 
