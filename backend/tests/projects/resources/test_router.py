@@ -18,6 +18,8 @@ from app.core.base import Base
 from app.core.database import get_session
 from app.media.enums import UploadKind, UploadStatus
 from app.media.models import FileAsset
+from app.media.kinds import UPLOAD_KINDS
+from app.media.service import get_object_storage
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,
@@ -746,3 +748,214 @@ def test_unknown_project_links_are_not_found(client: TestClient):
     response = client.get(f"/projects/{uuid.uuid4()}/resources/links")
 
     assert response.status_code == 404
+
+
+# --------------------------------------------------------------------------
+# DELETE /projects/{project_id}/resources/{resource_id}
+# --------------------------------------------------------------------------
+
+
+class _RecordingStorage:
+    def __init__(self) -> None:
+        self.deleted: list[tuple[str, str]] = []
+
+    def delete_object(self, bucket: str, key: str) -> None:
+        self.deleted.append((bucket, key))
+
+
+def test_owner_deletes_a_resource_and_schedules_r2_cleanup(
+    api: FastAPI,
+    client: TestClient,
+    db: Session,
+    project: Project,
+    owner: User,
+    make_asset,
+):
+    storage = _RecordingStorage()
+    api.dependency_overrides[get_object_storage] = lambda: storage
+    asset = make_asset(owner)
+    created = attach(client, project.id, asset.id)
+    assert created.status_code == 201
+    resource_id = created.json()["id"]
+
+    response = client.delete(f"/projects/{project.id}/resources/{resource_id}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert db.query(ProjectResource).count() == 0
+    assert db.query(FileAsset).count() == 0
+    assert storage.deleted == [
+        (UPLOAD_KINDS[UploadKind.RESOURCE].bucket, asset.storage_key)
+    ]
+    assert client.get(f"/projects/{project.id}/resources").json() == []
+
+
+def test_deleting_one_resource_keeps_sibling_resources(
+    api: FastAPI,
+    client: TestClient,
+    project: Project,
+    owner: User,
+    make_asset,
+):
+    storage = _RecordingStorage()
+    api.dependency_overrides[get_object_storage] = lambda: storage
+    first = attach(
+        client, project.id, make_asset(owner, filename="first.stl").id
+    ).json()
+    second = attach(
+        client, project.id, make_asset(owner, filename="second.stl").id
+    ).json()
+
+    response = client.delete(f"/projects/{project.id}/resources/{first['id']}")
+
+    assert response.status_code == 204
+    remaining = client.get(f"/projects/{project.id}/resources").json()
+    assert [item["id"] for item in remaining] == [second["id"]]
+
+
+def test_non_owner_cannot_delete_a_resource(
+    api: FastAPI,
+    client: TestClient,
+    db: Session,
+    project: Project,
+    owner: User,
+    make_user,
+    make_asset,
+):
+    storage = _RecordingStorage()
+    api.dependency_overrides[get_object_storage] = lambda: storage
+    created = attach(client, project.id, make_asset(owner).id).json()
+
+    authenticate_as(api, make_user("intruder"))
+    with TestClient(api) as intruder:
+        response = intruder.delete(f"/projects/{project.id}/resources/{created['id']}")
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You do not own this project"
+    assert db.query(ProjectResource).count() == 1
+    assert db.query(FileAsset).count() == 1
+    assert storage.deleted == []
+
+
+def test_delete_resource_rejects_unknown_project(client: TestClient):
+    response = client.delete(f"/projects/{uuid.uuid4()}/resources/{uuid.uuid4()}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Project not found"
+
+
+def test_delete_resource_rejects_unknown_resource(
+    client: TestClient, project: Project
+):
+    response = client.delete(f"/projects/{project.id}/resources/{uuid.uuid4()}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource not found"
+
+
+def test_delete_resource_rejects_resource_from_another_project(
+    api: FastAPI,
+    client: TestClient,
+    db: Session,
+    project: Project,
+    make_project,
+    owner: User,
+    make_asset,
+):
+    storage = _RecordingStorage()
+    api.dependency_overrides[get_object_storage] = lambda: storage
+    other_project = make_project(owner)
+    created = attach(client, other_project.id, make_asset(owner).id).json()
+
+    response = client.delete(f"/projects/{project.id}/resources/{created['id']}")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource not found"
+    assert db.query(ProjectResource).count() == 1
+    assert storage.deleted == []
+
+
+# --------------------------------------------------------------------------
+# DELETE /projects/{project_id}/resources/links/{link_id}
+# --------------------------------------------------------------------------
+
+
+def test_owner_deletes_a_resource_link(
+    client: TestClient, db: Session, project: Project
+):
+    created = create_link(client, project.id, title="Tutorial").json()
+
+    response = client.delete(
+        f"/projects/{project.id}/resources/links/{created['id']}"
+    )
+
+    assert response.status_code == 204
+    assert response.content == b""
+    assert db.query(ProjectResourceLink).count() == 0
+    assert client.get(f"/projects/{project.id}/resources/links").json() == []
+
+
+def test_deleting_one_link_keeps_sibling_links(
+    client: TestClient, project: Project
+):
+    first = create_link(client, project.id, title="First").json()
+    second = create_link(client, project.id, title="Second").json()
+
+    response = client.delete(
+        f"/projects/{project.id}/resources/links/{first['id']}"
+    )
+
+    assert response.status_code == 204
+    remaining = client.get(f"/projects/{project.id}/resources/links").json()
+    assert [item["id"] for item in remaining] == [second["id"]]
+
+
+def test_non_owner_cannot_delete_a_resource_link(
+    api: FastAPI, client: TestClient, db: Session, project: Project, make_user
+):
+    created = create_link(client, project.id, title="Tutorial").json()
+
+    authenticate_as(api, make_user("link-delete-intruder"))
+    with TestClient(api) as intruder:
+        response = intruder.delete(
+            f"/projects/{project.id}/resources/links/{created['id']}"
+        )
+
+    assert response.status_code == 403
+    assert response.json()["detail"] == "You do not own this project"
+    assert db.query(ProjectResourceLink).count() == 1
+
+
+def test_delete_resource_link_rejects_unknown_project(client: TestClient):
+    response = client.delete(
+        f"/projects/{uuid.uuid4()}/resources/links/{uuid.uuid4()}"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Project not found"
+
+
+def test_delete_resource_link_rejects_unknown_link(
+    client: TestClient, project: Project
+):
+    response = client.delete(
+        f"/projects/{project.id}/resources/links/{uuid.uuid4()}"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource link not found"
+
+
+def test_delete_resource_link_rejects_link_from_another_project(
+    client: TestClient, db: Session, project: Project, make_project, owner: User
+):
+    other_project = make_project(owner)
+    created = create_link(client, other_project.id, title="Other link").json()
+
+    response = client.delete(
+        f"/projects/{project.id}/resources/links/{created['id']}"
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Resource link not found"
+    assert db.query(ProjectResourceLink).count() == 1
