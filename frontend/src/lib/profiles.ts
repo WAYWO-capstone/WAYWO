@@ -47,12 +47,10 @@ export function toProfileProjects(projects: ProjectResult[]): ProfileProject[] {
       {
         id: project.id,
         title: project.title,
-        description: project.summary,
+        summary: project.summary,
         category: project.category.name,
         status,
-        imageUrl: null,
         createdAt: project.published_at ?? project.created_at,
-        href: `/view-project?projectId=${project.id}`,
       },
     ];
   });

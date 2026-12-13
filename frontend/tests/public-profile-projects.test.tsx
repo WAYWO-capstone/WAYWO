@@ -1,5 +1,13 @@
 // AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterProvider,
+} from "@tanstack/react-router";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { ProjectResult } from "@/api/models";
@@ -59,24 +67,56 @@ describe("public profile projects", () => {
 
     expect(cards.map((card) => card.title)).toEqual(["Crochet tote", "Finished quilt"]);
     expect(cards[0]).toMatchObject({
-      description: "A sturdy bag",
+      summary: "A sturdy bag",
       category: "Textiles",
       status: "active",
       createdAt: "2026-02-01T00:00:00Z",
-      href: "/view-project?projectId=project-1",
-      imageUrl: null,
     });
     expect(cards[1]?.status).toBe("completed");
   });
 
-  test("shows the creator's projects and the count", () => {
+  test("shows the creator's projects and the count", async () => {
+    vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    const root = createRootRoute();
+    const home = createRoute({
+      getParentRoute: () => root,
+      path: "/",
+      component: () => (
+        <PublicProfilePage profile={PROFILE} projects={toProfileProjects([
+          project(),
+          project({
+            id: "project-3",
+            title: "Finished quilt",
+            status: "COMPLETED",
+            published_at: "2026-03-01T00:00:00Z",
+          }),
+        ])} />
+      ),
+    });
+    const viewProject = createRoute({
+      getParentRoute: () => root,
+      path: "/view-project",
+      component: () => null,
+    });
+    const router = createRouter({
+      routeTree: root.addChildren([home, viewProject]),
+      history: createMemoryHistory({ initialEntries: ["/"] }),
+    });
     render(
-      <PublicProfilePage profile={PROFILE} projects={toProfileProjects([project()])} />,
+      <QueryClientProvider client={new QueryClient()}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
     );
 
-    expect(screen.getByRole("heading", { name: "Crochet tote" })).toBeTruthy();
-    expect(screen.getByText("A sturdy bag")).toBeTruthy();
-    expect(screen.getByText("projects").nextElementSibling?.textContent).toBe("1");
+    const card = (await screen.findByRole("heading", { name: "Crochet tote" })).closest("article");
+    expect(card?.textContent).toContain("Textiles");
+    expect(card?.textContent).toContain("A sturdy bag");
+    expect(card?.textContent).toContain("Published");
+    expect(card?.textContent).toContain("View full project");
+    expect(card?.querySelector("img")).toBeNull();
+    expect(screen.getByRole("link", { name: "View full project: Crochet tote" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Finished quilt" }).closest("article")?.textContent).toContain("Completed");
+    expect(screen.getByText("projects").nextElementSibling?.textContent).toBe("2");
     expect(screen.queryByText("No projects yet")).toBeNull();
   });
 
