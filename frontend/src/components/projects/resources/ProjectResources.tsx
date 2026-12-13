@@ -8,6 +8,7 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
+  Trash2,
   X,
 } from "lucide-react";
 import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
@@ -16,11 +17,14 @@ import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
   attachResource,
   createProjectResourceLink,
+  deleteProjectResource,
+  deleteProjectResourceLink,
   getProjectResourceFile,
   getProjectResourceLinks,
   getProjectResources,
   updateResourceDescription,
 } from "@/api/resources";
+import { DeleteConfirmationDialog } from "@/components/ui/DeleteConfirmationDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { UploadDropzone } from "@/components/uploads/UploadDropzone";
 import { UploadRow } from "@/components/uploads/UploadRow";
@@ -47,6 +51,16 @@ const resourceLinksKey = (projectId: string) => [
   projectId,
 ];
 
+function deleteResourceError(cause: unknown, kind: "file" | "link"): string {
+  if (cause instanceof ApiError && cause.status === 403) {
+    return `You must own this project to delete this ${kind}.`;
+  }
+  if (cause instanceof ApiError && cause.status === 404) {
+    return `This ${kind} could not be found. Refresh the page and try again.`;
+  }
+  return `Could not delete this ${kind}. Try again.`;
+}
+
 function EmptyList() {
   return <p className="py-5 text-sm text-muted-foreground">No files yet.</p>;
 }
@@ -54,9 +68,11 @@ function EmptyList() {
 function ResourceRow({
   resource,
   isOwner,
+  onDelete,
 }: {
   resource: ProjectResource;
   isOwner: boolean;
+  onDelete?: () => void;
 }) {
   const queryClient = useQueryClient();
   // null when not editing
@@ -146,6 +162,17 @@ function ResourceRow({
             <Pencil className="size-4" aria-hidden="true" />
           </button>
         )}
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            aria-label={`Delete ${resource.title}`}
+            title="Delete file"
+            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-destructive transition hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            <Trash2 className="size-4" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {download.isError && (
@@ -194,7 +221,13 @@ function ResourceRow({
   );
 }
 
-function ResourceLinkRow({ link }: { link: ProjectResourceLink }) {
+function ResourceLinkRow({
+  link,
+  onDelete,
+}: {
+  link: ProjectResourceLink;
+  onDelete?: () => void;
+}) {
   return (
     <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
       <Link2 className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
@@ -207,6 +240,17 @@ function ResourceLinkRow({ link }: { link: ProjectResourceLink }) {
       >
         {link.title}
       </a>
+      {onDelete && (
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label={`Delete ${link.title}`}
+          title="Delete link"
+          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-destructive transition hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <Trash2 className="size-4" aria-hidden="true" />
+        </button>
+      )}
     </li>
   );
 }
@@ -218,10 +262,23 @@ function ResourceLinkList({
   projectId: string;
   isOwner: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [isAddingLink, setIsAddingLink] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ProjectResourceLink | null>(
+    null,
+  );
   const { data, isPending } = useQuery({
     queryKey: resourceLinksKey(projectId),
     queryFn: () => getProjectResourceLinks(projectId),
+  });
+  const deletion = useMutation({
+    mutationFn: (linkId: string) => deleteProjectResourceLink(projectId, linkId),
+    onSuccess: async () => {
+      setPendingDelete(null);
+      await queryClient.invalidateQueries({
+        queryKey: resourceLinksKey(projectId),
+      });
+    },
   });
 
   return (
@@ -269,7 +326,18 @@ function ResourceLinkList({
       ) : data.length > 0 ? (
         <ul aria-label="External links" className="mt-2 space-y-2">
           {data.map((link) => (
-            <ResourceLinkRow key={link.id} link={link} />
+            <ResourceLinkRow
+              key={link.id}
+              link={link}
+              onDelete={
+                isOwner
+                  ? () => {
+                      deletion.reset();
+                      setPendingDelete(link);
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
       ) : (
@@ -287,6 +355,34 @@ function ResourceLinkList({
         <AddResourceLinkForm
           projectId={projectId}
           onCancel={() => setIsAddingLink(false)}
+        />
+      )}
+      {isOwner && (
+        <DeleteConfirmationDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (deletion.isPending) return;
+            if (!open) {
+              setPendingDelete(null);
+              deletion.reset();
+            }
+          }}
+          title="Delete link"
+          description="Are you sure you want to delete this external link? This action is permanent."
+          itemLabel="Link"
+          itemName={
+            pendingDelete
+              ? `${pendingDelete.title} (${pendingDelete.url})`
+              : undefined
+          }
+          confirmLabel="Delete link"
+          isPending={deletion.isPending}
+          error={
+            deletion.isError ? deleteResourceError(deletion.error, "link") : null
+          }
+          onConfirm={() => {
+            if (pendingDelete) deletion.mutate(pendingDelete.id);
+          }}
         />
       )}
     </section>
@@ -338,9 +434,23 @@ function ResourceList({
   showEmpty?: boolean;
   children?: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
+  const [pendingDelete, setPendingDelete] = useState<ProjectResource | null>(
+    null,
+  );
   const resources = useQuery({
     queryKey: resourcesKey(projectId),
     queryFn: () => getProjectResources(projectId),
+  });
+  const deletion = useMutation({
+    mutationFn: (resourceId: string) =>
+      deleteProjectResource(projectId, resourceId),
+    onSuccess: async () => {
+      setPendingDelete(null);
+      await queryClient.invalidateQueries({
+        queryKey: resourcesKey(projectId),
+      });
+    },
   });
   const saved = resources.data ?? [];
 
@@ -385,6 +495,14 @@ function ResourceList({
               key={resource.id}
               resource={resource}
               isOwner={isOwner}
+              onDelete={
+                isOwner
+                  ? () => {
+                      deletion.reset();
+                      setPendingDelete(resource);
+                    }
+                  : undefined
+              }
             />
           ))}
         </ul>
@@ -392,6 +510,30 @@ function ResourceList({
         showEmpty && <EmptyList />
       )}
       {children}
+      {isOwner && (
+        <DeleteConfirmationDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (deletion.isPending) return;
+            if (!open) {
+              setPendingDelete(null);
+              deletion.reset();
+            }
+          }}
+          title="Delete file"
+          description="Are you sure you want to delete this file? This action is permanent."
+          itemLabel="File"
+          itemName={pendingDelete?.title}
+          confirmLabel="Delete file"
+          isPending={deletion.isPending}
+          error={
+            deletion.isError ? deleteResourceError(deletion.error, "file") : null
+          }
+          onConfirm={() => {
+            if (pendingDelete) deletion.mutate(pendingDelete.id);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -653,11 +795,15 @@ export function ProjectResources({
         className={LIST_CLASSES}
       >
         {isOwner ? (
-          <OwnerResources key={projectId} projectId={projectId} />
+          <OwnerResources key={`files-${projectId}`} projectId={projectId} />
         ) : (
           <ResourceList projectId={projectId} isOwner={false} />
         )}
-        <ResourceLinkList projectId={projectId} isOwner={isOwner} />
+        <ResourceLinkList
+          key={`links-${projectId}`}
+          projectId={projectId}
+          isOwner={isOwner}
+        />
       </div>
     </section>
   );

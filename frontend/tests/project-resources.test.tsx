@@ -8,6 +8,8 @@ import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
   attachResource,
   createProjectResourceLink,
+  deleteProjectResource,
+  deleteProjectResourceLink,
   getProjectResourceLinks,
   getProjectResources,
   updateResourceDescription,
@@ -27,8 +29,10 @@ vi.mock("@/api/uploads", () => ({
 vi.mock("@/api/resources", () => ({
   getProjectResources: vi.fn(),
   attachResource: vi.fn(),
+  deleteProjectResource: vi.fn(),
   getProjectResourceLinks: vi.fn(),
   createProjectResourceLink: vi.fn(),
+  deleteProjectResourceLink: vi.fn(),
   updateResourceDescription: vi.fn(),
 }));
 
@@ -431,6 +435,130 @@ describe("ProjectResources", () => {
 
       expect((await screen.findByRole("alert")).textContent).toContain("Could not save the description");
       expect(screen.getByRole("button", { name: "Save" })).toBeTruthy();
+    });
+  });
+
+  describe("deleting files", () => {
+    test("hides delete buttons for non-owners", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource()]);
+      renderPanel({ projectId: "p1", isOwner: false });
+
+      expect(await screen.findByText("Bracket.STL")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Delete Bracket.STL" })).toBeNull();
+    });
+
+    test("cancel closes the confirmation dialog without deleting", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource()]);
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Delete Bracket.STL" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(within(dialog).getByText("Bracket.STL")).toBeTruthy();
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(deleteProjectResource).not.toHaveBeenCalled();
+    });
+
+    test("owner deletes a file after confirmation and refreshes the list", async () => {
+      vi.mocked(getProjectResources)
+        .mockResolvedValueOnce([resource()])
+        .mockResolvedValue([]);
+      vi.mocked(deleteProjectResource).mockResolvedValue(undefined);
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      expect(await screen.findByText("1 resource")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Delete Bracket.STL" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete file" }));
+
+      await waitFor(() => expect(deleteProjectResource).toHaveBeenCalledWith("p1", "r1"));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(await screen.findByText("0 resources")).toBeTruthy();
+      expect(screen.queryByText("Bracket.STL")).toBeNull();
+    });
+
+    test("keeps the dialog open and shows an error when deleting a file fails", async () => {
+      vi.mocked(getProjectResources).mockResolvedValue([resource()]);
+      vi.mocked(deleteProjectResource).mockRejectedValue(new ApiError(403, "Forbidden"));
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Delete Bracket.STL" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete file" }));
+
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "You must own this project to delete this file.",
+      );
+      expect(
+        within(screen.getByRole("list", { name: "Saved files", hidden: true })).getByText(
+          "Bracket.STL",
+        ),
+      ).toBeTruthy();
+    });
+  });
+
+  describe("deleting external links", () => {
+    test("hides delete buttons for non-owners", async () => {
+      vi.mocked(getProjectResourceLinks).mockResolvedValue([resourceLink()]);
+      renderPanel({ projectId: "p1", isOwner: false });
+
+      expect(await screen.findByText("Build tutorial")).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Delete Build tutorial" })).toBeNull();
+    });
+
+    test("cancel closes the confirmation dialog without deleting the link", async () => {
+      vi.mocked(getProjectResourceLinks).mockResolvedValue([resourceLink()]);
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Delete Build tutorial" }));
+      const dialog = await screen.findByRole("dialog");
+      expect(
+        within(dialog).getByText("Build tutorial (https://example.com/tutorial)"),
+      ).toBeTruthy();
+
+      fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(deleteProjectResourceLink).not.toHaveBeenCalled();
+    });
+
+    test("owner deletes a link after confirmation and refreshes the list", async () => {
+      vi.mocked(getProjectResourceLinks)
+        .mockResolvedValueOnce([resourceLink()])
+        .mockResolvedValue([]);
+      vi.mocked(deleteProjectResourceLink).mockResolvedValue(undefined);
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      expect(await screen.findByText("1 resource")).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Delete Build tutorial" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete link" }));
+
+      await waitFor(() => expect(deleteProjectResourceLink).toHaveBeenCalledWith("p1", "l1"));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(await screen.findByText("0 resources")).toBeTruthy();
+      expect(screen.queryByText("Build tutorial")).toBeNull();
+    });
+
+    test("keeps the dialog open and shows an error when deleting a link fails", async () => {
+      vi.mocked(getProjectResourceLinks).mockResolvedValue([resourceLink()]);
+      vi.mocked(deleteProjectResourceLink).mockRejectedValue(new ApiError(500, "Failed"));
+      renderPanel({ projectId: "p1", isOwner: true });
+
+      fireEvent.click(await screen.findByRole("button", { name: "Delete Build tutorial" }));
+      const dialog = await screen.findByRole("dialog");
+      fireEvent.click(within(dialog).getByRole("button", { name: "Delete link" }));
+
+      expect((await within(dialog).findByRole("alert")).textContent).toContain(
+        "Could not delete this link. Try again.",
+      );
+      expect(
+        within(screen.getByRole("list", { name: "External links", hidden: true })).getByText(
+          "Build tutorial",
+        ),
+      ).toBeTruthy();
     });
   });
 });
