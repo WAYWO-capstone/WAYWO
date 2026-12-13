@@ -30,7 +30,8 @@ test("only the owner can edit a resource description, and everyone sees it @perm
   // Owner edits the description
   await signIn(page, makerUser);
   await page.goto(`/view-project?projectId=${project.id}`);
-  await page.getByRole("button", { name: `Edit description for ${title}` }).click();
+  await page.getByRole("button", { name: `Actions for ${title}` }).click();
+  await page.getByRole("menuitem", { name: "Edit description" }).click();
   await page.getByLabel(`Description for ${title}`).fill(description);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // Wait for the save to finish before reloading
@@ -50,8 +51,9 @@ test("only the owner can edit a resource description, and everyone sees it @perm
   );
   expect(rejected.status()).toBe(403);
 
-  // A guest sees the unchanged description, without an edit button
+  // A guest sees the unchanged description, without an actions menu or edit button
   await guest.goto(`/view-project?projectId=${project.id}`);
   await expect(guest.getByText(description)).toBeVisible();
+  await expect(guest.getByRole("button", { name: `Actions for ${title}` })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: /Edit description/ })).toHaveCount(0);
 });

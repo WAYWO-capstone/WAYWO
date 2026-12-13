@@ -24,6 +24,7 @@ import {
   getProjectResources,
   updateResourceDescription,
 } from "@/api/resources";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
 import { DeleteConfirmationDialog } from "@/components/ui/DeleteConfirmationDialog";
 import { Textarea } from "@/components/ui/Textarea";
 import { UploadDropzone } from "@/components/uploads/UploadDropzone";
@@ -117,6 +118,47 @@ function ResourceRow({
     }
   };
 
+  const actions: ActionMenuItem[] = [
+    {
+      id: "download",
+      label: "Download",
+      pendingLabel: "Downloading...",
+      ariaLabel: `Download ${resource.title}`,
+      title: "Download file",
+      icon: <Download className="size-4" aria-hidden="true" />,
+      pending: download.isPending,
+      onSelect: () => download.mutate(),
+    },
+    ...(isOwner && draft === null
+      ? [
+          {
+            id: "edit-description",
+            label: "Edit description",
+            ariaLabel: `Edit description for ${resource.title}`,
+            icon: <Pencil className="size-4" aria-hidden="true" />,
+            onSelect: () => {
+              setError("");
+              setDraft(resource.description);
+            },
+          },
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            id: "delete",
+            label: "Delete",
+            ariaLabel: `Delete ${resource.title}`,
+            title: "Delete file",
+            icon: <Trash2 className="size-4" aria-hidden="true" />,
+            variant: "destructive" as const,
+            separatorBefore: true,
+            onSelect: onDelete,
+          },
+        ]
+      : []),
+  ];
+
   return (
     <li className="rounded-md border border-brand-clay bg-white px-3 py-2">
       <div className="flex items-center gap-2">
@@ -133,46 +175,10 @@ function ResourceRow({
         <span className="shrink-0 text-xs text-muted-foreground">
           {formatFileSize(resource.size)}
         </span>
-        <button
-          type="button"
-          onClick={() => download.mutate()}
-          disabled={download.isPending}
-          aria-busy={download.isPending}
-          aria-label={`Download ${resource.title}`}
-          title="Download file"
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-foreground hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-60"
-        >
-          {download.isPending ? (
-            <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="size-4" aria-hidden="true" />
-          )}
-        </button>
-
-        {isOwner && draft === null && (
-          <button
-            type="button"
-            aria-label={`Edit description for ${resource.title}`}
-            onClick={() => {
-              setError("");
-              setDraft(resource.description);
-            }}
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-brand-garnet hover:bg-brand-garnet/10 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <Pencil className="size-4" aria-hidden="true" />
-          </button>
-        )}
-        {onDelete && (
-          <button
-            type="button"
-            onClick={onDelete}
-            aria-label={`Delete ${resource.title}`}
-            title="Delete file"
-            className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-destructive transition hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-          </button>
-        )}
+        <ActionMenu
+          actions={actions}
+          triggerLabel={`Actions for ${resource.title}`}
+        />
       </div>
 
       {download.isError && (
@@ -228,6 +234,20 @@ function ResourceLinkRow({
   link: ProjectResourceLink;
   onDelete?: () => void;
 }) {
+  const actions: ActionMenuItem[] = onDelete
+    ? [
+        {
+          id: "delete",
+          label: "Delete",
+          ariaLabel: `Delete ${link.title}`,
+          title: "Delete link",
+          icon: <Trash2 className="size-4" aria-hidden="true" />,
+          variant: "destructive",
+          onSelect: onDelete,
+        },
+      ]
+    : [];
+
   return (
     <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
       <Link2 className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
@@ -240,17 +260,7 @@ function ResourceLinkRow({
       >
         {link.title}
       </a>
-      {onDelete && (
-        <button
-          type="button"
-          onClick={onDelete}
-          aria-label={`Delete ${link.title}`}
-          title="Delete link"
-          className="inline-flex size-7 shrink-0 items-center justify-center rounded-md text-destructive transition hover:bg-destructive/10 focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          <Trash2 className="size-4" aria-hidden="true" />
-        </button>
-      )}
+      <ActionMenu actions={actions} triggerLabel={`Actions for ${link.title}`} />
     </li>
   );
 }
