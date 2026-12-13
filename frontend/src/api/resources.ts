@@ -59,6 +59,14 @@ export function updateResourceDescription(
   );
 }
 
+export function deleteProjectResource(projectId: string, resourceId: string) {
+  return unwrap(
+    api.DELETE("/projects/{project_id}/resources/{resource_id}", {
+      params: { path: { project_id: projectId, resource_id: resourceId } },
+    }),
+  );
+}
+
 export function getProjectResourceLinks(
   projectId: string,
 ): Promise<ProjectResourceLink[]> {
@@ -78,6 +86,14 @@ export function createProjectResourceLink(
     api.POST("/projects/{project_id}/resources/links", {
       params: projectPath(projectId),
       body: { title, url },
+    }),
+  );
+}
+
+export function deleteProjectResourceLink(projectId: string, linkId: string) {
+  return unwrap(
+    api.DELETE("/projects/{project_id}/resources/links/{link_id}", {
+      params: { path: { project_id: projectId, link_id: linkId } },
     }),
   );
 }
