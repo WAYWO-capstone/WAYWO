@@ -763,16 +763,22 @@ class _RecordingStorage:
         self.deleted.append((bucket, key))
 
 
+@pytest.fixture
+def recording_storage(api: FastAPI) -> _RecordingStorage:
+    storage = _RecordingStorage()
+    api.dependency_overrides[get_object_storage] = lambda: storage
+    return storage
+
+
 def test_owner_deletes_a_resource_and_schedules_r2_cleanup(
-    api: FastAPI,
+    recording_storage: _RecordingStorage,
     client: TestClient,
     db: Session,
     project: Project,
-    owner: User,
     make_asset,
 ):
-    storage = _RecordingStorage()
-    api.dependency_overrides[get_object_storage] = lambda: storage
+    owner = db.get(User, project.author_id)
+    assert owner is not None
     asset = make_asset(owner)
     created = attach(client, project.id, asset.id)
     assert created.status_code == 201
@@ -784,21 +790,19 @@ def test_owner_deletes_a_resource_and_schedules_r2_cleanup(
     assert response.content == b""
     assert db.query(ProjectResource).count() == 0
     assert db.query(FileAsset).count() == 0
-    assert storage.deleted == [
+    assert recording_storage.deleted == [
         (UPLOAD_KINDS[UploadKind.RESOURCE].bucket, asset.storage_key)
     ]
     assert client.get(f"/projects/{project.id}/resources").json() == []
 
 
 def test_deleting_one_resource_keeps_sibling_resources(
-    api: FastAPI,
+    recording_storage: _RecordingStorage,
     client: TestClient,
     project: Project,
     owner: User,
     make_asset,
 ):
-    storage = _RecordingStorage()
-    api.dependency_overrides[get_object_storage] = lambda: storage
     first = attach(
         client, project.id, make_asset(owner, filename="first.stl").id
     ).json()
@@ -809,24 +813,40 @@ def test_deleting_one_resource_keeps_sibling_resources(
     response = client.delete(f"/projects/{project.id}/resources/{first['id']}")
 
     assert response.status_code == 204
+    assert len(recording_storage.deleted) == 1
     remaining = client.get(f"/projects/{project.id}/resources").json()
     assert [item["id"] for item in remaining] == [second["id"]]
 
 
 def test_non_owner_cannot_delete_a_resource(
     api: FastAPI,
+    recording_storage: _RecordingStorage,
     client: TestClient,
     db: Session,
     project: Project,
-    owner: User,
-    make_user,
-    make_asset,
 ):
-    storage = _RecordingStorage()
-    api.dependency_overrides[get_object_storage] = lambda: storage
-    created = attach(client, project.id, make_asset(owner).id).json()
+    owner = db.get(User, project.author_id)
+    assert owner is not None
+    asset = FileAsset(
+        owner_id=owner.id,
+        kind=UploadKind.RESOURCE,
+        filename="Bracket.STL",
+        mime_type="application/octet-stream",
+        size_bytes=2048,
+        storage_key=f"resources/{owner.id}/{uuid.uuid4()}",
+        status=UploadStatus.READY,
+        attached=False,
+    )
+    db.add(asset)
+    db.commit()
+    created = attach(client, project.id, asset.id).json()
 
-    authenticate_as(api, make_user("intruder"))
+    intruder_user = User(
+        id=uuid.uuid4(), username="intruder", email="intruder@example.com"
+    )
+    db.add(intruder_user)
+    db.commit()
+    authenticate_as(api, intruder_user)
     with TestClient(api) as intruder:
         response = intruder.delete(f"/projects/{project.id}/resources/{created['id']}")
 
@@ -834,7 +854,7 @@ def test_non_owner_cannot_delete_a_resource(
     assert response.json()["detail"] == "You do not own this project"
     assert db.query(ProjectResource).count() == 1
     assert db.query(FileAsset).count() == 1
-    assert storage.deleted == []
+    assert not recording_storage.deleted
 
 
 def test_delete_resource_rejects_unknown_project(client: TestClient):
@@ -854,25 +874,35 @@ def test_delete_resource_rejects_unknown_resource(
 
 
 def test_delete_resource_rejects_resource_from_another_project(
-    api: FastAPI,
+    recording_storage: _RecordingStorage,
     client: TestClient,
     db: Session,
     project: Project,
     make_project,
-    owner: User,
-    make_asset,
 ):
-    storage = _RecordingStorage()
-    api.dependency_overrides[get_object_storage] = lambda: storage
+    owner = db.get(User, project.author_id)
+    assert owner is not None
     other_project = make_project(owner)
-    created = attach(client, other_project.id, make_asset(owner).id).json()
+    asset = FileAsset(
+        owner_id=owner.id,
+        kind=UploadKind.RESOURCE,
+        filename="Bracket.STL",
+        mime_type="application/octet-stream",
+        size_bytes=2048,
+        storage_key=f"resources/{owner.id}/{uuid.uuid4()}",
+        status=UploadStatus.READY,
+        attached=False,
+    )
+    db.add(asset)
+    db.commit()
+    created = attach(client, other_project.id, asset.id).json()
 
     response = client.delete(f"/projects/{project.id}/resources/{created['id']}")
 
     assert response.status_code == 404
     assert response.json()["detail"] == "Resource not found"
     assert db.query(ProjectResource).count() == 1
-    assert storage.deleted == []
+    assert not recording_storage.deleted
 
 
 # --------------------------------------------------------------------------
