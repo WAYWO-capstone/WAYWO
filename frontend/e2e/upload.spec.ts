@@ -13,9 +13,11 @@ test("uploadFile attaches committed and oversized test files to an upload input"
   const fileInput = page.getByLabel("Choose profile picture");
   await expect(fileInput).toBeEnabled();
 
+  // Exercise uploadFile with a Playwright Locator.
   await uploadFile(page, fileInput, "disallowed.html");
   await expect(page.getByText("Please choose an image file.")).toBeVisible();
 
+  // Exercise uploadFile with a CSS selector string.
   await uploadFile(page, 'input[type="file"]', "oversized.jpg");
   await expect(
     page.getByText("Choose an image that is 5 MB or smaller."),
