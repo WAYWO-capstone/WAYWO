@@ -43,8 +43,7 @@ test("a picture attached to an update uploads and displays", async ({
     .getByRole("list", { name: "Update pictures" })
     .getByRole("img", { name: PICTURE.name });
   await expect(picture).toBeVisible();
-  // Visible isn't enough: a broken link still shows an empty <img>.
-  await expect
-    .poll(() => picture.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
-    .toBeGreaterThan(0);
+  // Visible isn't enough: a broken link still shows an empty <img>, with a
+  // naturalWidth of 0. The 24px-wide picture is never enlarged when processed.
+  await expect(picture).toHaveJSProperty("naturalWidth", 24);
 });
