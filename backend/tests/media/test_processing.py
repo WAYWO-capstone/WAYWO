@@ -28,7 +28,8 @@ from app.media.processing import (
     fail_interrupted_processing,
 )
 from app.media.router import router as media_router
-from app.media.service import StoredObject, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import StoredObject
 from app.projects.project.dependencies import get_current_user_id
 
 

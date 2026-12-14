@@ -17,7 +17,8 @@ from app.core.database import get_session
 from app.media.enums import UploadKind, UploadStatus
 from app.media.models import FileAsset
 from app.media.repository import FileAssetRepository
-from app.media.service import UploadService, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import UploadService
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,

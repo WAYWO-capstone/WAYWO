@@ -23,7 +23,8 @@ from app.accounts.users.schemas import (
 from app.accounts.users.service import MAX_PROFILE_PICTURE_BYTES, UserService
 from app.core.database import get_session
 from app.media.exceptions import ImageTooLargeError, UnsupportedImageError
-from app.media.service import ObjectStorage, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import ObjectStorage
 
 router = APIRouter(prefix="/users", tags=["users"])
 

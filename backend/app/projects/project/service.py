@@ -2,11 +2,11 @@
 import uuid
 from datetime import datetime, timezone
 
+from app.media.dependencies import get_object_storage
 from app.media.service import (
     ObjectStorage,
     StoredObjectLocation,
     UploadService,
-    get_object_storage,
     profile_picture_url,
 )
 from app.projects.project.banner_service import project_banner_read
