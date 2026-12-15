@@ -31,7 +31,7 @@ async function postUpdate(
   if (problemTitle) {
     await page.getByLabel("Search updates to link").click();
     await page.getByRole("option", { name: problemTitle }).click();
-    await page.getByLabel(`Relationship to ${problemTitle}`).selectOption("SOLVES");
+    await page.getByLabel("Relationship to ").selectOption("SOLVES");
   }
   await page.getByRole("button", { name: "Post update", exact: true }).click();
   await expect(page).toHaveURL(/\/view-project\?projectId=/);
@@ -97,7 +97,7 @@ test("project updates show a problem and its linked solution", async ({ page }) 
   const problemBody = "The middle bowed under the weight of the books.";
   const solutionBody = "A center bracket kept the shelf level.";
 
-  await publishProject(page, `Shelf ${Date.now()}`);
+  await publishProject(page, "Bookshelf");
   const projectUrl = page.url();
   await postUpdate(page, problem, problemBody, "Problem");
   await postUpdate(page, solution, solutionBody, "Solution", problem);
@@ -110,5 +110,6 @@ test("project updates show a problem and its linked solution", async ({ page }) 
   await expect(issue.getByText(problemBody)).toBeVisible();
   await expect(fix.getByText("Solution", { exact: true })).toBeVisible();
   await expect(fix.getByText(solutionBody)).toBeVisible();
-  await expect(fix.getByRole("link", { name: `Solves ${problem} Problem` })).toBeVisible();
+  await expect(fix.getByRole("link", { name: "Solves Shelf sagged Problem", exact: true })).toBeVisible();
+  await expect(issue.getByRole("link", { name: "Solved by Added a support Solution", exact: true })).toBeVisible();
 });
