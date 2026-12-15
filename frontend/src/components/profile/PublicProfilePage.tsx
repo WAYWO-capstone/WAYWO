@@ -1,8 +1,10 @@
 // AI declaration: Below 50% AI-generated
 import { Link } from "@tanstack/react-router";
+import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { ProfileAvatar } from "@/components/profile/ProfileAvatar";
 import { ProfileProjects, type ProfileProject } from "@/components/profile/ProfileProjects";
+import { Button } from "@/components/ui/Button";
 import { useCurrentProfile } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
@@ -19,7 +21,44 @@ export interface CreatorProfile {
 interface PublicProfilePageProps {
   profile: CreatorProfile;
   projects?: readonly ProfileProject[];
+  projectsPending?: boolean;
+  projectsError?: boolean;
+  onRetryProjects?: () => void;
   followAction?: ReactNode;
+}
+
+function ProfileProjectArea({
+  projects,
+  pending,
+  error,
+  onRetry,
+}: {
+  projects?: readonly ProfileProject[];
+  pending: boolean;
+  error: boolean;
+  onRetry?: () => void;
+}) {
+  // A list already on screen stays up. Loading and errors are only for the first fetch.
+  if (projects !== undefined) return <ProfileProjects projects={projects} />;
+  if (pending) {
+    return (
+      <p role="status" className="mt-7 text-sm text-muted-foreground">
+        <LoaderCircle aria-hidden="true" className="mr-2 inline size-4 animate-spin" />
+        Loading projects…
+      </p>
+    );
+  }
+  if (!error) return null;
+  return (
+    <div className="mt-7 rounded-2xl border px-6 py-10 text-center">
+      <p role="alert" className="text-sm text-muted-foreground">
+        Could not load projects.
+      </p>
+      <Button type="button" variant="outline" className="mt-4 h-10 px-4" onClick={onRetry}>
+        Try again
+      </Button>
+    </div>
+  );
 }
 
 export function ProfilePageFrame({ children }: { children: ReactNode }) {
@@ -33,7 +72,10 @@ export function ProfilePageFrame({ children }: { children: ReactNode }) {
 // Profile data is fetched in the route.
 export function PublicProfilePage({
   profile,
-    projects,
+  projects,
+  projectsPending = false,
+  projectsError = false,
+  onRetryProjects,
   followAction,
 }: PublicProfilePageProps) {
   const currentProfile = useCurrentProfile();
@@ -94,7 +136,12 @@ export function PublicProfilePage({
         </div>
       </section>
 
-     {projects !== undefined && <ProfileProjects projects={projects} />}
+      <ProfileProjectArea
+        projects={projects}
+        pending={projectsPending}
+        error={projectsError}
+        onRetry={onRetryProjects}
+      />
     </ProfilePageFrame>
   );
 }

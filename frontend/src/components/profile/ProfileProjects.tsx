@@ -1,19 +1,17 @@
 // AI declaration: No substantial AI-generated code
-import { ArrowRight, Check, FolderOpen, ImageOff } from "lucide-react";
+import { FolderOpen } from "lucide-react";
 import { useId, useState } from "react";
+import { ProjectCard, projectCardStatus } from "@/components/projects/ProjectCard";
 import { cn } from "@/lib/utils";
 
 // Fields used by the project cards.
 export interface ProfileProject {
   id: string;
   title: string;
-  description: string;
+  summary: string;
   category: string;
   status: "active" | "completed";
-  imageUrl: string | null;
-  imagePosition?: string;
   createdAt: string;
-  href?: string;
 }
 
 type Filter = "all" | ProfileProject["status"];
@@ -81,7 +79,20 @@ export function ProfileProjects({ projects }: {
         <p role="status" className="sr-only">{visible.length} {filter === "all" ? "" : `${filter} `}projects shown.</p>
         {visible.length > 0 ? (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((project) => <ProjectCard key={project.id} project={project} />)}
+            {visible.map((project) => (
+              <ProjectCard
+                key={project.id}
+                projectId={project.id}
+                title={project.title}
+                category={project.category}
+                summary={project.summary}
+                status={projectCardStatus(
+                  project.status === "completed" ? "COMPLETED" : "ACTIVE",
+                  null,
+                  "published",
+                )}
+              />
+            ))}
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed px-6 py-16 text-center">
@@ -99,33 +110,3 @@ export function ProfileProjects({ projects }: {
   );
 }
 
-function ProjectCard({ project }: { project: ProfileProject }) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const completed = project.status === "completed";
-  const content = (
-    <>
-      <div className="flex aspect-[2.7/1] items-center justify-center overflow-hidden bg-[#f3eadf]">
-        {project.imageUrl && !imageFailed ? (
-          <img src={project.imageUrl} alt="" loading="lazy" style={{ objectPosition: project.imagePosition }} onError={() => setImageFailed(true)} className="h-full w-full object-cover transition-transform duration-200 motion-safe:group-hover:scale-105" />
-        ) : <ImageOff aria-hidden="true" className="size-8 text-muted-foreground/60" />}
-      </div>
-      <div className="p-3.5">
-        <p className="text-xs text-brand-rust">{project.category}</p>
-        <h3 className="mt-1 text-base leading-snug font-bold">{project.title}</h3>
-        <p className="mt-1 line-clamp-2 text-sm text-foreground/85">{project.description}</p>
-        <div className="mt-3 flex items-center justify-between">
-          <span className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold", completed ? "bg-[#f5e4cf] text-[#674832]" : "bg-[#d0ebb9] text-[#244b15]")}>
-            {completed ? <Check aria-hidden="true" className="size-3.5" /> : <span aria-hidden="true" className="size-1.5 rounded-full bg-[#65a834]" />}
-            {completed ? "Completed" : "Active"}
-          </span>
-          <ArrowRight aria-hidden="true" className="size-4 text-primary" />
-        </div>
-      </div>
-    </>
-  );
-  return (
-    <article className="group overflow-hidden rounded-xl border bg-card">
-      {project.href ? <a href={project.href} className="block h-full outline-none focus-visible:ring-3 focus-visible:ring-ring focus-visible:ring-inset">{content}</a> : content}
-    </article>
-  );
-}

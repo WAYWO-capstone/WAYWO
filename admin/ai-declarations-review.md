@@ -26,7 +26,7 @@ Special cases:
 - Files whose *Pre-template* column is high: these lines come from PRs merged before declarations were required, so they count as no AI by default.
 - Any file where you know AI wrote more or less than its declaration says.
 
-Totals: 295 files. 43 at 50% or more, 109 below 50%, 143 with no substantial AI code.
+Totals: 295 files. 44 at 50% or more, 108 below 50%, 143 with no substantial AI code.
 
 ## amal-sabs (48 files)
 
@@ -205,13 +205,13 @@ Totals: 295 files. 43 at 50% or more, 109 below 50%, 143 with no substantial AI 
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [frontend/tests/project-status-control.test.tsx](../frontend/tests/project-status-control.test.tsx) | 50% or more | 1.00 |  | #373 Copilot: assisted implementation; generated tests (106 lines) |
-| [ ] | [frontend/tests/create-project.test.tsx](../frontend/tests/create-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (202 lines) |
-| [ ] | [frontend/tests/edit-project.test.tsx](../frontend/tests/edit-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (162 lines); #279 Codex: generated the test (16 lines) |
-| [ ] | [frontend/src/components/projects/ProjectArchiveDialog.tsx](../frontend/src/components/projects/ProjectArchiveDialog.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (54 lines) |
-| [ ] | [frontend/src/components/projects/ProjectDiscardChangesDialog.tsx](../frontend/src/components/projects/ProjectDiscardChangesDialog.tsx) | Below 50% | 0.40 |  | #278 Copilot: helped with cancel flow; generated tests (58 lines) |
-| [ ] | [frontend/src/components/projects/ProjectListTabs.tsx](../frontend/src/components/projects/ProjectListTabs.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (22 lines) |
-| [ ] | [frontend/src/routes/create-project.tsx](../frontend/src/routes/create-project.tsx) | Below 50% | 0.31 |  | #278 Copilot: helped with cancel flow; generated tests (37 lines) |
+| [x] | [frontend/tests/project-status-control.test.tsx](../frontend/tests/project-status-control.test.tsx) | 50% or more | 1.00 |  | #373 Copilot: assisted implementation; generated tests (106 lines) |
+| [x] | [frontend/tests/create-project.test.tsx](../frontend/tests/create-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (202 lines) |
+| [x] | [frontend/tests/edit-project.test.tsx](../frontend/tests/edit-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (162 lines); #279 Codex: generated the test (16 lines) |
+| [x] | [frontend/src/components/projects/ProjectArchiveDialog.tsx](../frontend/src/components/projects/ProjectArchiveDialog.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (54 lines) |
+| [x] | [frontend/src/components/projects/ProjectDiscardChangesDialog.tsx](../frontend/src/components/projects/ProjectDiscardChangesDialog.tsx) | Below 50% | 0.40 |  | #278 Copilot: helped with cancel flow; generated tests (58 lines) |
+| [x] | [frontend/src/components/projects/ProjectListTabs.tsx](../frontend/src/components/projects/ProjectListTabs.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (22 lines) |
+| [x] | [frontend/src/routes/create-project.tsx](../frontend/src/routes/create-project.tsx) | 50% or more | 0.31 |  | #278 Copilot: generated `ResumeProject()`; generated tests (37 lines) |
 
 ## qrs-programmer (75 files)
 

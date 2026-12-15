@@ -3,11 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, CircleAlert, FolderOpen, LoaderCircle, Plus } from "lucide-react";
 import { useState } from "react";
+import { ProjectCard, projectCardStatus } from "@/components/projects/ProjectCard";
 import { ProjectListTabs, type ProjectList } from "@/components/projects/ProjectListTabs";
 import { ApiError } from "@/api/client";
 import { getMyArchivedProjects, getMyDrafts, getMyPublishedProjects } from "@/api/projects";
 import { useIsAuthenticated } from "@/lib/auth";
-import { archivedAtLabel } from "@/lib/project-status";
 
 export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
@@ -72,23 +72,14 @@ function ProjectsPage() {
         ) : (
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projectsQuery.data.map((project) => (
-              <li key={project.id} className="rounded-xl border bg-card">
-                <Link
-                  to="/view-project"
-                  search={{ projectId: project.id }}
-                  aria-label={`View full project: ${project.title}`}
-                  className="block rounded-xl p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  <p className="text-xs font-medium text-muted-foreground">{project.category.name}</p>
-                  <h3 className="mt-2 text-lg font-bold">{project.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{project.summary}</p>
-                  <p className="mt-4 text-xs font-medium text-brand-rust">
-                    {list === "drafts" ? "Draft" : list === "archived" ? archivedAtLabel(project.archived_at) ?? "Archived" : project.status === "COMPLETED" ? "Completed" : "Published"}
-                  </p>
-                  <span className="mt-4 inline-block text-sm font-semibold text-primary underline underline-offset-4">
-                    View full project
-                  </span>
-                </Link>
+              <li key={project.id}>
+                <ProjectCard
+                  projectId={project.id}
+                  title={project.title}
+                  category={project.category.name}
+                  summary={project.summary}
+                  status={projectCardStatus(project.status, project.archived_at, list)}
+                />
               </li>
             ))}
           </ul>

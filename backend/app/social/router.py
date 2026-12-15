@@ -8,6 +8,9 @@ from app.accounts.users.repository import UserRepository
 from app.accounts.users.schemas import PublicProfileResponse
 from app.core.database import get_session
 from app.media.service import profile_picture_url
+from app.projects.project.dependencies import get_project_service
+from app.projects.project.schemas import ProjectRead
+from app.projects.project.service import ProjectService
 from app.social.exceptions import (
     AlreadyFollowingError,
     FollowNotFoundError,
@@ -90,6 +93,18 @@ def get_public_following(
         )
         for followed_user, profile, follow in followed
     ]
+
+
+@public_router.get("/{username}/projects", response_model=list[ProjectRead])
+def list_public_projects(
+    username: str,
+    session: Session = Depends(get_session, scope="function"),
+    service: ProjectService = Depends(get_project_service),
+) -> list[ProjectRead]:
+    """Return a creator's public, published projects, newest first."""
+
+    user = _public_user(username, session)
+    return service.list_published_by_author(user.id)
 
 
 @router.get("/following", response_model=list[FollowingCreatorResponse])

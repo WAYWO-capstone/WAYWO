@@ -1,5 +1,5 @@
 // AI declaration: Below 50% AI-generated
-import type { ProjectUpdate, UpdateType } from "@/api/models";
+import type { ProjectStatus, ProjectUpdate, UpdateType } from "@/api/models";
 import { getProjectHistory } from "@/api/updates";
 import { UpdateTimeline } from "@/components/projects/UpdateItem";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";
@@ -34,6 +34,9 @@ interface UpdateHistoryProps {
   targetUpdateId?: string;
   previewUpdates?: ProjectUpdate[];
   canManage?: boolean;
+  projectStatus?: ProjectStatus;
+  showComments?: boolean;
+  projectMakerUsername?: string;
   emptyState?: ReactNode;
 }
 
@@ -42,6 +45,9 @@ export function UpdateHistory({
   targetUpdateId,
   previewUpdates = [],
   canManage = false,
+  projectStatus,
+  showComments = false,
+  projectMakerUsername,
   emptyState,
 }: UpdateHistoryProps) {
   const [sortOption, setSortOption] = useState<UpdateHistorySortOptions>(
@@ -217,6 +223,9 @@ export function UpdateHistory({
             updates={updates}
             projectId={projectId}
             canManage={canManage}
+            projectStatus={projectStatus}
+            commentsEnabled={showComments}
+            projectMakerUsername={projectMakerUsername}
           />
         )}
         {targetUpdateId &&

@@ -51,6 +51,21 @@ class ResourceLinkRepository:
         self._session.flush()
         return link
 
+    def get_for_project(
+        self, project_id: uuid.UUID, link_id: uuid.UUID
+    ) -> ProjectResourceLink | None:
+        """The link, only if it belongs to the given project."""
+        return self._session.scalars(
+            select(ProjectResourceLink).where(
+                ProjectResourceLink.id == link_id,
+                ProjectResourceLink.project_id == project_id,
+            )
+        ).one_or_none()
+
+    def delete(self, link: ProjectResourceLink) -> None:
+        self._session.delete(link)
+        self._session.flush()
+
     def list_for_project(self, project_id: uuid.UUID) -> list[ProjectResourceLink]:
         return list(
             self._session.scalars(

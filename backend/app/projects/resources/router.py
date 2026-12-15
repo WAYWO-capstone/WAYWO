@@ -2,7 +2,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response, status
 
 from app.media.exceptions import MediaAttachmentUnavailableError
 from app.projects.project.dependencies import (
@@ -14,7 +14,10 @@ from app.projects.resources.dependencies import (
     get_resource_link_service,
     get_resource_service,
 )
-from app.projects.resources.exceptions import ResourceNotFoundError
+from app.projects.resources.exceptions import (
+    ResourceLinkNotFoundError,
+    ResourceNotFoundError,
+)
 from app.projects.resources.schemas import (
     ResourceCreate,
     ResourceDownload,
@@ -75,6 +78,31 @@ def edit_project_resource(
         ) from exc
     except ResourceNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found") from exc
+
+
+@router.delete(
+    "/{project_id}/resources/{resource_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_project_resource(
+    project_id: uuid.UUID,
+    resource_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    background_tasks: BackgroundTasks,
+    service: Annotated[ResourceService, Depends(get_resource_service)],
+) -> Response:
+    try:
+        locations = service.delete(project_id, resource_id, user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "You do not own this project"
+        ) from exc
+    except ResourceNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Resource not found") from exc
+    service.schedule_asset_cleanup(background_tasks, locations)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get("/{project_id}/resources", response_model=list[ResourceRead])
@@ -143,3 +171,28 @@ def list_project_resource_links(
         return service.list(project_id, viewer_id)
     except ProjectNotFoundError as exc:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+
+
+@router.delete(
+    "/{project_id}/resources/links/{link_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_project_resource_link(
+    project_id: uuid.UUID,
+    link_id: uuid.UUID,
+    user_id: Annotated[uuid.UUID, Depends(get_current_user_id)],
+    service: Annotated[ResourceLinkService, Depends(get_resource_link_service)],
+) -> Response:
+    try:
+        service.delete(project_id, link_id, user_id)
+    except ProjectNotFoundError as exc:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Project not found") from exc
+    except ProjectNotOwnedError as exc:
+        raise HTTPException(
+            status.HTTP_403_FORBIDDEN, "You do not own this project"
+        ) from exc
+    except ResourceLinkNotFoundError as exc:
+        raise HTTPException(
+            status.HTTP_404_NOT_FOUND, "Resource link not found"
+        ) from exc
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
