@@ -32,9 +32,13 @@ test("only the owner can edit a resource description, and everyone sees it @perm
   await page.goto(`/view-project?projectId=${project.id}`);
   await page.getByRole("button", { name: `Actions for ${title}` }).click();
   await page.getByRole("menuitem", { name: "Edit description" }).click();
-  await page.getByLabel(`Description for ${title}`).fill(description);
+  const editor = page.getByLabel(`Description for ${title}`);
+  await editor.fill(description);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   // Wait for the save to finish before reloading
+  // Waiting for the text isn't enough, because the open
+  // editor already contains it.
+  await expect(editor).toBeHidden();
   await expect(page.getByText(description)).toBeVisible();
 
   // Saved on the server, not only on screen
