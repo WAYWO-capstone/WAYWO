@@ -16,6 +16,13 @@ export function statusClasses(status: ProjectView["status"]) {
   return "bg-[#f3e4c7] text-[#604a25]";
 }
 
+export function statusBackgroundSelected(status: ProjectView["status"]) {
+  if (status === "ACTIVE") return "bg-[#b0e09c]";
+  if (status === "COMPLETED") return "bg-[#c4d9e6]";
+  if (status === "ARCHIVED") return "bg-[#d8c9d8]";
+  return "bg-[#e5d3a7]";
+}
+
 export function archivedAtLabel(archivedAt: string | null) {
   if (!archivedAt) return null;
   const date = new Date(archivedAt).toLocaleDateString(undefined, {
@@ -45,7 +52,7 @@ export function statusChangeSteps(
   return [{ type: "set-status", status: next }];
 }
 
-// Error for indicating the error failing halfway through the multi-step stauts change. 
+// Error for indicating the error failing halfway through the multi-step stauts change.
 export class PartialStatusChangeError extends Error {}
 
 export function statusChangeError(error: Error) {

@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Bell, Bookmark, Pencil } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { DeleteProjectDialog } from "@/components/projects/DeleteProjectDialog";
-import { ProjectStatusControl } from "@/components/projects/ProjectStatusControl";
+import ProjectStatusControl from "@/components/projects/ProjectStatusControl";
 import { ProjectResources } from "@/components/projects/resources/ProjectResources";
 import { UpdateHistory } from "@/components/projects/UpdateHistory";
 import type { ProjectUpdate, ProjectView } from "@/api/models";

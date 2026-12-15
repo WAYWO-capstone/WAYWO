@@ -1,138 +1,138 @@
-// AI declaration: 50% or more AI-generated
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+// AI declaration: 50 or more AI-generated code
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
-import { ProjectStatusControl } from "../src/components/projects/ProjectStatusControl";
+import ProjectStatusControl from "../src/components/projects/ProjectStatusControl";
 
 afterEach(cleanup);
 
+function openStatusDialog(status: "ACTIVE" | "ARCHIVED" | "DRAFT" | "COMPLETED") {
+  const label = {
+    ACTIVE: "Active",
+    ARCHIVED: "Archived",
+    DRAFT: "Draft",
+    COMPLETED: "Completed",
+  }[status];
+  fireEvent.click(screen.getByRole("button", { name: label, exact: true }));
+  return screen.getByRole("dialog");
+}
+
 describe("ProjectStatusControl", () => {
-  test("lets the owner change an active project to completed", async () => {
+  test("lets the owner choose a status and confirm the change", async () => {
     const onChange = vi.fn().mockResolvedValue(undefined);
     render(<ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Active" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Project status" }), { target: { value: "COMPLETED" } });
+    const dialog = openStatusDialog("ACTIVE");
+    expect(within(dialog).getByText("Update Project Status")).toBeTruthy();
+    expect(within(dialog).getByText("Current status: Active")).toBeTruthy();
+
+    const completedOption = within(dialog).getByRole("button", { name: /Completed/ });
+    expect(completedOption.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(completedOption);
+    expect(completedOption.getAttribute("aria-pressed")).toBe("true");
+    expect(onChange).not.toHaveBeenCalled();
+
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update" }));
 
     expect(onChange).toHaveBeenCalledWith("COMPLETED");
-    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Project status" })).toBeNull());
-    expect(screen.getByRole("button", { name: "Change project status from Active" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.getByRole("button", { name: "Active", exact: true })).toBeTruthy();
   });
 
-  test("keeps the status selector open and disabled while saving", () => {
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    const { rerender } = render(
-      <ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={onChange} />,
+  test("keeps the dialog open while the status update is pending", async () => {
+    let resolveChange!: () => void;
+    const onChange = vi.fn(
+      () => new Promise<void>((resolve) => {
+        resolveChange = resolve;
+      }),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Active" }));
-    rerender(<ProjectStatusControl status="ACTIVE" isOwner isSaving onChange={onChange} error={null} />);
+    render(<ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={onChange} />);
 
-    expect((screen.getByRole("combobox", { name: "Project status" }) as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.getByLabelText("Project status").parentElement?.querySelector("svg")).toBeTruthy();
+    const dialog = openStatusDialog("ACTIVE");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Completed/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update" }));
+
+    expect(onChange).toHaveBeenCalledWith("COMPLETED");
+    expect(screen.getByRole("dialog")).toBeTruthy();
+
+    resolveChange();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  test("shows an update error and lets the owner try again", () => {
-    const onChange = vi.fn().mockRejectedValue(new Error("request failed"));
-    const { rerender } = render(
-      <ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={onChange} />,
-    );
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Active" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Project status" }), { target: { value: "COMPLETED" } });
+  test("resets the selected status when the owner cancels", async () => {
+    render(<ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={vi.fn()} />);
 
-    rerender(
-      <ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error="Could not update the project status. Please try again." onChange={onChange} />,
-    );
-    expect(screen.getByRole("alert").textContent).toContain("Could not update the project status");
-    expect(screen.getByRole("combobox", { name: "Project status" })).toBeTruthy();
+    let dialog = openStatusDialog("ACTIVE");
+    fireEvent.click(within(dialog).getByRole("button", { name: /Completed/ }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    dialog = openStatusDialog("ACTIVE");
+    expect(within(dialog).getByRole("button", { name: /Active/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(dialog).getByRole("button", { name: /Completed/ }).getAttribute("aria-pressed")).toBe("false");
   });
 
   test("does not offer status changes to visitors", () => {
     render(<ProjectStatusControl status="COMPLETED" isOwner={false} isSaving={false} error={null} onChange={vi.fn()} />);
 
     expect(screen.getByText("Completed")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /change project status/i })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Project status" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Completed", exact: true })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  test("lets the owner restore an archived project to active", async () => {
+  test("lets the owner restore an archived project", async () => {
     const onChange = vi.fn().mockResolvedValue(undefined);
     render(<ProjectStatusControl status="ARCHIVED" isOwner isSaving={false} error={null} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Archived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Project status" }));
+    const dialog = openStatusDialog("ARCHIVED");
+    expect(within(dialog).getByText("Restore Project")).toBeTruthy();
+    expect(within(dialog).getByText(/Do you wish to restore this project/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Restore" }));
 
     expect(onChange).toHaveBeenCalledWith("ACTIVE");
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Project status" })).toBeNull());
-    expect(screen.getByRole("button", { name: "Change project status from Archived" })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
-  test("closes the archived status control when it loses focus", () => {
-    render(<ProjectStatusControl status="ARCHIVED" isOwner isSaving={false} error={null} onChange={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Archived" }));
-    fireEvent.blur(screen.getByRole("button", { name: "Project status" }));
-
-    expect(screen.queryByRole("button", { name: "Project status" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Change project status from Archived" })).toBeTruthy();
-  });
-
-  test("keeps restore available and shows an error when restoring fails", async () => {
-    const onChange = vi.fn().mockRejectedValue(new Error("request failed"));
-    const { rerender } = render(
-      <ProjectStatusControl status="ARCHIVED" isOwner isSaving={false} error={null} onChange={onChange} />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Archived" }));
-    fireEvent.click(screen.getByRole("button", { name: "Project status" }));
-    rerender(
-      <ProjectStatusControl status="ARCHIVED" isOwner isSaving={false} error="Could not update the project status. Please try again." onChange={onChange} />,
-    );
-
-    await waitFor(() => expect(onChange).toHaveBeenCalledWith("ACTIVE"));
-    expect(screen.getByRole("button", { name: "Project status" })).toBeTruthy();
-    expect(screen.getByRole("alert").textContent).toContain("Could not update the project status");
-  });
-
-  test("disables restore while the archived project is saving", () => {
-    render(<ProjectStatusControl status="ARCHIVED" isOwner isSaving error={null} onChange={vi.fn()} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Archived" }));
-
-    expect((screen.getByRole("button", { name: "Project status" }) as HTMLButtonElement).disabled).toBe(true);
-  });
-
-  test("lets the owner publish a draft by changing it to active", async () => {
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    render(<ProjectStatusControl status="DRAFT" isOwner isSaving={false} error={null} onChange={onChange} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Draft" }));
-    fireEvent.change(screen.getByRole("combobox", { name: "Project status" }), { target: { value: "ACTIVE" } });
-
-    expect(onChange).toHaveBeenCalledWith("ACTIVE");
-    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Project status" })).toBeNull());
-  });
-
-  test("lets the owner mark a draft completed", async () => {
-    const onChange = vi.fn().mockResolvedValue(undefined);
-    render(<ProjectStatusControl status="DRAFT" isOwner isSaving={false} error={null} onChange={onChange} />);
-
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Draft" }));
-    const status = screen.getByRole("combobox", { name: "Project status" });
-    expect(screen.getByRole("option", { name: "Completed" })).toBeTruthy();
-    fireEvent.change(status, { target: { value: "COMPLETED" } });
-
-    expect(onChange).toHaveBeenCalledWith("COMPLETED");
-    await waitFor(() => expect(screen.queryByRole("combobox", { name: "Project status" })).toBeNull());
-  });
-
-  test("does not offer archiving as a direct draft status change", () => {
+  test("offers draft publication and completion, but not archiving", () => {
     render(<ProjectStatusControl status="DRAFT" isOwner isSaving={false} error={null} onChange={vi.fn()} />);
 
-    fireEvent.click(screen.getByRole("button", { name: "Change project status from Draft" }));
+    const dialog = openStatusDialog("DRAFT");
+    expect(within(dialog).getByRole("button", { name: /Active/ })).toBeTruthy();
+    expect(within(dialog).getByRole("button", { name: /Completed/ })).toBeTruthy();
+    expect(within(dialog).queryByRole("button", { name: /Archived/ })).toBeNull();
+  });
 
-    expect(screen.getByRole("option", { name: "Draft" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Active" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Completed" })).toBeTruthy();
-    expect(screen.queryByRole("option", { name: "Archive project" })).toBeNull();
+  test.each([
+    ["ACTIVE", "ACTIVE"],
+    ["COMPLETED", "COMPLETED"],
+  ] as const)("lets the owner change a draft to %s", async (nextStatus) => {
+    const onChange = vi.fn().mockResolvedValue(undefined);
+    render(<ProjectStatusControl status="DRAFT" isOwner isSaving={false} error={null} onChange={onChange} />);
+
+    const dialog = openStatusDialog("DRAFT");
+    fireEvent.click(within(dialog).getByRole("button", { name: new RegExp(nextStatus === "ACTIVE" ? "Active" : "Completed") }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Update" }));
+
+    expect(onChange).toHaveBeenCalledWith(nextStatus);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  test("requires confirmation before archiving a project", async () => {
+    const onChange = vi.fn().mockResolvedValue(undefined);
+    render(<ProjectStatusControl status="ACTIVE" isOwner isSaving={false} error={null} onChange={onChange} />);
+
+    const statusDialog = openStatusDialog("ACTIVE");
+    fireEvent.click(within(statusDialog).getByRole("button", { name: /Archived/ }));
+    fireEvent.click(within(statusDialog).getByRole("button", { name: "Update" }));
+
+    expect(onChange).not.toHaveBeenCalled();
+    const archiveDialog = screen.getAllByRole("dialog").find((dialog) =>
+      within(dialog).queryByText("Archive this project?"),
+    );
+    expect(archiveDialog).toBeTruthy();
+    fireEvent.click(within(archiveDialog!).getByRole("button", { name: "Archive project" }));
+
+    expect(onChange).toHaveBeenCalledWith("ARCHIVED");
+    await waitFor(() => expect(screen.queryAllByRole("dialog")).toHaveLength(0));
   });
 });
