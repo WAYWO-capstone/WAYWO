@@ -149,6 +149,30 @@ Once database migrations are configured:
 alembic upgrade head
 ```
 
+#### Demo database seeding
+
+The ORM-backed demo seed is documented in [`backend/seed/README.md`](backend/seed/README.md).
+From `backend/`, validate the hand-written data and then seed an explicitly
+configured target:
+
+```bash
+python -m scripts.seed_demo validate --data-only
+python -m scripts.seed_demo validate
+python -m scripts.seed_demo seed
+```
+
+The full validation and seed require approved local photo files and matching
+license credits in `backend/seed/assets/credits.json`. The seed uploads update
+photos and downloads to R2 through the existing upload workflow. It does not
+create schema objects or apply migrations; run `alembic upgrade head` first.
+The guarded `reset` command is staging-only and replaces demo-owned rows, while
+`cleanup` removes them without reseeding. Production changes require an exact
+database-name match and explicit confirmation variables; this repository has
+not run production migrations or seeded a production database. If the deployed
+production instance is used as a demo, label it as such and run the documented
+cleanup before a real launch. See [`backend/seed/USABILITY_TEST.md`](backend/seed/USABILITY_TEST.md)
+for the staging session guide and account secret names.
+
 #### 6. Start the Backend
 
 From the `backend/` directory:

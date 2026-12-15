@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "split-keyboard",
+    "author": "demo_maker",
+    "title": "Building a split mechanical keyboard from scratch",
+    "summary": "A quiet, tented 42-key keyboard with a hand-wired thumb cluster.",
+    "description": "I spend most of the day writing code and wanted a split layout that fit my hands instead of adapting to another standard board. This build covers the case, wiring, firmware, and the small changes that made the layout comfortable.",
+    "category": "Electronics",
+    "tags": ["keyboard", "ergonomics", "firmware", "soldering"],
+    "status": "ACTIVE",
+    "discussion_terms": ["thumb cluster", "switches", "tenting angle", "keymap"],
+    "updates": [
+      {"slug": "layout", "title": "Settling on a 42-key layout", "type": "PROGRESS", "days_ago": 84, "body": "I printed a few paper layouts and settled on 42 keys with the thumbs doing more work. The first cardboard mock-up is already easier on my wrists than my old board.", "image": "assets/photos/split-keyboard-01.jpg"},
+      {"slug": "wire-crossing", "title": "The first hand-wiring plan crossed itself", "type": "PROBLEM", "days_ago": 63, "body": "My original row-column plan left two wires crossing under the thumb cluster. It technically worked, but made the case too tall and difficult to service.", "image": "assets/photos/split-keyboard-02.jpg"},
+      {"slug": "diode-routing", "title": "A diode-per-key matrix cleaned up the wiring", "type": "SOLUTION", "days_ago": 42, "body": "I moved each diode beside its switch and rerouted the columns around the thumb cluster. The halves now sit flat and I can replace a switch without unbuilding the whole matrix.", "solves": "wire-crossing", "image": "assets/photos/split-keyboard-03.jpg"},
+      {"slug": "daily-use", "title": "A week of daily typing exposed two layout tweaks", "type": "PROGRESS", "days_ago": 12, "body": "I moved Escape to the left thumb and gave the right index finger a dedicated layer key. The keymap is in the build notes; I am keeping the case unchanged for now.", "image": "assets/photos/split-keyboard-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "split-keyboard-build-notes.md", "title": "Build notes and wiring map", "description": "Parts, matrix pin map, and the current keymap in one downloadable note.", "content": "# Split keyboard build notes\n\n## Parts\n- 42 hot-swap switches and sockets\n- Two microcontrollers with USB-C\n- 1N4148 diodes, hookup wire, and M2 hardware\n- Two printed cases with a 7-degree tent\n\n## Wiring\nUse one diode per switch. Keep row wires above the controller and route columns around the thumb cluster. Check continuity before installing the plate.\n\n## Firmware\nThe current layout uses a 42-key split map. Escape is on the left thumb; the right index layer key opens navigation and symbols."}
+    ]
+  },
+  {
+    "slug": "self-watering-raised-bed",
+    "author": "nadiya_chen",
+    "title": "A raised-bed garden that waters itself",
+    "summary": "A cedar bed with a low-pressure drip line and a simple rain-safe controller.",
+    "description": "This is a small backyard bed for greens and herbs. I wanted watering to be reliable during hot weekends without leaving a pump running unattended, so the build uses a covered reservoir, gravity feed, and a moisture check before each cycle.",
+    "category": "Gardening & Landscaping",
+    "tags": ["raised-bed", "drip-irrigation", "cedar", "garden"],
+    "status": "ACTIVE",
+    "discussion_terms": ["soil mix", "drip emitters", "reservoir", "moisture sensor"],
+    "updates": [
+      {"slug": "bed-frame", "title": "The cedar frame is square and level", "type": "PROGRESS", "days_ago": 77, "body": "I lined the inside with a breathable barrier and left the bottom open over the existing soil. The bed is 4 by 8 feet, with a removable panel at one end for the reservoir.", "image": "assets/photos/self-watering-raised-bed-01.jpg"},
+      {"slug": "uneven-flow", "title": "The far side of the bed barely got water", "type": "PROBLEM", "days_ago": 56, "body": "A single feed line gave the near plants a swampy start while the far corner stayed dry. The pressure drop was worse than I expected with the small reservoir.", "image": "assets/photos/self-watering-raised-bed-02.jpg"},
+      {"slug": "looped-drip", "title": "A looped line balanced the emitters", "type": "SOLUTION", "days_ago": 35, "body": "I made the drip line a loop with matched emitters and added a flush cap at the low point. Flow is now similar at both ends, and the bed drains evenly after a cycle.", "solves": "uneven-flow", "image": "assets/photos/self-watering-raised-bed-03.jpg"},
+      {"slug": "first-harvest", "title": "First harvest, with the timer still manual", "type": "PROGRESS", "days_ago": 8, "body": "The lettuce and basil are doing well. I am recording moisture readings for another week before automating the valve; the system should fail closed if the sensor cable comes loose.", "image": "assets/photos/self-watering-raised-bed-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "raised-bed-irrigation-plan.md", "title": "Irrigation plan", "description": "Emitter layout and a short seasonal maintenance checklist.", "content": "# Raised-bed irrigation plan\n\n## Layout\nRun 1/2-inch supply tubing around the bed perimeter, then add 1/4-inch branches with pressure-compensating emitters. Flush the low-point cap monthly.\n\n## Seasonal checks\n- Check the filter and reservoir screen weekly in summer.\n- Drain the valve and tubing before a hard freeze.\n- Start with short cycles and adjust after checking soil at root depth.\n\nThe controller is deliberately set up to fail closed; do not leave the reservoir pressurized when unattended."}
+    ]
+  },
+  {
+    "slug": "1970s-road-bike",
+    "author": "marcus_reed",
+    "title": "Restoring a 1970s road bike for everyday rides",
+    "summary": "A careful frame-up rebuild that keeps the original steel frame and its character.",
+    "description": "The bike came from a neighbor's garage with a seized seatpost, tired bearings, and a mismatched set of parts. I am keeping the frame and period details, but replacing anything that makes it unsafe or unreliable for commuting.",
+    "category": "Bicycles & Mobility",
+    "tags": ["steel-frame", "restoration", "commuting", "bicycle"],
+    "status": "COMPLETED",
+    "discussion_terms": ["bottom bracket", "brake pads", "wheel alignment", "frame finish"],
+    "updates": [
+      {"slug": "strip-down", "title": "Everything is apart and labeled", "type": "PROGRESS", "days_ago": 112, "body": "I photographed the cable routing before stripping the bike. The chrome cleaned up better than expected, and the original frame decals are intact under the grime.", "image": "assets/photos/1970s-road-bike-01.jpg"},
+      {"slug": "seatpost-stuck", "title": "The seatpost would not move", "type": "PROBLEM", "days_ago": 91, "body": "The aluminum post was bonded to the steel seat tube. I stopped before applying more force because twisting it risked cracking the lugged frame.", "image": "assets/photos/1970s-road-bike-02.jpg"},
+      {"slug": "seatpost-freed", "title": "Penetrant and patience saved the seat tube", "type": "SOLUTION", "days_ago": 70, "body": "Several days of penetrant, gentle heat on the outside of the seat tube, and a padded vise finally freed the post. I cleaned and greased the tube before fitting a new post.", "solves": "seatpost-stuck", "image": "assets/photos/1970s-road-bike-03.jpg"},
+      {"slug": "shakedown", "title": "The shakedown ride is done", "type": "PROGRESS", "days_ago": 49, "body": "Fresh cables, brake pads, bearings, and tires made the bike feel predictable again. After 30 miles I rechecked spoke tension and the headset; nothing needed adjustment.", "image": "assets/photos/1970s-road-bike-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "road-bike-service-checklist.md", "title": "Frame-up service checklist", "description": "The inspection order I used before the first road test.", "content": "# Frame-up service checklist\n\n1. Inspect frame, fork, dropouts, and brake mounts before riding.\n2. Replace damaged cables and housing; verify full brake return.\n3. Service headset, hubs, and bottom bracket, then check for play.\n4. Check rim condition, spoke tension, tire age, and wheel tracking.\n5. Torque fasteners to their component specifications and perform a short, low-speed shakedown.\n\nA historic frame should be inspected by a qualified mechanic if there is any uncertainty about cracks or corrosion."}
+    ]
+  },
+  {
+    "slug": "oak-entryway-bench",
+    "author": "elena_vasquez",
+    "title": "An oak entryway bench with hidden shoe storage",
+    "summary": "A compact solid-oak bench sized for a narrow hallway and muddy shoes.",
+    "description": "The hallway needed somewhere to sit, but there was no room for a deep cabinet. The bench uses a lift-up seat, removable dividers, and a durable oil finish so the storage stays useful without looking like a box.",
+    "category": "Furniture",
+    "tags": ["oak", "bench", "joinery", "storage"],
+    "status": "COMPLETED",
+    "discussion_terms": ["hinge clearance", "joinery", "finish", "shoe dividers"],
+    "updates": [
+      {"slug": "measure-hall", "title": "Measuring around the radiator", "type": "PROGRESS", "days_ago": 105, "body": "I kept the depth to 13 inches so the door still clears the bench. A full-size cardboard mock-up helped confirm the seat height before milling the oak.", "image": "assets/photos/oak-entryway-bench-01.jpg"},
+      {"slug": "lid-rack", "title": "The first lid support pinched fingers", "type": "PROBLEM", "days_ago": 84, "body": "The small lid stay held the seat open, but its closing arc passed too close to the side panel. I pulled it before anyone used the bench.", "image": "assets/photos/oak-entryway-bench-02.jpg"},
+      {"slug": "soft-close", "title": "A soft-close stay fixed the lid geometry", "type": "SOLUTION", "days_ago": 63, "body": "A recessed soft-close hinge keeps the seat supported without an exposed pinch point. I rounded the inside edges and added a finger pull at the front.", "solves": "lid-rack", "image": "assets/photos/oak-entryway-bench-03.jpg"},
+      {"slug": "finish-cured", "title": "The finish has cured and the bench is in place", "type": "PROGRESS", "days_ago": 42, "body": "Two thin coats of hardwax oil brought out the grain without making the seat slippery. The removable dividers make it easy to clean out grit.", "image": "assets/photos/oak-entryway-bench-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "entryway-bench-cut-list.md", "title": "Cut list and assembly notes", "description": "Nominal dimensions and the order used to assemble the carcass.", "content": "# Oak entryway bench\n\n## Main dimensions\n- Overall: 900 mm wide x 330 mm deep x 460 mm high\n- Seat: 20 mm solid oak, hinged along the back\n- Carcass: 18 mm oak panels with a 12 mm removable divider\n\n## Assembly notes\nDry-fit the carcass before glue-up. Install the lid support and test its full motion before applying the finish. Ease all edges that can contact hands or clothing."}
+    ]
+  },
+  {
+    "slug": "countertop-proofing-box",
+    "author": "priya_shah",
+    "title": "A countertop proofing box for sourdough weekends",
+    "summary": "An insulated, temperature-controlled proofing box built around a removable tray.",
+    "description": "Our kitchen runs cold in winter, so dough timing was inconsistent. This compact box holds a gentle, even temperature and packs away when it is not in use. Food-safe surfaces and easy cleaning were more important than a fancy controller.",
+    "category": "Kitchen & Cooking",
+    "tags": ["sourdough", "temperature-control", "food-safe", "kitchen"],
+    "status": "ACTIVE",
+    "discussion_terms": ["temperature probe", "insulation", "humidity", "cleaning"],
+    "updates": [
+      {"slug": "temperature-map", "title": "Mapping temperatures before adding heat", "type": "PROGRESS", "days_ago": 91, "body": "I logged the empty box at several points with two thermometers. The lid leaked more heat than the sides, so I am changing the insulation layout before wiring the heater.", "image": "assets/photos/countertop-proofing-box-01.jpg"},
+      {"slug": "hot-corner", "title": "The heater made one corner too warm", "type": "PROBLEM", "days_ago": 70, "body": "The first heater position created a warm patch near the tray. That is not acceptable for a box that will hold food, so I shut it down and went back to testing airflow.", "image": "assets/photos/countertop-proofing-box-02.jpg"},
+      {"slug": "diffuser-plate", "title": "A diffuser plate evened out the heat", "type": "SOLUTION", "days_ago": 49, "body": "A perforated aluminum diffuser and a lower heater setting spread the warmth across the base. I also added an independent thermal cutoff and kept the controller probe near the tray.", "solves": "hot-corner", "image": "assets/photos/countertop-proofing-box-03.jpg"},
+      {"slug": "dough-test", "title": "First dough test stayed within range", "type": "PROGRESS", "days_ago": 14, "body": "The box held a steady temperature through a four-hour test. I am documenting cleaning steps and checking the cutoff once more before calling the design finished.", "image": "assets/photos/countertop-proofing-box-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "proofing-box-safety-notes.md", "title": "Temperature and safety notes", "description": "Test procedure, safe operating range, and cleaning reminders.", "content": "# Proofing box notes\n\n- Use only food-safe surfaces in contact with dough or containers.\n- Verify temperature with an independent thermometer before each long proof.\n- Keep the heater guarded and include an independent thermal cutoff.\n- Unplug before cleaning; do not immerse electrical parts.\n\nThis is a hobby build, not a certified appliance. Do not leave it operating unattended."}
+    ]
+  },
+  {
+    "slug": "solar-camp-lantern",
+    "author": "owen_murphy",
+    "title": "A repairable solar lantern for weekend camping",
+    "summary": "A warm, dimmable camp light with a replaceable battery and weather-sealed controls.",
+    "description": "I wanted a lantern that could be opened and repaired instead of thrown away when its battery aged. The prototype uses a small solar panel, a protected cell, and a diffuser that can be replaced without special tools.",
+    "category": "Outdoors & Camping",
+    "tags": ["camping", "solar", "repairable", "lighting"],
+    "status": "ACTIVE",
+    "discussion_terms": ["battery protection", "solar panel", "diffuser", "weather seal"],
+    "updates": [
+      {"slug": "power-budget", "title": "Starting with a realistic power budget", "type": "PROGRESS", "days_ago": 98, "body": "I measured the LED current at three brightness levels before choosing the cell. The lantern should last an evening even if the panel only gets a few hours of weak sun.", "image": "assets/photos/solar-camp-lantern-01.jpg"},
+      {"slug": "water-ingress", "title": "Rain got past the first switch seal", "type": "PROBLEM", "days_ago": 77, "body": "A spray test left moisture behind the side switch. The electronics still worked, but the gasket compressed unevenly where the case seam bends.", "image": "assets/photos/solar-camp-lantern-02.jpg"},
+      {"slug": "gasket-groove", "title": "A continuous gasket groove stopped the leak", "type": "SOLUTION", "days_ago": 56, "body": "I replaced the segmented foam with one continuous silicone gasket and added a compression stop. The second spray test stayed dry; the battery remains removable for inspection.", "solves": "water-ingress", "image": "assets/photos/solar-camp-lantern-03.jpg"},
+      {"slug": "trail-test", "title": "Trail test confirmed the low setting is useful", "type": "PROGRESS", "days_ago": 21, "body": "The warm low setting was enough for cooking and packing without blinding the rest of camp. I am adding a printed battery label and a spare diffuser to the notes.", "image": "assets/photos/solar-camp-lantern-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "camp-lantern-parts-and-test.md", "title": "Parts and test checklist", "description": "Component list and the weather and runtime tests used on the prototype.", "content": "# Solar camp lantern\n\n## Test checklist\n- Confirm the cell protection board and polarity before assembly.\n- Measure runtime at low, medium, and high brightness.\n- Inspect the gasket after each spray test and after opening the case.\n- Replace a damaged cell with the specified protected cell only.\n\nUse a suitable charge controller for the panel and battery chemistry. Do not connect a bare solar panel directly to a lithium cell."}
+    ]
+  },
+  {
+    "slug": "printed-camera-grip",
+    "author": "theo_bennett",
+    "title": "A 3D-printed grip for an old film camera",
+    "summary": "A removable, non-marring grip shaped around the camera's original tripod socket.",
+    "description": "The camera is lovely but slippery with gloves on. This grip adds a comfortable finger ridge and a small strap point while leaving the body unmodified. I am printing test shells before settling on a material.",
+    "category": "Photography & Video",
+    "tags": ["3d-printing", "film-camera", "ergonomics", "CAD"],
+    "status": "COMPLETED",
+    "discussion_terms": ["print orientation", "tripod insert", "camera body", "filament"],
+    "updates": [
+      {"slug": "shape-study", "title": "Paper templates made the grip less bulky", "type": "PROGRESS", "days_ago": 91, "body": "I made three paper profiles and taped them to the camera before opening CAD. The final shape leaves the battery door and film rewind clear.", "image": "assets/photos/printed-camera-grip-01.jpg"},
+      {"slug": "insert-spin", "title": "The tripod insert spun under load", "type": "PROBLEM", "days_ago": 70, "body": "A heat-set insert worked loose when I tightened the strap. I stopped using that shell and added more material around the boss instead of relying on friction.", "image": "assets/photos/printed-camera-grip-02.jpg"},
+      {"slug": "captured-nut", "title": "A captured nut made the mount dependable", "type": "SOLUTION", "days_ago": 49, "body": "The revised design traps a metal nut in a hexagonal pocket and spreads the load into the grip. The camera sits securely without marking the original body.", "solves": "insert-spin", "image": "assets/photos/printed-camera-grip-03.jpg"},
+      {"slug": "final-fit", "title": "Final fit is comfortable with gloves", "type": "PROGRESS", "days_ago": 28, "body": "The PETG shell fits both bare hands and light gloves. I published the print orientation and added a small chamfer so the strap does not rub the camera.", "image": "assets/photos/printed-camera-grip-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "camera-grip-printing-notes.md", "title": "Printing and fit notes", "description": "Clearance, orientation, and installation notes for the grip.", "content": "# Camera grip print notes\n\nPrint the grip in PETG with the tripod boss oriented to avoid splitting across layer lines. Use a captured metal nut rather than relying on a friction-fit insert.\n\nCheck the fit with the camera strap attached before carrying the camera. The grip should not cover the battery door, film controls, or serial number."}
+    ]
+  },
+  {
+    "slug": "adjustable-desk-lamp",
+    "author": "cass_wong",
+    "title": "An adjustable desk lamp from reclaimed brass",
+    "summary": "A balanced task lamp with a low-voltage LED module and replaceable joints.",
+    "description": "I found a box of brass offcuts at the reuse center and wanted to turn them into a lamp that could be repaired. The arm is adjustable without tools, and the light source is a replaceable module rather than a glued-in strip.",
+    "category": "Lighting",
+    "tags": ["brass", "desk-lamp", "reclaimed", "lighting"],
+    "status": "ACTIVE",
+    "discussion_terms": ["arm tension", "LED module", "brass finish", "cable routing"],
+    "updates": [
+      {"slug": "arm-mockup", "title": "A plywood mock-up found the right reach", "type": "PROGRESS", "days_ago": 105, "body": "Before cutting brass I made an adjustable plywood arm to check reach and balance at the desk. The base needs more mass than I first planned.", "image": "assets/photos/adjustable-desk-lamp-01.jpg"},
+      {"slug": "arm-drift", "title": "The arm slowly drooped overnight", "type": "PROBLEM", "days_ago": 84, "body": "The friction washers held during adjustment but relaxed under the lamp head. I want a joint that stays put without needing an uncomfortable amount of force.", "image": "assets/photos/adjustable-desk-lamp-02.jpg"},
+      {"slug": "spring-balance", "title": "A hidden spring balanced the longer arm", "type": "SOLUTION", "days_ago": 63, "body": "A small extension spring inside the lower arm carries most of the load. The friction washers now only damp movement, and the head no longer drifts.", "solves": "arm-drift", "image": "assets/photos/adjustable-desk-lamp-03.jpg"},
+      {"slug": "light-test", "title": "The first light test is even and glare-free", "type": "PROGRESS", "days_ago": 18, "body": "A frosted cover softened the LED module without making the work surface dim. I am testing a second finish sample before sealing the brass.", "image": "assets/photos/adjustable-desk-lamp-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "desk-lamp-wiring-and-parts.md", "title": "Parts and wiring notes", "description": "Low-voltage component list and safe assembly sequence.", "content": "# Desk lamp notes\n\nUse a certified, isolated low-voltage power supply and a replaceable LED module rated for the enclosure. Route the cable through smooth grommets at every moving joint and add strain relief at the base.\n\nTest the arm through its full range before closing the cable channel. Keep mains wiring outside the lamp; do not expose live conductors in a hobby-built fixture."}
+    ]
+  },
+  {
+    "slug": "modular-synth-voice",
+    "author": "amara_okafor",
+    "title": "A compact modular synth voice for the desk",
+    "summary": "A small oscillator and filter voice with patch points labeled for quick experiments.",
+    "description": "I wanted a tactile sound-design tool that would sit beside a laptop without taking over the desk. The build is intentionally narrow: one oscillator, a resonant filter, and clear test points before I add any modulation.",
+    "category": "Audio & Music",
+    "tags": ["synth", "audio", "oscillator", "electronics"],
+    "status": "COMPLETED",
+    "discussion_terms": ["oscillator drift", "filter cutoff", "patch points", "power rail"],
+    "updates": [
+      {"slug": "breadboard-voice", "title": "The breadboard voice is making sound", "type": "PROGRESS", "days_ago": 119, "body": "The oscillator and filter are working on the bench supply. I added test points at each stage so I can tell whether a later patching issue is audio or control voltage.", "image": "assets/photos/modular-synth-voice-01.jpg"},
+      {"slug": "oscillator-drift", "title": "Pitch drifted as the enclosure warmed up", "type": "PROBLEM", "days_ago": 98, "body": "The pitch shifted noticeably after the regulator warmed. The prototype is useful for noise, but not stable enough for notes, so I am separating the analog reference from the digital supply.", "image": "assets/photos/modular-synth-voice-02.jpg"},
+      {"slug": "reference-buffer", "title": "A buffered reference reduced the drift", "type": "SOLUTION", "days_ago": 77, "body": "A buffered reference and a revised ground return brought the drift down over a 30-minute test. I also moved the regulator away from the timing capacitor.", "solves": "oscillator-drift", "image": "assets/photos/modular-synth-voice-03.jpg"},
+      {"slug": "case-panel", "title": "The front panel is labeled and playable", "type": "PROGRESS", "days_ago": 56, "body": "I engraved the input and output labels and tested the jacks with the cables I actually use. The module is complete enough to share, with the next revision reserved for modulation.", "image": "assets/photos/modular-synth-voice-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "synth-voice-test-notes.md", "title": "Bench test notes", "description": "Signal path, test points, and the drift check used during assembly.", "content": "# Compact synth voice\n\n## Signal path\nOscillator -> resonant filter -> output stage. Keep the control reference buffered and route the analog return separately from the digital supply return.\n\n## Bench checks\n- Verify supply polarity and current limit before inserting ICs.\n- Check the reference voltage after warm-up.\n- Measure oscillator drift for 30 minutes before trimming.\n- Label input and output levels clearly before patching."}
+    ]
+  },
+  {
+    "slug": "field-notebook",
+    "author": "jules_martin",
+    "title": "A handbound field notebook that lies flat",
+    "summary": "A durable pocket notebook with stitched signatures and a washable cover.",
+    "description": "Most pocket notebooks fight me when I try to write near the spine. This one uses a simple exposed stitch and a flexible cover that can be wiped clean after a day outdoors. I am testing paper before binding the full run.",
+    "category": "Paper Crafts & Printing",
+    "tags": ["bookbinding", "paper", "field-notes", "handmade"],
+    "status": "ACTIVE",
+    "discussion_terms": ["paper weight", "stitch spacing", "cover material", "pocket size"],
+    "updates": [
+      {"slug": "paper-samples", "title": "Three papers survived the wet-pencil test", "type": "PROGRESS", "days_ago": 84, "body": "I tested a few papers with pencil, fountain pen, and a damp sleeve. The heavier recycled stock handles pencil best, while the smooth sheet is nicer with ink.", "image": "assets/photos/field-notebook-01.jpg"},
+      {"slug": "spine-bulge", "title": "The first binding made a hard lump at the spine", "type": "PROBLEM", "days_ago": 63, "body": "My stitch tension was too high and the signatures would not open flat. I unpicked the sample before trimming the covers.", "image": "assets/photos/field-notebook-02.jpg"},
+      {"slug": "looser-stitch", "title": "A looser stitch opened the notebook flat", "type": "SOLUTION", "days_ago": 42, "body": "Wider stitch spacing and lighter tension let the signatures move independently. The spine now opens without cracking the cover material.", "solves": "spine-bulge", "image": "assets/photos/field-notebook-03.jpg"},
+      {"slug": "trail-test", "title": "The notebook made it through a rainy walk", "type": "PROGRESS", "days_ago": 10, "body": "The cover wiped clean and the pages dried flat overnight. I am keeping the pocket slightly wider so a small pencil does not press into the stitching.", "image": "assets/photos/field-notebook-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "field-notebook-template.md", "title": "Signature and trim template", "description": "The page count, fold order, and stitch spacing for this pocket format.", "content": "# Field notebook template\n\nFor this prototype, fold four sheets into each signature and use five signatures. Punch three stations along the fold, keeping the outer stations far enough from the ends to avoid tearing.\n\nTrim the text block only after the binding is dry. Test the cover fold with scrap material first; a flexible cover should move freely at the spine."}
+    ]
+  },
+  {
+    "slug": "ceramic-pourover-set",
+    "author": "milo_kim",
+    "title": "A ceramic pour-over set with a slower drawdown",
+    "summary": "A handmade dripper and carafe tuned for a calm, repeatable morning brew.",
+    "description": "I have been experimenting with a reusable ceramic dripper that does not stall when the grind is a little fine. The project includes the clay body, drainage geometry, glaze tests, and a carafe that is comfortable to pour.",
+    "category": "Ceramics, Clay & Glass",
+    "tags": ["ceramics", "coffee", "glaze-testing", "wheel-thrown"],
+    "status": "COMPLETED",
+    "discussion_terms": ["drainage holes", "glaze", "clay body", "firing"],
+    "updates": [
+      {"slug": "clay-tests", "title": "Testing clay shrinkage before throwing", "type": "PROGRESS", "days_ago": 126, "body": "I made small test bars from two clay bodies and measured them after firing. The stoneware shrank less than my first estimate, which changes the final cone spacing.", "image": "assets/photos/ceramic-pourover-set-01.jpg"},
+      {"slug": "slow-drawdown", "title": "The first drainage pattern stalled", "type": "PROBLEM", "days_ago": 105, "body": "The holes were too small and partly narrowed during firing. Water backed up even with a coarse grind, so I am not glazing this version.", "image": "assets/photos/ceramic-pourover-set-02.jpg"},
+      {"slug": "wider-channels", "title": "Wider channels gave a consistent drawdown", "type": "SOLUTION", "days_ago": 84, "body": "I opened the drainage channels and added three raised ribs to keep the filter off the base. The next test drained evenly across three brews.", "solves": "slow-drawdown", "image": "assets/photos/ceramic-pourover-set-03.jpg"},
+      {"slug": "glaze-fired", "title": "The glaze test came out food-safe and even", "type": "PROGRESS", "days_ago": 63, "body": "The final firing produced a smooth interior with no pooling around the ribs. I am calling this version complete and will keep the next set for a handle experiment.", "image": "assets/photos/ceramic-pourover-set-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "ceramic-dripper-test-log.md", "title": "Clay and brew test log", "description": "A small record of the clay, firing, and drawdown experiments.", "content": "# Ceramic dripper test log\n\nRecord clay body, wet dimensions, fired dimensions, firing schedule, glaze, grind, dose, and drawdown time for each test. Check every fired piece for cracks and sharp edges before use.\n\nThis is a studio test log, not a food-safety certification. Use only materials and glazes approved for the intended food-contact use."}
+    ]
+  },
+  {
+    "slug": "packable-rain-shell",
+    "author": "demo_maker",
+    "title": "Sewing a packable rain shell for shoulder season",
+    "summary": "A lightweight shell with taped seams, a two-way zip, and a hood that fits over a cap.",
+    "description": "I wanted a shell that disappears into a daypack but still has enough room for a fleece. I am working through fit on a thrifted fabric mock-up before cutting the waterproof cloth, and testing seam tape on scraps first.",
+    "category": "Sewing & Garment Making",
+    "tags": ["sewing", "outerwear", "pattern-making", "rainwear"],
+    "status": "ACTIVE",
+    "discussion_terms": ["seam tape", "hood fit", "zipper", "waterproof fabric"],
+    "updates": [
+      {"slug": "mockup-fit", "title": "The first mock-up fits over a midlayer", "type": "PROGRESS", "days_ago": 91, "body": "I added room through the shoulders and shortened the sleeves so they do not catch on handlebars. The hood still needs a better adjustment when worn over a cap.", "image": "assets/photos/packable-rain-shell-01.jpg"},
+      {"slug": "tape-lift", "title": "Seam tape lifted after the first wash test", "type": "PROBLEM", "days_ago": 70, "body": "The tape adhered on the straight seams but peeled at the curved pocket corners. I am testing lower heat and a different corner shape before using the shell fabric.", "image": "assets/photos/packable-rain-shell-02.jpg"},
+      {"slug": "rounded-pocket", "title": "Rounded pocket corners kept the tape flat", "type": "SOLUTION", "days_ago": 49, "body": "A wider corner radius removed the wrinkles that started the peel. The tape stayed put after a gentle wash and hang dry, so I have updated the pattern.", "solves": "tape-lift", "image": "assets/photos/packable-rain-shell-03.jpg"},
+      {"slug": "hood-adjustment", "title": "The hood adjustment works with a cap", "type": "PROGRESS", "days_ago": 7, "body": "A two-point cord adjustment keeps the brim clear without pulling the hood sideways. I am cutting the final shell after one more seam-tape sample.", "image": "assets/photos/packable-rain-shell-04.jpg"}
+    ],
+    "resources": [
+      {"filename": "rain-shell-sewing-notes.md", "title": "Pattern and seam-tape notes", "description": "Fit changes and the small-scale seam-tape test procedure.", "content": "# Packable rain shell notes\n\nTest seam tape on offcuts from the actual fabric and follow the tape maker's temperature and pressure guidance. Use rounded pocket corners to reduce tape wrinkles.\n\nCheck hood movement while wearing the layers and cap the shell is intended to fit over. Wash and dry a sample before committing to the full garment."}
+    ]
+  }
+]
