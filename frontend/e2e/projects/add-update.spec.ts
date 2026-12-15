@@ -111,5 +111,6 @@ test("project updates show a problem and its linked solution", async ({ page }) 
   await expect(fix.getByText("Solution", { exact: true })).toBeVisible();
   await expect(fix.getByText(solutionBody)).toBeVisible();
   await expect(fix.getByRole("link", { name: "Solves Shelf sagged Problem", exact: true })).toBeVisible();
-  await expect(issue.getByRole("link", { name: "Solved by Added a support Solution", exact: true })).toBeVisible();
+  await expect(fix.getByRole("link", { name: `Solves ${problem} Problem`, exact: true })).toBeVisible();
+  await expect(issue.getByRole("link", { name: `Solved by ${solution} Solution`, exact: true })).toBeVisible();
 });
