@@ -1,9 +1,10 @@
 // AI declaration: Below 50% AI-generated
-import type { ProjectUpdate } from "@/api/models";
+import type { ProjectStatus, ProjectUpdate } from "@/api/models";
 import { DeleteUpdateDialog } from "@/components/projects/DeleteUpdateDialog";
 import { scrollToUpdateInHistory } from "@/components/projects/update-history-scroll";
 import { UPDATE_REFERENCE_REASON_LABELS } from "@/components/projects/update-reference-reasons";
 import { UPDATE_TYPE_STYLES } from "@/components/projects/update-types";
+import { UpdateComments } from "@/components/projects/UpdateComments";
 import { formatFileSize } from "@/lib/uploads/format";
 import { fileExtension, isImageType } from "@/lib/uploads/validate";
 import {
@@ -13,18 +14,27 @@ import {
 } from "@/lib/update-form";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { ChevronRight, FileText, Heart, MessageCircle, Pencil } from "lucide-react";
+import { useState } from "react";
 
 interface UpdateItemProps {
   update: ProjectUpdate;
   projectId?: string;
   canManage?: boolean;
+  projectStatus?: ProjectStatus;
+  commentsEnabled?: boolean;
+  projectMakerUsername?: string;
 }
 
 export function UpdateItem({
   update,
   projectId,
   canManage = false,
+  projectStatus,
+  commentsEnabled = false,
+  projectMakerUsername,
 }: UpdateItemProps) {
+  const [commentCount, setCommentCount] = useState<number | null>(null);
+  const [areCommentsOpen, setAreCommentsOpen] = useState(false);
   const type = UPDATE_TYPE_STYLES[update.type];
   const navigate = useNavigate();
   const editSearch = { projectId: update.project_id, updateId: update.id };
@@ -108,12 +118,48 @@ export function UpdateItem({
             <Heart className="size-[22px] text-brand-garnet" strokeWidth={2.5} aria-hidden="true" />
             Likes
           </span>
-          <span className="flex items-center gap-1.5">
-            <MessageCircle className="size-[22px]" aria-hidden="true" />
-            <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
-            <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
-          </span>
+          {commentsEnabled ? (
+            <button
+              type="button"
+              aria-label={`${areCommentsOpen ? "Hide" : "Show"} comments on ${update.title}${
+                commentCount === null
+                  ? ""
+                  : `, ${commentCount} ${commentCount === 1 ? "comment" : "comments"}`
+              }`}
+              aria-expanded={areCommentsOpen}
+              aria-controls={`comments-${update.id}`}
+              onClick={() => setAreCommentsOpen((isOpen) => !isOpen)}
+              className="flex items-center gap-1.5 hover:text-brand-rust"
+            >
+              <MessageCircle className="size-[22px]" aria-hidden="true" />
+              <span className="underline decoration-1 underline-offset-[3px]">
+                Comments{commentCount === null ? "" : ` (${commentCount})`}
+              </span>
+              <ChevronRight
+                className={`-ml-1 size-4 transition-transform ${areCommentsOpen ? "rotate-90" : ""}`}
+                aria-hidden="true"
+              />
+            </button>
+          ) : (
+            <span className="flex items-center gap-1.5">
+              <MessageCircle className="size-[22px]" aria-hidden="true" />
+              <span className="underline decoration-1 underline-offset-[3px]">Comments</span>
+              <ChevronRight className="-ml-1 size-4" aria-hidden="true" />
+            </span>
+          )}
         </div>
+
+        {commentsEnabled && (
+          <UpdateComments
+            updateId={update.id}
+            projectId={update.project_id}
+            updateTitle={update.title}
+            projectMakerUsername={projectMakerUsername ?? ""}
+            projectStatus={projectStatus}
+            isOpen={areCommentsOpen}
+            onCommentCountChange={setCommentCount}
+          />
+        )}
 
         <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-2.5">
           <div className="text-xs leading-5 text-brand-mahogany">
@@ -237,10 +283,16 @@ export function UpdateTimeline({
   updates,
   projectId,
   canManage = false,
+  projectStatus,
+  commentsEnabled = false,
+  projectMakerUsername,
 }: {
   updates: ProjectUpdate[];
   projectId?: string;
   canManage?: boolean;
+  projectStatus?: ProjectStatus;
+  commentsEnabled?: boolean;
+  projectMakerUsername?: string;
 }) {
   return (
     <div className="relative">
@@ -252,6 +304,9 @@ export function UpdateTimeline({
             update={update}
             projectId={projectId}
             canManage={canManage}
+            projectStatus={projectStatus}
+            commentsEnabled={commentsEnabled}
+            projectMakerUsername={projectMakerUsername}
           />
         ))}
       </ol>

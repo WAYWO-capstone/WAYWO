@@ -4,13 +4,25 @@ import { ApiError, api, publicApi, unwrap } from "@/api/client";
 import type { ProfilePictureUpload, ProfileUpdate } from "@/api/models";
 import { getTokens } from "@/lib/token-store";
 
+// /users/me belongs to the signed-in user, not a public profile.
+function isAccountRouteName(username: string) {
+  return username.trim().toLowerCase() === "me";
+}
+
 export function getPublicProfile(username: string, signal?: AbortSignal) {
-  // /users/me belongs to the signed-in user
-  if (username.trim().toLowerCase() === "me") {
-    return Promise.reject(new ApiError(404));
-  }
+  if (isAccountRouteName(username)) return Promise.reject(new ApiError(404));
   return unwrap(
     publicApi.GET("/users/{username}", { params: { path: { username } }, signal }),
+  );
+}
+
+export function getPublicProjects(username: string, signal?: AbortSignal) {
+  if (isAccountRouteName(username)) return Promise.reject(new ApiError(404));
+  return unwrap(
+    publicApi.GET("/users/{username}/projects", {
+      params: { path: { username } },
+      signal,
+    }),
   );
 }
 

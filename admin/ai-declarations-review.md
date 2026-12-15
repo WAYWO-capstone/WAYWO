@@ -26,7 +26,7 @@ Special cases:
 - Files whose *Pre-template* column is high: these lines come from PRs merged before declarations were required, so they count as no AI by default.
 - Any file where you know AI wrote more or less than its declaration says.
 
-Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI code.
+Totals: 295 files. 44 at 50% or more, 108 below 50%, 143 with no substantial AI code.
 
 ## amal-sabs (48 files)
 
@@ -142,17 +142,17 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [frontend/src/components/projects/UpdateHistory.tsx](../frontend/src/components/projects/UpdateHistory.tsx) | Below 50% | 0.14 |  | #314 Copilot: assisted implementation; wrote tests (130 lines) |
-| [ ] | [frontend/src/components/projects/EditProjectForm.tsx](../frontend/src/components/projects/EditProjectForm.tsx) | No substantial | 0.04 | 36% | #278 Copilot: helped with cancel flow; generated tests (33 lines) |
-| [ ] | [frontend/src/index.css](../frontend/src/index.css) | No substantial | 0.01 | 99% | #320 Claude Code: reproduced Figma UI (1 lines) |
-| [ ] | [frontend/src/App.css](../frontend/src/App.css) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/components/ui/HeaderProfileMenu.tsx](../frontend/src/components/ui/HeaderProfileMenu.tsx) | No substantial | 0.00 |  | - |
-| [ ] | [frontend/src/lib/utils/string-utils.ts](../frontend/src/lib/utils/string-utils.ts) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/main.tsx](../frontend/src/main.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/router.tsx](../frontend/src/router.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/routes/__root.tsx](../frontend/src/routes/__root.tsx) | No substantial | 0.00 | 100% | - |
-| [ ] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | No substantial | 0.00 | 82% | - |
-| [ ] | [frontend/vite.config.ts](../frontend/vite.config.ts) | No substantial | 0.00 | 86% | - |
+| [x] | [frontend/src/components/projects/UpdateHistory.tsx](../frontend/src/components/projects/UpdateHistory.tsx) | Below 50% | 0.14 |  | #314 Copilot: assisted implementation; wrote tests (130 lines) |
+| [x] | [frontend/src/components/projects/EditProjectForm.tsx](../frontend/src/components/projects/EditProjectForm.tsx) | Below 50% | 0.04 | 36% | #278 Copilot: helped with cancel flow; generated tests (33 lines) |
+| [x] | [frontend/src/index.css](../frontend/src/index.css) | No substantial | 0.01 | 99% | #320 Claude Code: reproduced Figma UI (1 lines) |
+| [x] | [frontend/src/App.css](../frontend/src/App.css) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/components/ui/HeaderProfileMenu.tsx](../frontend/src/components/ui/HeaderProfileMenu.tsx) | No substantial | 0.00 |  | - |
+| [x] | [frontend/src/lib/utils/string-utils.ts](../frontend/src/lib/utils/string-utils.ts) | 50% or more | 0.00 | 100% | Copilot generated the email validation regex (only method in file) |
+| [x] | [frontend/src/main.tsx](../frontend/src/main.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/router.tsx](../frontend/src/router.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/routes/__root.tsx](../frontend/src/routes/__root.tsx) | No substantial | 0.00 | 100% | - |
+| [x] | [frontend/src/routes/register.tsx](../frontend/src/routes/register.tsx) | Below 50% | 0.00 | 82% | Generated `RegistrationCompletedMessage()` |
+| [x] | [frontend/vite.config.ts](../frontend/vite.config.ts) | No substantial | 0.00 | 86% | - |
 
 ## houda-filali (10 files)
 
@@ -205,13 +205,13 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 
 | OK | File | Draft level | Estimate | Pre-template | Evidence (PR, tool, AI role, lines) |
 |---|---|---|---|---|---|
-| [ ] | [frontend/tests/project-status-control.test.tsx](../frontend/tests/project-status-control.test.tsx) | 50% or more | 1.00 |  | #373 Copilot: assisted implementation; generated tests (106 lines) |
-| [ ] | [frontend/tests/create-project.test.tsx](../frontend/tests/create-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (202 lines) |
-| [ ] | [frontend/tests/edit-project.test.tsx](../frontend/tests/edit-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (162 lines); #279 Codex: generated the test (16 lines) |
-| [ ] | [frontend/src/components/projects/ProjectArchiveDialog.tsx](../frontend/src/components/projects/ProjectArchiveDialog.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (54 lines) |
-| [ ] | [frontend/src/components/projects/ProjectDiscardChangesDialog.tsx](../frontend/src/components/projects/ProjectDiscardChangesDialog.tsx) | Below 50% | 0.40 |  | #278 Copilot: helped with cancel flow; generated tests (58 lines) |
-| [ ] | [frontend/src/components/projects/ProjectListTabs.tsx](../frontend/src/components/projects/ProjectListTabs.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (22 lines) |
-| [ ] | [frontend/src/routes/create-project.tsx](../frontend/src/routes/create-project.tsx) | Below 50% | 0.31 |  | #278 Copilot: helped with cancel flow; generated tests (37 lines) |
+| [x] | [frontend/tests/project-status-control.test.tsx](../frontend/tests/project-status-control.test.tsx) | 50% or more | 1.00 |  | #373 Copilot: assisted implementation; generated tests (106 lines) |
+| [x] | [frontend/tests/create-project.test.tsx](../frontend/tests/create-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (202 lines) |
+| [x] | [frontend/tests/edit-project.test.tsx](../frontend/tests/edit-project.test.tsx) | 50% or more | 0.97 |  | #278 Copilot: helped with cancel flow; generated tests (162 lines); #279 Codex: generated the test (16 lines) |
+| [x] | [frontend/src/components/projects/ProjectArchiveDialog.tsx](../frontend/src/components/projects/ProjectArchiveDialog.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (54 lines) |
+| [x] | [frontend/src/components/projects/ProjectDiscardChangesDialog.tsx](../frontend/src/components/projects/ProjectDiscardChangesDialog.tsx) | Below 50% | 0.40 |  | #278 Copilot: helped with cancel flow; generated tests (58 lines) |
+| [x] | [frontend/src/components/projects/ProjectListTabs.tsx](../frontend/src/components/projects/ProjectListTabs.tsx) | Below 50% | 0.40 |  | #373 Copilot: assisted implementation; generated tests (22 lines) |
+| [x] | [frontend/src/routes/create-project.tsx](../frontend/src/routes/create-project.tsx) | 50% or more | 0.31 |  | #278 Copilot: generated `ResumeProject()`; generated tests (37 lines) |
 
 ## qrs-programmer (75 files)
 
@@ -227,18 +227,18 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 | [ ] | [frontend/src/components/projects/UpdateReferenceEditor.tsx](../frontend/src/components/projects/UpdateReferenceEditor.tsx) | Below 50% | 0.40 |  | #314 Copilot: assisted implementation; wrote tests (272 lines) |
 | [ ] | [frontend/src/components/projects/update-history-scroll.ts](../frontend/src/components/projects/update-history-scroll.ts) | Below 50% | 0.40 |  | #314 Copilot: assisted implementation; wrote tests (46 lines) |
 | [ ] | [frontend/src/components/projects/update-reference-reasons.ts](../frontend/src/components/projects/update-reference-reasons.ts) | Below 50% | 0.40 |  | #314 Copilot: assisted implementation; wrote tests (25 lines) |
-| [ ] | [backend/app/projects/updates/enums.py](../backend/app/projects/updates/enums.py) | Below 50% | 0.37 | 32% | #289 Copilot: assisted implementation; tests (10 lines); #285 Copilot: wrote backend filter/sort changes (3 lines) |
+| [ ] | [backend/app/projects/updates/enums.py](../backend/app/projects/updates/enums.py) | 50% or more | 0.37 | 32% | #289 Copilot: assisted implementation; tests (10 lines); #285 Copilot: wrote backend filter/sort changes (3 lines) |
 | [ ] | [frontend/src/components/projects/UpdateItem.tsx](../frontend/src/components/projects/UpdateItem.tsx) | Below 50% | 0.30 |  | #314 Copilot: assisted implementation; wrote tests (107 lines); #388 Copilot: assisted signed URLs; generated tests (98 lines); #391 Claude Code: helped UI logic; wrote tests (35 lines) |
-| [ ] | [backend/app/projects/updates/repository.py](../backend/app/projects/updates/repository.py) | Below 50% | 0.27 | 57% | #289 Copilot: assisted implementation; tests (24 lines); #285 Copilot: wrote backend filter/sort changes (20 lines) |
-| [ ] | [backend/app/projects/updates/service.py](../backend/app/projects/updates/service.py) | Below 50% | 0.25 | 39% | #289 Copilot: assisted implementation; tests (129 lines); #392 Antigravity/Claude: assisted implementation (12 lines); #364 Copilot: assisted implementation; tests (11 lines) |
-| [ ] | [backend/app/projects/updates/schemas.py](../backend/app/projects/updates/schemas.py) | Below 50% | 0.21 | 47% | #289 Copilot: assisted implementation; tests (24 lines); #392 Antigravity/Claude: assisted implementation (9 lines); #383 Antigravity: assisted components; wrote unit tests (8 lines) |
-| [ ] | [backend/app/projects/updates/models.py](../backend/app/projects/updates/models.py) | Below 50% | 0.20 | 43% | #289 Copilot: assisted implementation; tests (44 lines) |
-| [ ] | [backend/app/projects/updates/media/router.py](../backend/app/projects/updates/media/router.py) | Below 50% | 0.19 |  | #364 Copilot: assisted implementation; tests (60 lines); #377 Claude Code: assisted implementation and tests (2 lines) |
-| [ ] | [backend/app/projects/updates/media/service.py](../backend/app/projects/updates/media/service.py) | Below 50% | 0.17 |  | #364 Copilot: assisted implementation; tests (31 lines); #392 Antigravity/Claude: assisted implementation (13 lines); #388 Copilot: assisted signed URLs; generated tests (7 lines) |
-| [ ] | [backend/app/projects/updates/media/repository.py](../backend/app/projects/updates/media/repository.py) | Below 50% | 0.16 |  | #364 Copilot: assisted implementation; tests (12 lines); #392 Antigravity/Claude: assisted implementation (1 lines) |
+| [ ] | [backend/app/projects/updates/repository.py](../backend/app/projects/updates/repository.py) | 50% or more | 0.27 | 57% | #289 Copilot: assisted implementation; tests (24 lines); #285 Copilot: wrote backend filter/sort changes (20 lines) |
+| [ ] | [backend/app/projects/updates/service.py](../backend/app/projects/updates/service.py) | 50% or more | 0.25 | 39% | #289 Copilot: assisted implementation; tests (129 lines); #392 Antigravity/Claude: assisted implementation (12 lines); #364 Copilot: assisted implementation; tests (11 lines) |
+| [ ] | [backend/app/projects/updates/schemas.py](../backend/app/projects/updates/schemas.py) | 50% or more | 0.21 | 47% | #289 Copilot: assisted implementation; tests (24 lines); #392 Antigravity/Claude: assisted implementation (9 lines); #383 Antigravity: assisted components; wrote unit tests (8 lines) |
+| [ ] | [backend/app/projects/updates/models.py](../backend/app/projects/updates/models.py) | 50% or more | 0.20 | 43% | #289 Copilot: assisted implementation; tests (44 lines) |
+| [ ] | [backend/app/projects/updates/media/router.py](../backend/app/projects/updates/media/router.py) | 50% or more | 0.19 |  | #364 Copilot: assisted implementation; tests (60 lines); #377 Claude Code: assisted implementation and tests (2 lines) |
+| [ ] | [backend/app/projects/updates/media/service.py](../backend/app/projects/updates/media/service.py) | 50% or more | 0.17 |  | #364 Copilot: assisted implementation; tests (31 lines); #392 Antigravity/Claude: assisted implementation (13 lines); #388 Copilot: assisted signed URLs; generated tests (7 lines) |
+| [ ] | [backend/app/projects/updates/media/repository.py](../backend/app/projects/updates/media/repository.py) | 50% or more | 0.16 |  | #364 Copilot: assisted implementation; tests (12 lines); #392 Antigravity/Claude: assisted implementation (1 lines) |
 | [ ] | [backend/app/main.py](../backend/app/main.py) | Below 50% | 0.14 | 61% | #377 Claude Code: assisted implementation and tests (21 lines); #286 Claude Code: some plumbing; wrote tests (2 lines); #315 Copilot: assisted implementation, debugging, tests (2 lines) |
-| [ ] | [backend/app/projects/updates/media/schemas.py](../backend/app/projects/updates/media/schemas.py) | Below 50% | 0.11 |  | #388 Copilot: assisted signed URLs; generated tests (9 lines) |
-| [ ] | [backend/tests/projects/updates/test_router.py](../backend/tests/projects/updates/test_router.py) | Below 50% | 0.05 | 95% | #289 Copilot: assisted implementation; tests (9 lines) |
+| [ ] | [backend/app/projects/updates/media/schemas.py](../backend/app/projects/updates/media/schemas.py) | 50% or more | 0.11 |  | #388 Copilot: assisted signed URLs; generated tests (9 lines) |
+| [ ] | [backend/tests/projects/updates/test_router.py](../backend/tests/projects/updates/test_router.py) | 50% or more | 0.05 | 95% | #289 Copilot: assisted implementation; tests (9 lines) |
 | [ ] | [backend/app/core/models_registry.py](../backend/app/core/models_registry.py) | No substantial | 0.02 | 92% | #286 Claude Code: some plumbing; wrote tests (1 lines) |
 | [ ] | [backend/app/core/common.py](../backend/app/core/common.py) | No substantial | 0.00 | 100% | - |
 | [ ] | [backend/app/discovery/explore/exceptions.py](../backend/app/discovery/explore/exceptions.py) | No substantial | 0.00 | 100% | - |
@@ -287,11 +287,11 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 | [ ] | [backend/app/projects/tutorials/router.py](../backend/app/projects/tutorials/router.py) | No substantial | 0.00 | 100% | - |
 | [ ] | [backend/app/projects/tutorials/schemas.py](../backend/app/projects/tutorials/schemas.py) | No substantial | 0.00 | 100% | - |
 | [ ] | [backend/app/projects/tutorials/service.py](../backend/app/projects/tutorials/service.py) | No substantial | 0.00 | 100% | - |
-| [ ] | [backend/app/projects/updates/media/dependencies.py](../backend/app/projects/updates/media/dependencies.py) | No substantial | 0.00 |  | - |
-| [ ] | [backend/app/projects/updates/media/models.py](../backend/app/projects/updates/media/models.py) | No substantial | 0.00 |  | - |
-| [ ] | [backend/tests/test_app_structure.py](../backend/tests/test_app_structure.py) | No substantial | 0.00 | 100% | - |
+| [ ] | [backend/app/projects/updates/media/dependencies.py](../backend/app/projects/updates/media/dependencies.py) | 50% or more | 0.00 |  | - |
+| [ ] | [backend/app/projects/updates/media/models.py](../backend/app/projects/updates/media/models.py) | 50% or more | 0.00 |  | - |
+| [ ] | [backend/tests/test_app_structure.py](../backend/tests/test_app_structure.py) | 50% or more | 0.00 | 100% | - |
 | [ ] | [frontend/src/components/projects/CategorySelector.tsx](../frontend/src/components/projects/CategorySelector.tsx) | No substantial | 0.00 |  | - |
-| [ ] | [frontend/tests/category-selector.test.tsx](../frontend/tests/category-selector.test.tsx) | No substantial | 0.00 |  | - |
+| [ ] | [frontend/tests/category-selector.test.tsx](../frontend/tests/category-selector.test.tsx) | 50% or more | 0.00 |  | - |
 
 ## VictorBruson (75 files)
 
@@ -372,4 +372,3 @@ Totals: 295 files. 28 at 50% or more, 118 below 50%, 149 with no substantial AI 
 | [ ] | [frontend/tests/autosave.test.ts](../frontend/tests/autosave.test.ts) | No substantial | 0.00 | 100% | - |
 | [ ] | [frontend/tests/project-autosave.test.ts](../frontend/tests/project-autosave.test.ts) | No substantial | 0.00 | 100% | - |
 | [ ] | [frontend/tests/project-status.test.ts](../frontend/tests/project-status.test.ts) | No substantial | 0.00 | 100% | - |
-

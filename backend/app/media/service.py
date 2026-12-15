@@ -6,7 +6,6 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from functools import lru_cache
 from io import BytesIO
 from typing import BinaryIO
 from urllib.parse import quote
@@ -41,6 +40,8 @@ from app.media.schemas import UploadCreate, UploadCreated, UploadRead
 # How long a signed upload or download link stays valid.
 SIGNED_URL_TTL = timedelta(minutes=15)
 _logger = logging.getLogger(__name__)
+
+PROFILE_PICTURE_PREFIX = "profile-pictures"
 
 _IMAGE_EXTENSIONS = {
     "image/jpeg": "jpg",
@@ -191,7 +192,11 @@ class ObjectStorage:
         content: bytes,
         content_type: str,
     ) -> str:
-        """Store a profile picture and return its public link."""
+        """Store a profile picture and return its object key.
+
+        Every upload gets a new key, so browsers never show a cached old
+        picture; the caller deletes the previous key.
+        """
 
         extension = _IMAGE_EXTENSIONS.get(content_type)
         if extension is None:
@@ -199,31 +204,27 @@ class ObjectStorage:
                 "Profile picture must be a JPEG, PNG, or WebP image"
             )
         _require_real_image(content, content_type)
-        key = f"profile-pictures/{user_id}.{extension}"
-        self._client.put_object(
-            Bucket=settings.r2_bucket_name,
-            Key=key,
-            Body=content,
-            ContentType=content_type,
+        key = f"{PROFILE_PICTURE_PREFIX}/{user_id}/{uuid.uuid4()}.{extension}"
+        self.put_object(settings.r2_bucket_name, key, content, content_type)
+        return key
+
+    def delete_profile_picture(self, key: str) -> None:
+        """Remove a stored profile picture; failures are only logged."""
+
+        remove_stored_objects(
+            self, [StoredObjectLocation(settings.r2_bucket_name, key)]
         )
-        for other in _IMAGE_EXTENSIONS.values():
-            if other == extension:
-                continue
-            self._client.delete_object(
-                Bucket=settings.r2_bucket_name,
-                Key=f"profile-pictures/{user_id}.{other}",
-            )
-        base = settings.r2_public_base_url.rstrip("/")
-        return f"{base}/{key}?v={int(time.time())}"
 
-    def delete_profile_picture(self, user_id: uuid.UUID) -> None:
-        """Remove every stored profile picture for this user."""
 
-        for extension in _IMAGE_EXTENSIONS.values():
-            self._client.delete_object(
-                Bucket=settings.r2_bucket_name,
-                Key=f"profile-pictures/{user_id}.{extension}",
-            )
+def profile_picture_url(key: str | None) -> str | None:
+    """The public link for a stored profile picture key."""
+
+    if key is None:
+        return None
+    base_url = settings.r2_public_base_url
+    if settings.storage_backend == "local":
+        base_url = f"{settings.local_storage_base_url.rstrip('/')}/{settings.r2_bucket_name}"
+    return f"{base_url.rstrip('/')}/{key}"
 
 
 def _bare_type(content_type: str) -> str:
@@ -401,6 +402,19 @@ class UploadService:
         self._repo.delete(asset)
         return locations
 
+    def original_download_url(self, asset: FileAsset) -> str:
+        """Sign a download link for a file kept in its original form."""
+        if variants_for(asset.kind, asset.mime_type):
+            raise ValueError(
+                f"{asset.kind.value} image {asset.id} has no original to download"
+            )
+        return self._storage.presign_get(
+            UPLOAD_KINDS[asset.kind].bucket,
+            asset.storage_key,
+            asset.filename,
+            content_type=asset.mime_type,
+        )
+
     def media_urls(self, asset: FileAsset) -> dict[str, str | None]:
         """Create short-lived display/download URLs for an attached asset."""
         rules = UPLOAD_KINDS[asset.kind]
@@ -450,10 +464,3 @@ class UploadService:
     ) -> None:
         """Retry each R2 deletion independently after the database commit."""
         remove_stored_objects(self._storage, locations)
-
-
-@lru_cache
-def get_object_storage() -> ObjectStorage:
-    """Return the shared Cloudflare client."""
-
-    return ObjectStorage()

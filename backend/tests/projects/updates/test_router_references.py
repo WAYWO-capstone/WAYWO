@@ -10,7 +10,10 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from app.accounts.users.models import User
-from app.projects.project.dependencies import get_current_user_id
+from app.projects.project.dependencies import (
+    get_current_user_id,
+    get_optional_current_user_id,
+)
 from app.projects.project.models import Project
 from app.projects.updates.models import Update, UpdateReference
 from tests.projects.updates.helpers import delete_update, post_update, update_update
@@ -633,6 +636,7 @@ def test_history_hides_private_references_from_other_viewers(
         return viewer_id
 
     api.dependency_overrides[get_current_user_id] = get_viewer_id
+    api.dependency_overrides[get_optional_current_user_id] = get_viewer_id
     response = client.get(f"/projects/{project.id}/updates")
 
     assert response.status_code == 200

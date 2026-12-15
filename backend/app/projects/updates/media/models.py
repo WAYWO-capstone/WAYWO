@@ -1,4 +1,4 @@
-# AI declaration: No substantial AI-generated code
+# AI declaration: 50% or more AI-generated
 import uuid
 from datetime import datetime
 from typing import TYPE_CHECKING

@@ -3,10 +3,11 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Archive, CircleAlert, FolderOpen, LoaderCircle, Plus } from "lucide-react";
 import { useState } from "react";
+import { ProjectCard, projectCardStatus } from "@/components/projects/ProjectCard";
 import { ProjectListTabs, type ProjectList } from "@/components/projects/ProjectListTabs";
 import { ApiError } from "@/api/client";
 import { getMyArchivedProjects, getMyDrafts, getMyPublishedProjects } from "@/api/projects";
-import { archivedAtLabel } from "@/lib/project-status";
+import { useIsAuthenticated } from "@/lib/auth";
 
 export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/projects")({
 
 function ProjectsPage() {
   const [list, setList] = useState<ProjectList>("published");
+  const isLoggedIn = useIsAuthenticated();
   const projectsQuery = useQuery({
     queryKey: ["my-projects", list],
     queryFn: async () =>
@@ -27,12 +29,14 @@ function ProjectsPage() {
     <section className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 sm:px-8">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Projects</h1>
-        <Link
-          to="/create-project"
-          className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <Plus aria-hidden="true" className="size-4" /> Create project
-        </Link>
+        {isLoggedIn && (
+          <Link
+            to="/create-project"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-primary px-5 text-sm font-medium text-primary-foreground outline-none transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Plus aria-hidden="true" className="size-4" /> Create project
+          </Link>
+        )}
       </div>
       <ProjectListTabs list={list} onSelect={setList} />
 
@@ -68,23 +72,14 @@ function ProjectsPage() {
         ) : (
           <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {projectsQuery.data.map((project) => (
-              <li key={project.id} className="rounded-xl border bg-card">
-                <Link
-                  to="/view-project"
-                  search={{ projectId: project.id }}
-                  aria-label={`View full project: ${project.title}`}
-                  className="block rounded-xl p-5 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  <p className="text-xs font-medium text-muted-foreground">{project.category.name}</p>
-                  <h3 className="mt-2 text-lg font-bold">{project.title}</h3>
-                  <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{project.summary}</p>
-                  <p className="mt-4 text-xs font-medium text-brand-rust">
-                    {list === "drafts" ? "Draft" : list === "archived" ? archivedAtLabel(project.archived_at) ?? "Archived" : project.status === "COMPLETED" ? "Completed" : "Published"}
-                  </p>
-                  <span className="mt-4 inline-block text-sm font-semibold text-primary underline underline-offset-4">
-                    View full project
-                  </span>
-                </Link>
+              <li key={project.id}>
+                <ProjectCard
+                  projectId={project.id}
+                  title={project.title}
+                  category={project.category.name}
+                  summary={project.summary}
+                  status={projectCardStatus(project.status, project.archived_at, list)}
+                />
               </li>
             ))}
           </ul>

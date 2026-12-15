@@ -45,6 +45,8 @@ export type UpdateReferenceRead = Schemas["UpdateReferenceRead"];
 export type UpdateMedia = Schemas["UpdateMediaRead"];
 export type ProjectUpdate = Schemas["UpdateRead"];
 export type UpdateHistoryPage = Schemas["UpdateHistoryPage"];
+export type UpdateComment = Schemas["CommentRead"];
+export type NewUpdateComment = Schemas["CommentCreate"];
 
 // Project resources
 export type ProjectResource = Schemas["ResourceRead"];

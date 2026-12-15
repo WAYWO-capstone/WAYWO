@@ -45,7 +45,8 @@ class Profile(Base):
         primary_key=True,
     )
     bio: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    profile_picture_link: Mapped[str | None] = mapped_column(
+    # Object key in the public bucket; the link is built from R2_PUBLIC_BASE_URL.
+    profile_picture_key: Mapped[str | None] = mapped_column(
         String(2048),
         nullable=True,
     )

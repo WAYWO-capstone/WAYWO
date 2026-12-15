@@ -1,1 +1,4 @@
 admin/planning/__pycache__
+
+# Uploads stored by the local storage backend (STORAGE_BACKEND=local)
+.local-storage/

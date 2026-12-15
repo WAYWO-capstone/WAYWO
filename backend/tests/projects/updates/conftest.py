@@ -17,7 +17,8 @@ from app.core.database import get_session
 from app.media.enums import UploadKind, UploadStatus
 from app.media.models import FileAsset
 from app.media.repository import FileAssetRepository
-from app.media.service import UploadService, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import UploadService
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,
@@ -169,7 +170,7 @@ def make_user(db: Session) -> Callable[[str], User]:
         db.add(
             Profile(
                 user_id=user.id,
-                profile_picture_link=f"https://example.com/{username}.png",
+                profile_picture_key=f"profile-pictures/{username}.png",
             )
         )
         db.commit()

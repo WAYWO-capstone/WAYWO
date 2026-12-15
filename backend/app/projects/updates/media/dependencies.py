@@ -1,4 +1,4 @@
-# AI declaration: No substantial AI-generated code
+# AI declaration: 50% or more AI-generated
 from typing import Annotated
 
 from fastapi import Depends

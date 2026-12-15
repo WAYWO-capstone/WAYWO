@@ -1,18 +1,35 @@
 // AI declaration: Below 50% AI-generated
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { CircleAlert, Link2, LoaderCircle, Plus, X } from "lucide-react";
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  CircleAlert,
+  Download,
+  FileText,
+  Link2,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useRef, useState, type ReactNode, type SubmitEvent } from "react";
 import { ApiError } from "@/api/client";
 import type { ProjectResource, ProjectResourceLink } from "@/api/models";
 import {
   attachResource,
   createProjectResourceLink,
+  deleteProjectResource,
+  deleteProjectResourceLink,
+  getProjectResourceFile,
   getProjectResourceLinks,
   getProjectResources,
+  updateResourceDescription,
 } from "@/api/resources";
-import { FileRow } from "@/components/uploads/FileRow";
+import { ActionMenu, type ActionMenuItem } from "@/components/ui/ActionMenu";
+import { DeleteConfirmationDialog } from "@/components/ui/DeleteConfirmationDialog";
+import { Textarea } from "@/components/ui/Textarea";
 import { UploadDropzone } from "@/components/uploads/UploadDropzone";
 import { UploadRow } from "@/components/uploads/UploadRow";
+import { formatFileSize } from "@/lib/uploads/format";
 import { useUploadConfig } from "@/lib/uploads/use-upload-config";
 import { useUploadManager } from "@/lib/uploads/use-upload-manager";
 import { acceptFor, splitFiles } from "@/lib/uploads/validate";
@@ -27,27 +44,210 @@ interface ProjectResourcesProps {
 const LIST_CLASSES =
   "mt-4 min-h-0 flex-1 overflow-y-auto pr-1 focus-visible:outline-2 focus-visible:outline-ring";
 
+// Same limit as the backend.
+const MAX_DESCRIPTION_LENGTH = 1000;
 const resourcesKey = (projectId: string) => ["project-resources", projectId];
 const resourceLinksKey = (projectId: string) => [
   "project-resource-links",
   projectId,
 ];
 
+function deleteResourceError(cause: unknown, kind: "file" | "link"): string {
+  if (cause instanceof ApiError && cause.status === 403) {
+    return `You must own this project to delete this ${kind}.`;
+  }
+  if (cause instanceof ApiError && cause.status === 404) {
+    return `This ${kind} could not be found. Refresh the page and try again.`;
+  }
+  return `Could not delete this ${kind}. Try again.`;
+}
+
 function EmptyList() {
   return <p className="py-5 text-sm text-muted-foreground">No files yet.</p>;
 }
 
-function ResourceRow({ resource }: { resource: ProjectResource }) {
+function ResourceRow({
+  resource,
+  isOwner,
+  onDelete,
+}: {
+  resource: ProjectResource;
+  isOwner: boolean;
+  onDelete?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  // null when not editing
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState("");
+
+  const download = useMutation({
+    networkMode: "always",
+    mutationFn: async () => {
+      const file = await getProjectResourceFile(
+        resource.project_id,
+        resource.id,
+      );
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = resource.filename;
+      document.body.append(link);
+
+      try {
+        link.click();
+      } finally {
+        link.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }
+    },
+  });
+  const save = async (event: SubmitEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    try {
+      await updateResourceDescription(
+        resource.project_id,
+        resource.id,
+        draft!.trim(),
+      );
+      await queryClient.invalidateQueries({
+        queryKey: resourcesKey(resource.project_id),
+      });
+      setDraft(null);
+    } catch {
+      setError("Could not save the description. Try again.");
+    }
+  };
+
+  const actions: ActionMenuItem[] = [
+    {
+      id: "download",
+      label: "Download",
+      pendingLabel: "Downloading...",
+      ariaLabel: `Download ${resource.title}`,
+      title: "Download file",
+      icon: <Download className="size-4" aria-hidden="true" />,
+      pending: download.isPending,
+      onSelect: () => download.mutate(),
+    },
+    ...(isOwner && draft === null
+      ? [
+          {
+            id: "edit-description",
+            label: "Edit description",
+            ariaLabel: `Edit description for ${resource.title}`,
+            icon: <Pencil className="size-4" aria-hidden="true" />,
+            onSelect: () => {
+              setError("");
+              setDraft(resource.description);
+            },
+          },
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            id: "delete",
+            label: "Delete",
+            ariaLabel: `Delete ${resource.title}`,
+            title: "Delete file",
+            icon: <Trash2 className="size-4" aria-hidden="true" />,
+            variant: "destructive" as const,
+            separatorBefore: true,
+            onSelect: onDelete,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <FileRow
-      filename={resource.filename}
-      label={resource.title}
-      size={resource.size}
-    />
+    <li className="rounded-md border border-brand-clay bg-white px-3 py-2">
+      <div className="flex items-center gap-2">
+        <FileText
+          className="size-4 shrink-0 text-brand-garnet"
+          aria-hidden="true"
+        />
+        <p
+          className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground"
+          title={resource.filename}
+        >
+          {resource.title}
+        </p>
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {formatFileSize(resource.size)}
+        </span>
+        <ActionMenu
+          actions={actions}
+          triggerLabel={`Actions for ${resource.title}`}
+        />
+      </div>
+
+      {download.isError && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          Could not download this file. Try again.
+        </p>
+      )}
+      {draft !== null ? (
+        <form onSubmit={(event) => void save(event)} className="mt-2">
+          <Textarea
+            aria-label={`Description for ${resource.title}`}
+            value={draft}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            onChange={(event) => setDraft(event.target.value)}
+            className="bg-background"
+          />
+          {error && (
+            <p role="alert" className="mt-1 text-xs text-destructive">
+              {error}
+            </p>
+          )}
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="submit"
+              className="inline-flex h-8 items-center rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground hover:bg-primary/80"
+            >
+              Save
+            </button>
+            <button
+              type="button"
+              onClick={() => setDraft(null)}
+              className="inline-flex h-8 items-center rounded-md px-2.5 text-xs font-semibold text-brand-garnet hover:bg-brand-garnet/10"
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      ) : (
+        resource.description && (
+          <p className="mt-1 pl-6 text-sm break-words whitespace-pre-line text-muted-foreground">
+            {resource.description}
+          </p>
+        )
+      )}
+    </li>
   );
 }
 
-function ResourceLinkRow({ link }: { link: ProjectResourceLink }) {
+function ResourceLinkRow({
+  link,
+  onDelete,
+}: {
+  link: ProjectResourceLink;
+  onDelete?: () => void;
+}) {
+  const actions: ActionMenuItem[] = onDelete
+    ? [
+        {
+          id: "delete",
+          label: "Delete",
+          ariaLabel: `Delete ${link.title}`,
+          title: "Delete link",
+          icon: <Trash2 className="size-4" aria-hidden="true" />,
+          variant: "destructive",
+          onSelect: onDelete,
+        },
+      ]
+    : [];
+
   return (
     <li className="flex items-center gap-2 rounded-md border border-brand-clay bg-white px-3 py-2">
       <Link2 className="size-4 shrink-0 text-brand-garnet" aria-hidden="true" />
@@ -60,6 +260,7 @@ function ResourceLinkRow({ link }: { link: ProjectResourceLink }) {
       >
         {link.title}
       </a>
+      <ActionMenu actions={actions} triggerLabel={`Actions for ${link.title}`} />
     </li>
   );
 }
@@ -71,10 +272,23 @@ function ResourceLinkList({
   projectId: string;
   isOwner: boolean;
 }) {
+  const queryClient = useQueryClient();
   const [isAddingLink, setIsAddingLink] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<ProjectResourceLink | null>(
+    null,
+  );
   const { data, isPending } = useQuery({
     queryKey: resourceLinksKey(projectId),
     queryFn: () => getProjectResourceLinks(projectId),
+  });
+  const deletion = useMutation({
+    mutationFn: (linkId: string) => deleteProjectResourceLink(projectId, linkId),
+    onSuccess: async () => {
+      setPendingDelete(null);
+      await queryClient.invalidateQueries({
+        queryKey: resourceLinksKey(projectId),
+      });
+    },
   });
 
   return (
@@ -122,7 +336,18 @@ function ResourceLinkList({
       ) : data.length > 0 ? (
         <ul aria-label="External links" className="mt-2 space-y-2">
           {data.map((link) => (
-            <ResourceLinkRow key={link.id} link={link} />
+            <ResourceLinkRow
+              key={link.id}
+              link={link}
+              onDelete={
+                isOwner
+                  ? () => {
+                      deletion.reset();
+                      setPendingDelete(link);
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
       ) : (
@@ -140,6 +365,34 @@ function ResourceLinkList({
         <AddResourceLinkForm
           projectId={projectId}
           onCancel={() => setIsAddingLink(false)}
+        />
+      )}
+      {isOwner && (
+        <DeleteConfirmationDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (deletion.isPending) return;
+            if (!open) {
+              setPendingDelete(null);
+              deletion.reset();
+            }
+          }}
+          title="Delete link"
+          description="Are you sure you want to delete this external link? This action is permanent."
+          itemLabel="Link"
+          itemName={
+            pendingDelete
+              ? `${pendingDelete.title} (${pendingDelete.url})`
+              : undefined
+          }
+          confirmLabel="Delete link"
+          isPending={deletion.isPending}
+          error={
+            deletion.isError ? deleteResourceError(deletion.error, "link") : null
+          }
+          onConfirm={() => {
+            if (pendingDelete) deletion.mutate(pendingDelete.id);
+          }}
         />
       )}
     </section>
@@ -191,9 +444,23 @@ function ResourceList({
   showEmpty?: boolean;
   children?: React.ReactNode;
 }) {
+  const queryClient = useQueryClient();
+  const [pendingDelete, setPendingDelete] = useState<ProjectResource | null>(
+    null,
+  );
   const resources = useQuery({
     queryKey: resourcesKey(projectId),
     queryFn: () => getProjectResources(projectId),
+  });
+  const deletion = useMutation({
+    mutationFn: (resourceId: string) =>
+      deleteProjectResource(projectId, resourceId),
+    onSuccess: async () => {
+      setPendingDelete(null);
+      await queryClient.invalidateQueries({
+        queryKey: resourcesKey(projectId),
+      });
+    },
   });
   const saved = resources.data ?? [];
 
@@ -234,13 +501,49 @@ function ResourceList({
       ) : saved.length > 0 ? (
         <ul aria-label="Saved files" className="mt-3 space-y-2">
           {saved.map((resource) => (
-            <ResourceRow key={resource.id} resource={resource} />
+            <ResourceRow
+              key={resource.id}
+              resource={resource}
+              isOwner={isOwner}
+              onDelete={
+                isOwner
+                  ? () => {
+                      deletion.reset();
+                      setPendingDelete(resource);
+                    }
+                  : undefined
+              }
+            />
           ))}
         </ul>
       ) : (
         showEmpty && <EmptyList />
       )}
       {children}
+      {isOwner && (
+        <DeleteConfirmationDialog
+          open={pendingDelete !== null}
+          onOpenChange={(open) => {
+            if (deletion.isPending) return;
+            if (!open) {
+              setPendingDelete(null);
+              deletion.reset();
+            }
+          }}
+          title="Delete file"
+          description="Are you sure you want to delete this file? This action is permanent."
+          itemLabel="File"
+          itemName={pendingDelete?.title}
+          confirmLabel="Delete file"
+          isPending={deletion.isPending}
+          error={
+            deletion.isError ? deleteResourceError(deletion.error, "file") : null
+          }
+          onConfirm={() => {
+            if (pendingDelete) deletion.mutate(pendingDelete.id);
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -372,9 +675,14 @@ function AddResourceLinkForm({
 function OwnerResources({ projectId }: { projectId: string }) {
   const queryClient = useQueryClient();
   const config = useUploadConfig();
+  // Description typed before choosing files, kept per file until it is attached
+  const descriptions = useRef(new WeakMap<File, string>());
+  const [description, setDescription] = useState("");
   const uploads = useUploadManager({
     onUploaded: async (item) => {
-      await attachResource(projectId, item.uploadId!);
+      await attachResource(projectId, item.uploadId!, {
+        description: descriptions.current.get(item.file),
+      });
       await queryClient.invalidateQueries({
         queryKey: resourcesKey(projectId),
       });
@@ -388,7 +696,12 @@ function OwnerResources({ projectId }: { projectId: string }) {
     if (!rules) return;
     const { valid, errors: rejected } = splitFiles(files, rules);
     setErrors(rejected);
-    if (valid.length > 0) uploads.add("RESOURCE", valid);
+    if (valid.length === 0) return;
+    const trimmed = description.trim();
+    if (trimmed)
+      valid.forEach((file) => descriptions.current.set(file, trimmed));
+    setDescription("");
+    uploads.add("RESOURCE", valid);
   };
 
   const inProgress = uploads.items.filter((item) => item.status !== "done");
@@ -415,6 +728,19 @@ function OwnerResources({ projectId }: { projectId: string }) {
       )}
       {isAddingFile && (
         <div id="resource-upload-area">
+          <label
+            htmlFor="resource-description"
+            className="mt-3 block text-sm font-medium"
+          >
+            Description (optional)
+          </label>
+          <Textarea
+            id="resource-description"
+            value={description}
+            maxLength={MAX_DESCRIPTION_LENGTH}
+            onChange={(event) => setDescription(event.target.value)}
+            className="mt-1 bg-background"
+          />
           <UploadDropzone
             className="mt-3"
             label="Drag and drop files here"
@@ -479,11 +805,15 @@ export function ProjectResources({
         className={LIST_CLASSES}
       >
         {isOwner ? (
-          <OwnerResources key={projectId} projectId={projectId} />
+          <OwnerResources key={`files-${projectId}`} projectId={projectId} />
         ) : (
           <ResourceList projectId={projectId} isOwner={false} />
         )}
-        <ResourceLinkList projectId={projectId} isOwner={isOwner} />
+        <ResourceLinkList
+          key={`links-${projectId}`}
+          projectId={projectId}
+          isOwner={isOwner}
+        />
       </div>
     </section>
   );

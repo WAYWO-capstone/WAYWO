@@ -16,6 +16,20 @@ class ResourceRepository:
         self._session.flush()
         return resource
 
+    def flush(self) -> None:
+        self._session.flush()
+
+    def get_for_project(
+        self, project_id: uuid.UUID, resource_id: uuid.UUID
+    ) -> ProjectResource | None:
+        """The resource, only if it belongs to the given project."""
+        return self._session.scalars(
+            select(ProjectResource).where(
+                ProjectResource.id == resource_id,
+                ProjectResource.project_id == project_id,
+            )
+        ).one_or_none()
+
     def list_for_project(self, project_id: uuid.UUID) -> list[ProjectResource]:
         """A project's resources, newest first."""
         return list(
@@ -36,6 +50,21 @@ class ResourceLinkRepository:
         self._session.add(link)
         self._session.flush()
         return link
+
+    def get_for_project(
+        self, project_id: uuid.UUID, link_id: uuid.UUID
+    ) -> ProjectResourceLink | None:
+        """The link, only if it belongs to the given project."""
+        return self._session.scalars(
+            select(ProjectResourceLink).where(
+                ProjectResourceLink.id == link_id,
+                ProjectResourceLink.project_id == project_id,
+            )
+        ).one_or_none()
+
+    def delete(self, link: ProjectResourceLink) -> None:
+        self._session.delete(link)
+        self._session.flush()
 
     def list_for_project(self, project_id: uuid.UUID) -> list[ProjectResourceLink]:
         return list(
