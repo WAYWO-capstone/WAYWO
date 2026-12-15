@@ -2,17 +2,7 @@
 // Uploads a real file end to end: signed PUT to storage, verification, image
 // processing, then display. In CI the backend stores uploads on disk
 // (STORAGE_BACKEND=local) instead of R2.
-import { expect, signIn, test, uniqueName } from "../fixtures.ts";
-
-// A 24x16 PNG: small, but a real image the backend can decode and resize.
-const PICTURE = {
-  name: "bracket.png",
-  mimeType: "image/png",
-  buffer: Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAABgAAAAQCAIAAACDRijCAAAAHElEQVR42mPc4GXFQA3AxEAlMGrQqEGjBo1UgwDJKQFUCdstFgAAAABJRU5ErkJggg==",
-    "base64",
-  ),
-};
+import { expect, signIn, test, uniqueName, uploadFile } from "../fixtures.ts";
 
 test("a picture attached to an update uploads and displays", async ({
   page,
@@ -31,7 +21,7 @@ test("a picture attached to an update uploads and displays", async ({
   const attachments = page.locator("section", {
     has: page.getByRole("heading", { name: "Attachments" }),
   });
-  await attachments.locator('input[type="file"]').setInputFiles(PICTURE);
+  await uploadFile(page, attachments.locator('input[type="file"]'), "sample.png");
   // Counted once the file is stored, verified and processed.
   await expect(attachments.getByLabel("1 attachment")).toBeVisible({ timeout: 30_000 });
 
@@ -41,9 +31,9 @@ test("a picture attached to an update uploads and displays", async ({
   const picture = page
     .getByRole("article", { name: title })
     .getByRole("list", { name: "Update pictures" })
-    .getByRole("img", { name: PICTURE.name });
+    .getByRole("img", { name: "sample.png" });
   await expect(picture).toBeVisible();
   // Visible isn't enough: a broken link still shows an empty <img>, with a
-  // naturalWidth of 0. The 24px-wide picture is never enlarged when processed.
-  await expect(picture).toHaveJSProperty("naturalWidth", 24);
+  // naturalWidth of 0. sample.png is 64px wide.
+  await expect(picture).toHaveJSProperty("naturalWidth", 64);
 });
