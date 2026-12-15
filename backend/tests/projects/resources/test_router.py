@@ -19,7 +19,7 @@ from app.core.database import get_session
 from app.media.enums import UploadKind, UploadStatus
 from app.media.models import FileAsset
 from app.media.kinds import UPLOAD_KINDS
-from app.media.service import get_object_storage
+from app.media.dependencies import get_object_storage
 from app.projects.project.dependencies import (
     get_current_user_id,
     get_optional_current_user_id,

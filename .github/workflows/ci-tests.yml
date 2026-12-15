@@ -105,6 +105,8 @@ jobs:
       R2_BUCKET_NAME: ci-test-bucket
       R2_PRIVATE_BUCKET_NAME: ci-test-private-bucket
       R2_PUBLIC_BASE_URL: https://example.invalid/ci-test
+      # Store uploads on disk and serve them from the backend
+      STORAGE_BACKEND: local
 
     services:
       postgres:
