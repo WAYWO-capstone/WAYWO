@@ -22,12 +22,12 @@ from app.media.enums import UploadStatus
 from app.media.models import FileAsset
 from app.media.repository import FileAssetRepository
 from app.media.router import router as media_router
+from app.media.dependencies import get_object_storage
 from app.media.service import (
     ObjectStorage,
     StoredObject,
     StoredObjectLocation,
     UploadService,
-    get_object_storage,
 )
 from app.projects.project.dependencies import get_current_user_id
 

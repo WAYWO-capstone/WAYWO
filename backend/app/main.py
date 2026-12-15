@@ -11,14 +11,16 @@ from sqlalchemy import text
 
 from app.accounts.auth.router import router as auth_router
 from app.accounts.users.router import router as users_router
+from app.core.config import settings
 from app.core.database import SessionLocal, engine
 from app.discovery.explore.router import router as explore_router
 from app.discovery.feed.router import router as discovery_feed_router
 from app.feed_items.comments.router import router as comments_router
 from app.knowledge.router import router as knowledge_router
+from app.media.local_storage_router import router as local_storage_router
 from app.media.processing import fail_interrupted_processing
 from app.media.router import router as media_router
-from app.media.service import get_object_storage
+from app.media.dependencies import get_object_storage
 from app.moderation.router import router as moderation_router
 from app.notifications.router import router as notifications_router
 from app.projects.project.router import router as project_router
@@ -69,6 +71,9 @@ app.include_router(moderation_router)
 app.include_router(explore_router, tags=["discovery"])
 app.include_router(discovery_feed_router, tags=["discovery"])
 app.include_router(notifications_router)
+
+if settings.storage_backend == "local":
+    app.include_router(local_storage_router)
 
 
 @app.get("/")

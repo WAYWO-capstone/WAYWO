@@ -13,7 +13,8 @@ from fastapi import (
 
 from app.media.dependencies import get_upload_service
 from app.media.exceptions import MediaAttachmentUnavailableError
-from app.media.service import ObjectStorage, UploadService, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import ObjectStorage, UploadService
 from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.dependencies import (
     get_current_user_id,
