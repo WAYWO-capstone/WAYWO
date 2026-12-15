@@ -305,8 +305,11 @@ def test_pictures_are_signed_for_the_public_bucket(client: TestClient, storage: 
     assert storage.signed[0]["key"].startswith("pictures/")
 
 
-def test_too_large_file_is_rejected_with_a_readable_message(client: TestClient, db: Session):
-    response = create(client, size=50 * 1024 * 1024 + 1)
+@pytest.mark.parametrize("kind", ["RESOURCE", "UPDATE_MEDIA"])
+def test_too_large_file_is_rejected_with_a_readable_message(
+    client: TestClient, db: Session, kind: str
+):
+    response = create(client, kind=kind, size=50 * 1024 * 1024 + 1)
 
     assert response.status_code == 400
     assert response.json()["detail"] == "Bracket.STL is larger than 50 MB."
@@ -328,8 +331,16 @@ def test_picture_limit_is_smaller(client: TestClient):
     assert response.json()["detail"] == "me.png is larger than 5 MB."
 
 
-def test_type_not_allowed_is_rejected_with_a_readable_message(client: TestClient):
-    response = create(client, filename="setup.exe", mime_type="application/x-msdownload")
+@pytest.mark.parametrize("kind", ["RESOURCE", "UPDATE_MEDIA"])
+def test_type_not_allowed_is_rejected_with_a_readable_message(
+    client: TestClient, kind: str
+):
+    response = create(
+        client,
+        kind=kind,
+        filename="setup.exe",
+        mime_type="application/x-msdownload",
+    )
 
     assert response.status_code == 400
     assert response.json()["detail"] == "setup.exe isn't a supported file type."
