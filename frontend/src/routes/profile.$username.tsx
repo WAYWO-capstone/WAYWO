@@ -5,7 +5,7 @@ import { FollowButton } from "@/components/profile/FollowButton";
 import { ProfilePageFrame, PublicProfilePage } from "@/components/profile/PublicProfilePage";
 import { Button } from "@/components/ui/Button";
 import { ApiError } from "@/api/client";
-import { usePublicProfile } from "@/lib/profiles";
+import { toProfileProjects, usePublicProfile, usePublicProjects } from "@/lib/profiles";
 
 export const Route = createFileRoute("/profile/$username")({
   component: CreatorProfileRoute,
@@ -27,8 +27,9 @@ function CreatorProfileRoute() {
 function CreatorProfile() {
   const { username } = Route.useParams();
 
-  // Load the user named in the URL
+  // Load the user named in the URL, and their published projects.
   const profile = usePublicProfile(username);
+  const projects = usePublicProjects(username);
 
   if (profile.isPending) {
     return (
@@ -63,7 +64,6 @@ function CreatorProfile() {
     );
   }
 
-  // Projects aren't connected yet
   return (
     <>
       <PublicProfilePage
@@ -76,7 +76,10 @@ function CreatorProfile() {
           followingCount: profile.data.following_count,
         }}
         followAction={<FollowButton username={profile.data.username} />}
-        projects={[]}
+        projects={projects.data ? toProfileProjects(projects.data) : undefined}
+        projectsPending={projects.isPending}
+        projectsError={projects.isError}
+        onRetryProjects={() => void projects.refetch()}
       />
       <Outlet />
     </>

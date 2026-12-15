@@ -125,3 +125,4 @@ export const test = base.extend<{
 });
 
 export { expect };
+export { uploadFile, type TestFileName } from "./upload.ts";
