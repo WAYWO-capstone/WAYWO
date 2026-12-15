@@ -12,7 +12,8 @@ from sqlalchemy.orm import Session
 from app.accounts.users.service import MAX_PROFILE_PICTURE_BYTES
 from app.core.database import SessionLocal, get_session
 from app.main import app
-from app.media.service import get_object_storage, profile_picture_url
+from app.media.dependencies import get_object_storage
+from app.media.service import profile_picture_url
 from app.social.router import get_public_profile
 
 

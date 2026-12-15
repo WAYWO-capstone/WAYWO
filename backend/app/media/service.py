@@ -6,7 +6,6 @@ import time
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from functools import lru_cache
 from io import BytesIO
 from typing import BinaryIO
 from urllib.parse import quote
@@ -206,12 +205,7 @@ class ObjectStorage:
             )
         _require_real_image(content, content_type)
         key = f"{PROFILE_PICTURE_PREFIX}/{user_id}/{uuid.uuid4()}.{extension}"
-        self._client.put_object(
-            Bucket=settings.r2_bucket_name,
-            Key=key,
-            Body=content,
-            ContentType=content_type,
-        )
+        self.put_object(settings.r2_bucket_name, key, content, content_type)
         return key
 
     def delete_profile_picture(self, key: str) -> None:
@@ -227,7 +221,10 @@ def profile_picture_url(key: str | None) -> str | None:
 
     if key is None:
         return None
-    return f"{settings.r2_public_base_url.rstrip('/')}/{key}"
+    base_url = settings.r2_public_base_url
+    if settings.storage_backend == "local":
+        base_url = f"{settings.local_storage_base_url.rstrip('/')}/{settings.r2_bucket_name}"
+    return f"{base_url.rstrip('/')}/{key}"
 
 
 def _bare_type(content_type: str) -> str:
@@ -467,10 +464,3 @@ class UploadService:
     ) -> None:
         """Retry each R2 deletion independently after the database commit."""
         remove_stored_objects(self._storage, locations)
-
-
-@lru_cache
-def get_object_storage() -> ObjectStorage:
-    """Return the shared Cloudflare client."""
-
-    return ObjectStorage()

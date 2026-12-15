@@ -13,7 +13,8 @@ from app.accounts.users.models import User
 from app.accounts.users.repository import UserRepository
 from app.core.database import get_session
 from app.media.dependencies import get_upload_service
-from app.media.service import ObjectStorage, UploadService, get_object_storage
+from app.media.dependencies import get_object_storage
+from app.media.service import ObjectStorage, UploadService
 from app.projects.project.banner_service import ProjectBannerService
 from app.projects.project.repository import ProjectRepository
 from app.projects.project.service import ProjectService
