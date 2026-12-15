@@ -28,8 +28,8 @@ async function postUpdate(page: Page, title: string, body: string) {
 }
 
 test("two updates appear on that project only", async ({ page }) => {
-  const project = uniqueName(`Shelf`);
-  const otherProject = uniqueName(`Table`);
+  const project = uniqueName("Shelf");
+  const otherProject = uniqueName("Table");
   const first = `Cut the boards ${Date.now()}`;
   const second = `Sanded the boards ${Date.now()}`;
 
@@ -50,7 +50,7 @@ test("two updates appear on that project only", async ({ page }) => {
 });
 
 test("newer updates are listed first and each shows a date", async ({ page }) => {
-  const project = uniqueName(`Shelf ${Date.now()}`);
+  const project = uniqueName("Shelf");
   const first = `Cut the boards ${Date.now()}`;
   const second = `Sanded the boards ${Date.now()}`;
   const year = String(new Date().getFullYear());
@@ -71,7 +71,7 @@ test("newer updates are listed first and each shows a date", async ({ page }) =>
 });
 
 test("empty required fields show validation errors", async ({ page }) => {
-  const project = uniqueName(`Shelf`);
+  const project = uniqueName("Shelf");
   await publishProject(page, project);
   await page.getByRole("link", { name: "Add update" }).click();
   await page.getByRole("button", { name: "Post update", exact: true }).click();

@@ -7,7 +7,7 @@ import { uniqueName } from "../fixtures.ts";
 test.use({ storageState: AUTH_FILES.maker });
 
 test("a saved draft is visible only to its maker", async ({ page, browser }) => {
-  const title = uniqueName(`Draft shelf ${Date.now()}`);
+  const title = uniqueName("Draft shelf");
 
   await page.goto("/create-project");
   await page.getByLabel(/Project title/).fill(title);
@@ -35,7 +35,7 @@ test("a saved draft is visible only to its maker", async ({ page, browser }) => 
 });
 
 test("an autosaved edit is still there after a reload", async ({ page }) => {
-  const title = uniqueName(`Autosave shelf`);
+  const title = uniqueName("Autosave shelf");
   const edited = "Sanded the boards and checked the fit.";
 
   await page.goto("/create-project");
@@ -66,7 +66,7 @@ test("an autosaved edit is still there after a reload", async ({ page }) => {
 });
 
 test("a published project is visible logged out", async ({ page, browser }) => {
-  const title = uniqueName(`Published shelf`);
+  const title = uniqueName("Published shelf");
 
   await page.goto("/create-project");
   await page.getByLabel(/Project title/).fill(title);

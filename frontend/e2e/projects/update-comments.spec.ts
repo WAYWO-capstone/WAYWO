@@ -48,7 +48,7 @@ async function postComment(page: Page, updateTitle: string, body: string) {
 
 test("a posted comment remains under the correct update after a reload", async ({ page }) => {
   const suffix = Date.now();
-  const projectTitle = uniqueName(`Comment shelf`);
+  const projectTitle = uniqueName("Comment shelf");
   const targetUpdate = `Cut the boards ${suffix}`;
   const otherUpdate = `Sanded the boards ${suffix}`;
   const comment = `The comment for the cut update ${suffix}`;
@@ -71,7 +71,7 @@ test("a posted comment remains under the correct update after a reload", async (
 
 test("deleting an update removes its comments while preserving other update comments", async ({ page }) => {
   const suffix = Date.now();
-  const projectTitle = uniqueName(`Comment shelf`);
+  const projectTitle = uniqueName("Comment shelf");
   const deletedUpdate = `Cut the boards ${suffix}`;
   const retainedUpdate = `Sanded the boards ${suffix}`;
   const deletedComment = `Comment to remove ${suffix}`;

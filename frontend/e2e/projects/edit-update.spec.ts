@@ -28,7 +28,7 @@ async function postUpdate(page: Page, title: string, body: string) {
 }
 
 test("an edited update shows the new text and the order doesn't change", async ({ page }) => {
-  const project = uniqueName(`Shelf`);
+  const project = uniqueName("Shelf");
   const older = `Cut the boards ${Date.now()}`;
   const newer = `Sanded the boards ${Date.now()}`;
   const edited = `Glued the boards ${Date.now()}`;
@@ -51,7 +51,7 @@ test("an edited update shows the new text and the order doesn't change", async (
 });
 
 test("a deleted update is gone after a reload", async ({ page }) => {
-  const project = uniqueName(`Shelf`);
+  const project = uniqueName("Shelf");
   const older = `Cut the boards ${Date.now()}`;
   const newer = `Sanded the boards ${Date.now()}`;
 
