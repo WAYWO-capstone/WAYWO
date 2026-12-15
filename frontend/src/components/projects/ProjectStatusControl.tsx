@@ -193,7 +193,10 @@ export default function ProjectStatusControl(props: ProjectStatusControlProps) {
                 }
 
                 console.log("setting next status to", nextStatus);
-                props.onChange(nextStatus).then(() => setIsDialogOpen(false));
+                props
+                  .onChange(nextStatus)
+                  .then(() => setIsDialogOpen(false))
+                  .catch(() => undefined);
               }}
               disabled={
                 currentStatus !== "ARCHIVED" && selectedStatus === currentStatus
@@ -208,6 +211,11 @@ export default function ProjectStatusControl(props: ProjectStatusControlProps) {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      {props.error && (
+        <p role="alert" className="text-sm text-destructive">
+          {props.error}
+        </p>
+      )}
       <ProjectArchiveDialog
         open={isArchiveDialogOpen}
         isSaving={props.isSaving}
@@ -223,4 +231,3 @@ export default function ProjectStatusControl(props: ProjectStatusControlProps) {
     </>
   );
 }
-getAvailableOptions;
