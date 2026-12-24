@@ -1089,6 +1089,17 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ProjectSearchPage */
+        ProjectSearchPage: {
+            /** Items */
+            items: components["schemas"]["ProjectSearchResult"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** ProjectSearchResult */
         ProjectSearchResult: {
             /** Category */
@@ -1772,7 +1783,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProjectSearchResult"][];
+                    "application/json": components["schemas"]["ProjectSearchPage"];
                 };
             };
             /** @description Validation Error */

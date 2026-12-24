@@ -22,7 +22,7 @@ def find_project_matches(
     *,
     limit: int,
     offset: int,
-) -> Sequence[RowMapping]:
+) -> tuple[Sequence[RowMapping], int]:
     # Drop English stop words before allowing any remaining keyword to match.
     all_terms = func.plainto_tsquery("english", keywords)
     any_term = cast(func.replace(cast(all_terms, Text), " & ", " | "), TSQUERY)
@@ -85,4 +85,9 @@ def find_project_matches(
         .limit(limit)
         .offset(offset)
     )
-    return session.execute(statement).mappings().all()
+    total = session.scalar(
+        select(func.count()).select_from(
+            statement.limit(None).offset(None).order_by(None).subquery()
+        )
+    ) or 0
+    return session.execute(statement).mappings().all(), total

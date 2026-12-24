@@ -7,13 +7,13 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_session
 from app.discovery.explore import service
-from app.discovery.explore.schemas import ProjectSearchResult
+from app.discovery.explore.schemas import ProjectSearchPage
 from app.projects.project.dependencies import get_optional_current_user_id
 
 router = APIRouter(prefix="/explore")
 
 
-@router.get("/search", response_model=list[ProjectSearchResult])
+@router.get("/search", response_model=ProjectSearchPage)
 def search_projects(
     q: Annotated[
         str,
@@ -23,6 +23,6 @@ def search_projects(
     session: Annotated[Session, Depends(get_session, scope="function")],
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
-) -> list[ProjectSearchResult]:
+) -> ProjectSearchPage:
     """Return a page of matching projects in relevance order."""
     return service.search_projects(session, q, viewer_id, limit=limit, offset=offset)

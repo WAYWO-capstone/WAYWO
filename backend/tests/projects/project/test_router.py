@@ -389,13 +389,15 @@ def test_search_ranks_exact_phrases_before_partial_matches(
         response = client.patch(f"/projects/{project_id}", json=changes, headers=owner)
         assert response.status_code == 200
 
-    for offset, expected_id in enumerate((exact_id, published_project)):
+    for offset, expected_ids in enumerate(([exact_id], [published_project], [])):
         response = client.get(
             "/explore/search",
             params={"q": "wooden shelf", "limit": 1, "offset": offset},
         )
         assert response.status_code == 200
-        assert [row["id"] for row in response.json()] == [expected_id]
+        page = response.json()
+        assert [row["id"] for row in page["items"]] == expected_ids
+        assert (page["total"], page["limit"], page["offset"]) == (2, 1, offset)
 
 
 def test_search_drafts_are_owner_only_and_archives_are_excluded(
@@ -408,7 +410,7 @@ def test_search_drafts_are_owner_only_and_archives_are_excluded(
     for headers, expected_ids in ((None, []), (_auth_headers(client), []), (owner, [draft_id])):
         response = client.get("/explore/search", params={"q": "crochet"}, headers=headers)
         assert response.status_code == 200
-        assert [row["id"] for row in response.json()] == expected_ids
+        assert [row["id"] for row in response.json()["items"]] == expected_ids
 
 
 def test_search_matches_a_summary_and_ignores_stop_words(
@@ -422,7 +424,7 @@ def test_search_matches_a_summary_and_ignores_stop_words(
 
     response = client.get("/explore/search", params={"q": "how to make a table"})
     assert response.status_code == 200
-    assert [row["id"] for row in response.json()] == [published_project]
+    assert [row["id"] for row in response.json()["items"]] == [published_project]
 
 
 def test_search_bounds_the_text_used_from_long_descriptions(client, owner, published_project):
@@ -435,4 +437,4 @@ def test_search_bounds_the_text_used_from_long_descriptions(client, owner, publi
     for keyword, expected_ids in (("glaze", [published_project]), ("crescent", [])):
         response = client.get("/explore/search", params={"q": keyword})
         assert response.status_code == 200
-        assert [row["id"] for row in response.json()] == expected_ids
+        assert [row["id"] for row in response.json()["items"]] == expected_ids

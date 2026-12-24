@@ -14,3 +14,10 @@ class ProjectSearchResult(BaseModel):
     summary: str
     category: str
     status: ProjectStatus
+
+
+class ProjectSearchPage(BaseModel):
+    items: list[ProjectSearchResult]
+    total: int
+    limit: int
+    offset: int

@@ -6,7 +6,7 @@ import uuid
 from sqlalchemy.orm import Session
 
 from app.discovery.explore.repository import find_project_matches
-from app.discovery.explore.schemas import ProjectSearchResult
+from app.discovery.explore.schemas import ProjectSearchPage, ProjectSearchResult
 
 
 def search_projects(
@@ -16,14 +16,17 @@ def search_projects(
     *,
     limit: int,
     offset: int,
-) -> list[ProjectSearchResult]:
+) -> ProjectSearchPage:
     keywords = query.replace("\x00", " ").strip()
     if not keywords:
-        return []
+        return ProjectSearchPage(items=[], total=0, limit=limit, offset=offset)
 
-    return [
-        ProjectSearchResult.model_validate(project)
-        for project in find_project_matches(
-            session, keywords, viewer_id, limit=limit, offset=offset
-        )
-    ]
+    matches, total = find_project_matches(
+        session, keywords, viewer_id, limit=limit, offset=offset
+    )
+    return ProjectSearchPage(
+        items=[ProjectSearchResult.model_validate(project) for project in matches],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
