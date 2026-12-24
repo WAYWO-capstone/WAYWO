@@ -10,7 +10,12 @@ from app.discovery.explore.schemas import ProjectSearchResult
 
 
 def search_projects(
-    session: Session, query: str, viewer_id: uuid.UUID | None
+    session: Session,
+    query: str,
+    viewer_id: uuid.UUID | None,
+    *,
+    limit: int,
+    offset: int,
 ) -> list[ProjectSearchResult]:
     keywords = query.replace("\x00", " ").strip()
     if not keywords:
@@ -18,5 +23,7 @@ def search_projects(
 
     return [
         ProjectSearchResult.model_validate(project)
-        for project in find_project_matches(session, keywords, viewer_id)
+        for project in find_project_matches(
+            session, keywords, viewer_id, limit=limit, offset=offset
+        )
     ]

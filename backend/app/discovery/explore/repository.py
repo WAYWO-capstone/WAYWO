@@ -9,15 +9,22 @@ from sqlalchemy.dialects.postgresql import TSQUERY
 from sqlalchemy.engine import RowMapping
 from sqlalchemy.orm import Session
 
-from app.projects.project.enums import PUBLISHED_STATUSES
+from app.projects.project.enums import PUBLISHED_STATUSES, ProjectStatus
 from app.projects.project.models import Category, Project, Tag, project_tags
+
+MAX_SEARCH_DESCRIPTION_LENGTH = 10_000
 
 
 def find_project_matches(
-    session: Session, keywords: str, viewer_id: uuid.UUID | None
+    session: Session,
+    keywords: str,
+    viewer_id: uuid.UUID | None,
+    *,
+    limit: int,
+    offset: int,
 ) -> Sequence[RowMapping]:
-    # Parse the keywords, then let any individual word match.
-    all_terms = func.plainto_tsquery("simple", keywords)
+    # Drop English stop words before allowing any remaining keyword to match.
+    all_terms = func.plainto_tsquery("english", keywords)
     any_term = cast(func.replace(cast(all_terms, Text), " & ", " | "), TSQUERY)
     phrase = func.phraseto_tsquery("simple", keywords)
 
@@ -27,17 +34,28 @@ def find_project_matches(
         .group_by(project_tags.c.project_id)
         .subquery()
     )
-    title = func.to_tsvector("simple", Project.title)
-    description = func.to_tsvector("simple", Project.description)
-    tags = func.to_tsvector("simple", func.coalesce(tags_by_project.c.names, ""))
+    description_text = func.left(Project.description, MAX_SEARCH_DESCRIPTION_LENGTH)
 
     # Fixed SQL literals let PostgreSQL infer the "char" type for each weight.
     document = (
-        func.setweight(title, literal_column("'A'"))
-        .op("||")(func.setweight(description, literal_column("'B'")))
-        .op("||")(func.setweight(tags, literal_column("'C'")))
+        func.setweight(func.to_tsvector("english", Project.title), literal_column("'A'"))
+        .op("||")(
+            func.setweight(
+                func.to_tsvector("english", func.concat_ws(" ", description_text, Project.summary)),
+                literal_column("'B'"),
+            )
+        )
+        .op("||")(
+            func.setweight(
+                func.to_tsvector("english", func.coalesce(tags_by_project.c.names, "")),
+                literal_column("'C'"),
+            )
+        )
     )
-    exact_match = or_(title.bool_op("@@")(phrase), description.bool_op("@@")(phrase))
+    exact_match = or_(
+        func.to_tsvector("simple", Project.title).bool_op("@@")(phrase),
+        func.to_tsvector("simple", description_text).bool_op("@@")(phrase),
+    )
     visible = Project.public.is_(True) & Project.status.in_(PUBLISHED_STATUSES)
     if viewer_id is not None:
         visible = or_(visible, Project.author_id == viewer_id)
@@ -53,12 +71,18 @@ def find_project_matches(
         .select_from(Project)
         .join(Category, Category.id == Project.category_id)
         .outerjoin(tags_by_project, tags_by_project.c.project_id == Project.id)
-        .where(visible, document.bool_op("@@")(any_term))
+        .where(
+            Project.status != ProjectStatus.ARCHIVED,
+            visible,
+            document.bool_op("@@")(any_term),
+        )
         .order_by(
             exact_match.desc(),
             func.ts_rank(document, any_term).desc(),
             Project.created_at.desc(),
             Project.id,
         )
+        .limit(limit)
+        .offset(offset)
     )
     return session.execute(statement).mappings().all()

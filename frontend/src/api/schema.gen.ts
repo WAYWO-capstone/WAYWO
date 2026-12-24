@@ -141,7 +141,7 @@ export interface paths {
         };
         /**
          * Search Projects
-         * @description Return matching projects in relevance order.
+         * @description Return a page of matching projects in relevance order.
          */
         get: operations["search_projects_explore_search_get"];
         put?: never;
@@ -1755,8 +1755,10 @@ export interface operations {
     search_projects_explore_search_get: {
         parameters: {
             query: {
-                /** @description Keywords to search in titles, descriptions, and tags. */
+                /** @description Keywords to search in titles, summaries, descriptions, and tags. */
                 q: string;
+                limit?: number;
+                offset?: number;
             };
             header?: never;
             path?: never;

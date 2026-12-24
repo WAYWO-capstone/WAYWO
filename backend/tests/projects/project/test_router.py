@@ -377,3 +377,62 @@ def test_rejects_archiving_another_users_project(
 
     assert response.status_code == 403
     assert client.get(f"/projects/{published_project}", headers=owner).json()["status"] == "ACTIVE"
+
+    def test_search_ranks_exact_phrases_before_partial_matches(
+    client, owner, category, published_project
+):
+    exact_id = _create_project(client, owner, category, publish=True)
+    for project_id, changes in (
+        (exact_id, {"description": "Build a wooden shelf."}),
+        (published_project, {"title": "Wooden wall shelf"}),
+    ):
+        response = client.patch(f"/projects/{project_id}", json=changes, headers=owner)
+        assert response.status_code == 200
+
+    for offset, expected_id in enumerate((exact_id, published_project)):
+        response = client.get(
+            "/explore/search",
+            params={"q": "wooden shelf", "limit": 1, "offset": offset},
+        )
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()] == [expected_id]
+
+
+def test_search_drafts_are_owner_only_and_archives_are_excluded(
+    client, owner, category, published_project
+):
+    draft_id = _create_project(client, owner, category, publish=False)
+    archived = client.post(f"/projects/{published_project}/archive", headers=owner)
+    assert archived.status_code == 200
+
+    for headers, expected_ids in ((None, []), (_auth_headers(client), []), (owner, [draft_id])):
+        response = client.get("/explore/search", params={"q": "crochet"}, headers=headers)
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()] == expected_ids
+
+
+def test_search_matches_a_summary_and_ignores_stop_words(
+    client, owner, category, published_project
+):
+    _create_project(client, owner, category, publish=True)
+    updated = client.patch(
+        f"/projects/{published_project}", json={"summary": "Simple table plan"}, headers=owner
+    )
+    assert updated.status_code == 200
+
+    response = client.get("/explore/search", params={"q": "how to make a table"})
+    assert response.status_code == 200
+    assert [row["id"] for row in response.json()] == [published_project]
+
+
+def test_search_bounds_the_text_used_from_long_descriptions(client, owner, published_project):
+    description = "Ceramic glaze. " + "Workshop notes. " * 800 + "crescent"
+    updated = client.patch(
+        f"/projects/{published_project}", json={"description": description}, headers=owner
+    )
+    assert updated.status_code == 200
+
+    for keyword, expected_ids in (("glaze", [published_project]), ("crescent", [])):
+        response = client.get("/explore/search", params={"q": keyword})
+        assert response.status_code == 200
+        assert [row["id"] for row in response.json()] == expected_ids
