@@ -757,6 +757,37 @@
         "title": "ProjectRead",
         "type": "object"
       },
+      "ProjectSearchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectSearchResult"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "ProjectSearchPage",
+        "type": "object"
+      },
       "ProjectSearchResult": {
         "properties": {
           "category": {
@@ -2156,11 +2187,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/ProjectSearchResult"
-                  },
-                  "title": "Response Search Projects Explore Search Get",
-                  "type": "array"
+                  "$ref": "#/components/schemas/ProjectSearchPage"
                 }
               }
             },
