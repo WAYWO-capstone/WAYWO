@@ -378,7 +378,7 @@ def test_rejects_archiving_another_users_project(
     assert response.status_code == 403
     assert client.get(f"/projects/{published_project}", headers=owner).json()["status"] == "ACTIVE"
 
-    def test_search_ranks_exact_phrases_before_partial_matches(
+def test_search_ranks_exact_phrases_before_partial_matches(
     client, owner, category, published_project
 ):
     exact_id = _create_project(client, owner, category, publish=True)
