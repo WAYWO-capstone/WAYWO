@@ -23,5 +23,3 @@ def search_projects(
 ) -> list[ProjectSearchResult]:
     """Return matching projects in relevance order."""
     return service.search_projects(session, q, viewer_id)
-
-
