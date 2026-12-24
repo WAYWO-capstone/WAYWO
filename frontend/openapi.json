@@ -757,6 +757,39 @@
         "title": "ProjectRead",
         "type": "object"
       },
+      "ProjectSearchResult": {
+        "properties": {
+          "category": {
+            "title": "Category",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProjectStatus"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "summary",
+          "category",
+          "status"
+        ],
+        "title": "ProjectSearchResult",
+        "type": "object"
+      },
       "ProjectStatus": {
         "enum": [
           "DRAFT",
@@ -2076,6 +2109,60 @@
           }
         },
         "summary": "Database Test"
+      }
+    },
+    "/explore/search": {
+      "get": {
+        "description": "Return matching projects in relevance order.",
+        "operationId": "search_projects_explore_search_get",
+        "parameters": [
+          {
+            "description": "Keywords to search in titles, descriptions, and tags.",
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "description": "Keywords to search in titles, descriptions, and tags.",
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectSearchResult"
+                  },
+                  "title": "Response Search Projects Explore Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Search Projects",
+        "tags": [
+          "discovery"
+        ]
       }
     },
     "/follows/following": {

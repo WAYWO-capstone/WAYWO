@@ -132,6 +132,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/explore/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Projects
+         * @description Return matching projects in relevance order.
+         */
+        get: operations["search_projects_explore_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/follows/following": {
         parameters: {
             query?: never;
@@ -1069,6 +1089,21 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ProjectSearchResult */
+        ProjectSearchResult: {
+            /** Category */
+            category: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["ProjectStatus"];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ProjectStatus
          * @enum {string}
@@ -1713,6 +1748,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    search_projects_explore_search_get: {
+        parameters: {
+            query: {
+                /** @description Keywords to search in titles, descriptions, and tags. */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSearchResult"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,4 +1,27 @@
 # AI declaration: No substantial AI-generated code
-from fastapi import APIRouter
+import uuid
+from typing import Annotated
 
-router = APIRouter(prefix="/explore", tags=["explore"])
+from fastapi import APIRouter, Depends, Query
+from sqlalchemy.orm import Session
+
+from app.core.database import get_session
+from app.discovery.explore import service
+from app.discovery.explore.schemas import ProjectSearchResult
+from app.projects.project.dependencies import get_optional_current_user_id
+
+router = APIRouter(prefix="/explore")
+
+
+@router.get("/search", response_model=list[ProjectSearchResult])
+def search_projects(
+    q: Annotated[
+        str, Query(description="Keywords to search in titles, descriptions, and tags.")
+    ],
+    viewer_id: Annotated[uuid.UUID | None, Depends(get_optional_current_user_id)],
+    session: Annotated[Session, Depends(get_session, scope="function")],
+) -> list[ProjectSearchResult]:
+    """Return matching projects in relevance order."""
+    return service.search_projects(session, q, viewer_id)
+
+
