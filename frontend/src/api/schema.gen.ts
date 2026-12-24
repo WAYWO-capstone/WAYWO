@@ -132,6 +132,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/explore/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search Projects
+         * @description Return a page of matching projects in relevance order.
+         */
+        get: operations["search_projects_explore_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/follows/following": {
         parameters: {
             query?: never;
@@ -1069,6 +1089,32 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** ProjectSearchPage */
+        ProjectSearchPage: {
+            /** Items */
+            items: components["schemas"]["ProjectSearchResult"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** ProjectSearchResult */
+        ProjectSearchResult: {
+            /** Category */
+            category: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            status: components["schemas"]["ProjectStatus"];
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
         /**
          * ProjectStatus
          * @enum {string}
@@ -1713,6 +1759,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+        };
+    };
+    search_projects_explore_search_get: {
+        parameters: {
+            query: {
+                /** @description Keywords to search in titles, summaries, descriptions, and tags. */
+                q: string;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectSearchPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
